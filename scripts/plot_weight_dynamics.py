@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.plot_weight_diff import (  # noqa: E402
-    FAMILIES, INK, MATRICES, METRICS, MUTED, ROW_TITLES, RULE, STYLE, _style, load_rows, series,
+    FAMILIES, INK, MATRICES, METRICS, MUTED, ROW_TITLES, RULE, SOURCE, STYLE, _style, load_rows, series,
 )
 
 
@@ -48,10 +48,11 @@ def _mean_std(values: list[float], log: bool) -> tuple[float, float]:
 
 def trajectory(run_dir: Path, metric: str, log: bool = False) -> dict[str, Trajectory]:
     """Component -> mean and std over layers per finished checkpoint, intermediates sorted by step."""
-    labels = sorted(p.name.removesuffix(".summary.json") for p in run_dir.glob("*.summary.json"))
+    suffix = SOURCE.get(metric, "")
+    labels = sorted(p.name.removesuffix(f"{suffix}.summary.json") for p in run_dir.glob(f"*{suffix}.summary.json"))
     out: dict[str, Trajectory] = {}
     for label in labels:
-        per_comp = series(load_rows(run_dir / f"{label}.jsonl"), metric)
+        per_comp = series(load_rows(run_dir / f"{label}{suffix}.jsonl"), metric)
         for comp, (_, values) in per_comp.items():
             traj = out.setdefault(comp, Trajectory([], [], [], None))
             m, s = _mean_std(values, log)

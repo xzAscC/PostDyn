@@ -25,6 +25,7 @@ METRICS = {  # key: (axis label, scale to percent, log y)
     "nonzero": ("Nonzero Updates (%)", True, False),
     "one_minus_cos": ("1 − cos (row mean)", False, True),
     "gini": ("Gini of |ΔW|", False, False),
+    "gini_nz": ("Gini of Nonzero |ΔW|", False, False),
     "rank_ratio": ("Rank Ratio (%)", True, False),
     "erank_ratio": ("Effective Rank Ratio (%)", True, False),
     "overlap": ("Principal Overlap (%)", True, False),
@@ -52,6 +53,8 @@ MATRICES = [c for c in STYLE if c.endswith("_proj.weight")]
 INK, MUTED, RULE = "#203342", "#74818A", "#DCE3E6"
 # Plotted metrics computed from a stored one: key -> (stored metric, transform).
 DERIVED = {"nonzero": ("sparsity", lambda v: 1 - v)}  # fraction of entries with |ΔW_ij| > 1e-5
+# Metrics written by a separate run_weight_diff mode, to <label><suffix>.jsonl: key -> suffix.
+SOURCE = {"gini_nz": ".gini_nz"}
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:
@@ -104,8 +107,9 @@ def plot_metric(logs: Path, label: str, metric: str, out: Path) -> None:
             ax = axes[row, col]
             ax.grid(axis="y", color=RULE, lw=0.4)
             ax.set_axisbelow(True)
-            path = logs / run / f"{label}.jsonl"
-            if not (logs / run / f"{label}.summary.json").is_file():  # only finished comparisons
+            stem = f"{label}{SOURCE.get(metric, '')}"
+            path = logs / run / f"{stem}.jsonl"
+            if not (logs / run / f"{stem}.summary.json").is_file():  # only finished comparisons
                 note = "running" if path.is_file() else "not run yet"
                 ax.text(0.5, 0.5, note, ha="center", va="center", color=MUTED, transform=ax.transAxes)
                 ax.set_xticks([])

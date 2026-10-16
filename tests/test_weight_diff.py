@@ -16,6 +16,8 @@ from postdyn.weight_diff import (
     compare,
     effective_rank,
     gini,
+    gini_nonzero,
+    nonzero_stats,
     parse_name,
     principal_angles,
     principal_basis,
@@ -63,6 +65,31 @@ def test_gini_matches_mean_difference_formula() -> None:
     x = torch.rand(57, dtype=torch.float64)
     mean_abs_diff = (x[:, None] - x[None, :]).abs().mean()
     assert gini(x) == pytest.approx(float(mean_abs_diff / (2 * x.mean())), rel=1e-6)
+
+
+def test_gini_nonzero_ignores_entries_at_or_below_tol() -> None:
+    x = torch.tensor([0.0, 1e-6, -1.0, 3.0])
+    assert gini_nonzero(x, tol=1e-5) == pytest.approx(0.25)  # gini of [1, 3]
+    assert gini_nonzero(x, tol=0) == pytest.approx(gini(torch.tensor([1e-6, 1.0, 3.0])))
+    assert gini_nonzero(torch.zeros(3)) is None
+
+
+def test_gini_splits_into_zero_share_and_nonzero_gini() -> None:
+    x = torch.zeros(1000, dtype=torch.float64)
+    x[::4] = torch.rand(250, dtype=torch.float64) + 0.1
+    rho = 0.25  # share of nonzero entries
+    assert gini(x) == pytest.approx((1 - rho) + rho * gini_nonzero(x, tol=0), rel=1e-6)
+
+
+def test_nonzero_stats_counts_and_ginis() -> None:
+    w0 = torch.zeros(2, 4)
+    w1 = torch.tensor([[0.0, 1e-6, 1.0, 3.0], [0.0, 0.0, 0.0, 0.0]])
+    stats = nonzero_stats(w0, w1)
+    assert stats["numel"] == 8 and stats["changed_tol"] == 2 and stats["changed_exact"] == 3
+    assert stats["nonzero"] == pytest.approx(2 / 8)
+    assert stats["gini_nz"] == pytest.approx(0.25)
+    assert stats["gini_nz_exact"] == pytest.approx(gini(torch.tensor([1e-6, 1.0, 3.0])))
+    assert nonzero_stats(w0, w0)["gini_nz"] is None
 
 
 def test_effective_rank_of_equal_singular_values() -> None:

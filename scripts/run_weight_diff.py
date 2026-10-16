@@ -96,7 +96,19 @@ def summarize_spectral(path: Path) -> dict[str, float]:
     return summary
 
 
-SUMMARIZE = {"metrics": summarize, "angles": summarize_angles, "spectral": summarize_spectral}
+def summarize_gini_nz(path: Path) -> dict[str, float]:
+    """Share of changed entries over all tensors and mean over matrices of the Gini of the changed |dW|."""
+    rows = {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+    summary: dict[str, float] = {"tensors": len(rows), "nonzero": sum(r["changed_tol"] for r in rows.values())
+                                 / sum(r["numel"] for r in rows.values())}
+    values = [r["gini_nz"] for r in rows.values() if len(r["shape"]) == 2 and r["gini_nz"] is not None]
+    if values:
+        summary["gini_nz"] = sum(values) / len(values)
+    return summary
+
+
+SUMMARIZE = {"metrics": summarize, "angles": summarize_angles, "spectral": summarize_spectral,
+             "gini_nz": summarize_gini_nz}
 
 
 def run_task(task: Task, output: Path, basis_root: str | None, device: str, mode: str = "metrics") -> str:
@@ -154,6 +166,8 @@ def main(argv: list[str] | None = None) -> list[tuple[str, str]]:
     parser.add_argument("--angles", action="store_true", help="only per-row rotation angles (no SVD)")
     parser.add_argument("--spectral", action="store_true",
                         help="update norm, top-10%% principal angles and spectrum drift")
+    parser.add_argument("--gini-nz", action="store_true",
+                        help="only the changed-entry share and the Gini of the changed |dW| (no SVD)")
     args = parser.parse_args(argv)
 
     runs = json.loads(Path(args.config).read_text())["runs"]
@@ -166,7 +180,7 @@ def main(argv: list[str] | None = None) -> list[tuple[str, str]]:
     output = Path(args.output)
     deadline = time.time() + 60 * args.wait_minutes
 
-    mode = "angles" if args.angles else "spectral" if args.spectral else "metrics"
+    mode = "angles" if args.angles else "spectral" if args.spectral else "gini_nz" if args.gini_nz else "metrics"
     prefix = "" if mode == "metrics" else f"{mode}-"
     with tee_log(RunDir(output / f"{prefix}{args.which}-s{args.shard}of{args.num_shards}")):
         print(f"{len(pending)} tasks on {args.device}", flush=True)

@@ -6,6 +6,7 @@ Metrics (rows of a matrix are output neurons):
   rank_ratio     numerical rank of dW / min(m, n)
   one_minus_cos  1 - mean over rows of cos(W0[i], W1[i])  (whole vector for 1-D tensors)
   gini           Gini index of |dW|
+  gini_nz        Gini index of |dW| over the changed entries (|dW_ij| > 1e-5)
   erank_ratio    exp(entropy of sigma(dW) / sum sigma) / min(m, n)  (Roy & Vetterli, 2007)
   overlap        ||U_k^T dW V_k||_F^2 / ||dW||_F^2, U_k, V_k top-10% singular vectors of W0
 """
@@ -75,6 +76,24 @@ def gini(x: torch.Tensor, chunk: int = 2**26) -> float | None:
         k = torch.arange(lo + 1, lo + 1 + part.numel(), dtype=torch.float64, device=c.device)
         weighted += (part * (n - k + 0.5)).sum()
     return float(1 - 2 * weighted / (total * n))
+
+
+def gini_nonzero(x: torch.Tensor, tol: float = TOL) -> float | None:
+    """Gini index of |x| over the entries with |x| > tol; None if there are none.
+
+    With rho the share of those entries, gini(x) = (1 - rho) + rho * gini_nonzero(x, 0): the plain Gini
+    grows with the number of zeros, this one only with how unevenly the changed entries move.
+    """
+    c = x.detach().abs().flatten()
+    return gini(c[c > tol])
+
+
+def nonzero_stats(start: torch.Tensor, end: torch.Tensor, tol: float = TOL, device: str = "cpu") -> dict[str, Any]:
+    """How many entries of one tensor change and how evenly |dW| is spread over them (no SVD)."""
+    dw = end.to(device, torch.float32) - start.to(device, torch.float32)
+    changed = int((dw.abs() > tol).sum())
+    return {"numel": dw.numel(), "changed_tol": changed, "changed_exact": int(dw.count_nonzero()),
+            "nonzero": changed / dw.numel(), "gini_nz": gini_nonzero(dw, tol), "gini_nz_exact": gini_nonzero(dw, 0)}
 
 
 def row_one_minus_cos(a: torch.Tensor, b: torch.Tensor, chunk: int = 4096) -> float:
@@ -314,8 +333,8 @@ def compare(
 ) -> None:
     """Append one JSON row per tensor to ``out_path``, skipping rows already written.
 
-    mode: "metrics" (update_stats), "angles" (angle_stats: per-row rotation) or "spectral"
-    (spectral_stats: update norm, top-k principal angles, spectrum drift).
+    mode: "metrics" (update_stats), "angles" (angle_stats: per-row rotation), "spectral"
+    (spectral_stats: update norm, top-k principal angles, spectrum drift) or "gini_nz" (nonzero_stats).
     """
     out = Path(out_path)
     start_files, end_files = tensor_files(start_dir), tensor_files(end_dir)
@@ -347,15 +366,17 @@ def compare(
             w0 = start.to(device, torch.float32)
             row.update(spectral_stats(start, end, cache.get(name, w0) if matrix else None,
                                       cache.spectrum(name, w0) if matrix else None, keep_curves, device))
+        elif mode == "gini_nz":
+            row.update(nonzero_stats(start, end, device=device))
         else:
             basis = cache.get(name, start.to(device, torch.float32)) if start.ndim == 2 else None
             row.update(update_stats(start, end, basis=basis, device=device))
         for key in ("sparsity", "one_minus_cos", "gini", "erank", "overlap", "theta_mean", "theta_std",
-                    "rel_update_norm", "pa_u_max", "pa_v_max", "nss"):
+                    "rel_update_norm", "pa_u_max", "pa_v_max", "nss", "gini_nz", "gini_nz_exact"):
             value = row.get(key)
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError(f"{name}: non-finite {key}={value}")
         append_jsonl(out, row)
         if (i + 1) % 50 == 0 or i + 1 == len(todo):
-            key = {"angles": "theta_mean", "spectral": "rel_update_norm"}.get(mode, "sparsity")
+            key = {"angles": "theta_mean", "spectral": "rel_update_norm", "gini_nz": "nonzero"}.get(mode, "sparsity")
             log(f"  {i + 1}/{len(todo)} {name} {key}={row[key]:.4g}")

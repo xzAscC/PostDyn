@@ -115,6 +115,21 @@ def test_main_angles_mode_writes_separate_files(tmp_path: Path) -> None:
     assert summary["theta_mean"] == pytest.approx(row["theta_mean"])
 
 
+def test_main_gini_nz_mode_writes_separate_files(tmp_path: Path) -> None:
+    out = tmp_path / "logs" / "weights"
+    main(["--config", str(_config(tmp_path)), "--output", str(out), "--device", "cpu", "--which", "all", "--gini-nz"])
+    close_all_jsonl_handles()
+    run = out / "toy_sft"
+    assert (run / "step000005.gini_nz.jsonl").is_file()
+    assert not (run / "final.summary.json").exists()  # the metric pass is separate
+    row = json.loads((run / "final.gini_nz.jsonl").read_text().splitlines()[0])
+    assert row["changed_tol"] == 1 and row["nonzero"] == pytest.approx(1 / 64)
+    assert row["gini_nz"] == pytest.approx(0.0)  # a single changed entry is perfectly even
+    assert "sparsity" not in row
+    summary = json.loads((run / "final.gini_nz.summary.json").read_text())
+    assert summary["nonzero"] == pytest.approx(1 / 64) and summary["gini_nz"] == pytest.approx(0.0)
+
+
 def test_ready_waits_for_index_of_sharded_checkpoint(tmp_path: Path) -> None:
     ckpt = tmp_path / "ckpt"
     ckpt.mkdir()

@@ -52,6 +52,18 @@ def test_main_writes_pdfs(tmp_path: Path) -> None:
         main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "sparsity"])
 
 
+def test_trajectory_reads_gini_nz_from_its_own_files(tmp_path: Path) -> None:
+    run = tmp_path / "r"
+    _write(run, "step000010", [0.9, 0.9])  # the metric pass has no gini_nz
+    rows = [{"name": f"model.layers.{i}.self_attn.q_proj.weight", "layer": i,
+             "component": "self_attn.q_proj.weight", "gini_nz": v} for i, v in enumerate([0.2, 0.4])]
+    (run / "step000010.gini_nz.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (run / "step000010.gini_nz.summary.json").write_text("{}")
+    traj = trajectory(run, "gini_nz")["self_attn.q_proj.weight"]
+    assert traj.steps == [10]
+    assert traj.mean == pytest.approx([0.3])
+
+
 def test_trajectory_of_nonzero_is_one_minus_sparsity(tmp_path: Path) -> None:
     run = tmp_path / "r"
     _write(run, "step000010", [0.1, 0.3])
