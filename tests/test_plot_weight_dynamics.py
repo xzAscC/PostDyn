@@ -45,9 +45,19 @@ def test_main_writes_pdfs(tmp_path: Path) -> None:
     logs = tmp_path / "weights"
     _write(logs / "olmo3-7b_sft", "step000010", [0.1, 0.3])
     _write(logs / "olmo3-7b_sft", "final", [0.5, 0.7])
-    main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "sparsity", "one_minus_cos"])
+    main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "nonzero", "one_minus_cos"])
     assert sorted(p.name for p in (tmp_path / "figs").iterdir()) == [
-        "weights_steps_one_minus_cos.pdf", "weights_steps_sparsity.pdf"]
+        "weights_steps_nonzero.pdf", "weights_steps_one_minus_cos.pdf"]
+    with pytest.raises(SystemExit):  # replaced by nonzero
+        main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "sparsity"])
+
+
+def test_trajectory_of_nonzero_is_one_minus_sparsity(tmp_path: Path) -> None:
+    run = tmp_path / "r"
+    _write(run, "step000010", [0.1, 0.3])
+    traj = trajectory(run, "nonzero")["self_attn.q_proj.weight"]
+    assert traj.mean == pytest.approx([0.8])
+    assert traj.std == pytest.approx([0.1])
 
 
 def test_final_x_uses_known_step_else_median_gap() -> None:

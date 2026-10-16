@@ -29,6 +29,12 @@ def test_series_sorts_layers_and_skips_missing_metrics() -> None:
     assert "lm_head.weight" not in sparsity
 
 
+def test_series_derives_nonzero_fraction_from_sparsity() -> None:
+    layers, values = series(_rows(), "nonzero")["self_attn.q_proj.weight"]
+    assert layers == [0, 1]
+    assert values == pytest.approx([0.5, 0.4])
+
+
 def test_load_rows_keeps_last_row_per_tensor(tmp_path: Path) -> None:
     path = tmp_path / "final.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in [{"name": "a", "x": 1}, {"name": "a", "x": 2}]) + "\n")
@@ -41,8 +47,8 @@ def test_main_writes_one_pdf_per_metric(tmp_path: Path) -> None:
         (logs / run).mkdir(parents=True)
         (logs / run / "final.jsonl").write_text("\n".join(json.dumps(r) for r in _rows()) + "\n")
         (logs / run / "final.summary.json").write_text("{}")
-    main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "sparsity", "rank_ratio"])
+    main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "nonzero", "rank_ratio"])
     assert sorted(p.name for p in (tmp_path / "figs").iterdir()) == [
-        "weights_final_rank_ratio.pdf", "weights_final_sparsity.pdf"]
+        "weights_final_nonzero.pdf", "weights_final_rank_ratio.pdf"]
     with pytest.raises(SystemExit):
         main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "nope"])

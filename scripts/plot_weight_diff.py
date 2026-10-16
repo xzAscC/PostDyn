@@ -22,7 +22,7 @@ FAMILIES = [  # (column title, SFT run, RL run)
 ]
 ROW_TITLES = ("SFT", "RL")
 METRICS = {  # key: (axis label, scale to percent, log y)
-    "sparsity": ("Update Sparsity (%)", True, False),
+    "nonzero": ("Nonzero Updates (%)", True, False),
     "one_minus_cos": ("1 − cos (row mean)", False, True),
     "gini": ("Gini of |ΔW|", False, False),
     "rank_ratio": ("Rank Ratio (%)", True, False),
@@ -50,6 +50,8 @@ STYLE = {
 }
 MATRICES = [c for c in STYLE if c.endswith("_proj.weight")]
 INK, MUTED, RULE = "#203342", "#74818A", "#DCE3E6"
+# Plotted metrics computed from a stored one: key -> (stored metric, transform).
+DERIVED = {"nonzero": ("sparsity", lambda v: 1 - v)}  # fraction of entries with |ΔW_ij| > 1e-5
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:
@@ -63,11 +65,12 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
 
 
 def series(rows: list[dict[str, Any]], metric: str) -> dict[str, tuple[list[int], list[float]]]:
-    """Component -> (layers, values) for decoder-layer tensors that have the metric."""
+    """Component -> (layers, values) for decoder-layer tensors that have the metric (or its DERIVED source)."""
+    stored, transform = DERIVED.get(metric, (metric, lambda v: v))
     points: dict[str, list[tuple[int, float]]] = defaultdict(list)
     for row in rows:
-        if row.get("layer") is not None and row.get(metric) is not None:
-            points[row["component"]].append((row["layer"], row[metric]))
+        if row.get("layer") is not None and row.get(stored) is not None:
+            points[row["component"]].append((row["layer"], transform(row[stored])))
     return {c: ([l for l, _ in sorted(p)], [v for _, v in sorted(p)]) for c, p in points.items()}
 
 
