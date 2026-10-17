@@ -60,14 +60,30 @@ def test_overlap_plot_marks_the_random_baseline(tmp_path: Path, monkeypatch: pyt
     run = tmp_path / "weights" / "olmo3-7b_sft"
     run.mkdir(parents=True)
     for label, value in (("step000010", 0.02), ("final", 0.03)):
-        row = {"name": "model.layers.0.self_attn.q_proj.weight", "layer": 0,
-               "component": "self_attn.q_proj.weight", "overlap": value}
+        row = {"name": "model.layers.0.self_attn.q_proj.weight", "layer": 0, "component": "self_attn.q_proj.weight",
+               "shape": [10, 10], "k": 1, "overlap": value}
         (run / f"{label}.jsonl").write_text(json.dumps(row) + "\n")
         (run / f"{label}.summary.json").write_text("{}")
-    main(["--logs", str(tmp_path / "weights"), "--out-dir", str(tmp_path / "figs"), "--metrics", "overlap", "gini"])
+    main(["--logs", str(tmp_path / "weights"), "--out-dir", str(tmp_path / "figs"), "--metrics", "overlap_x", "overlap"])
     dashed = [[list(line.get_ydata()) for line in fig.axes[0].get_lines() if line.get_linestyle() == "--"]
               for fig in saved]
-    assert dashed == [[[1.0, 1.0]], []]  # 1 % (percent axis) on overlap only
+    assert dashed == [[[1.0, 1.0]], []]  # random level 1 on the ratio plot; the raw share has no line
+
+
+def test_ratio_band_is_not_clipped_at_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from matplotlib.figure import Figure
+
+    saved: list[Figure] = []
+    monkeypatch.setattr(Figure, "savefig", lambda self, *args, **kwargs: saved.append(self))
+    run = tmp_path / "weights" / "olmo3-7b_sft"
+    run.mkdir(parents=True)
+    rows = [{"name": f"model.layers.{i}.self_attn.q_proj.weight", "layer": i, "component": "self_attn.q_proj.weight",
+             "shape": [10, 10], "k": 1, "overlap": v} for i, v in enumerate([0.02, 0.04])]  # 2x and 4x random
+    (run / "step000010.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (run / "step000010.summary.json").write_text("{}")
+    main(["--logs", str(tmp_path / "weights"), "--out-dir", str(tmp_path / "figs"), "--metrics", "overlap_x"])
+    band_top = saved[0].axes[0].collections[0].get_paths()[0].vertices[:, 1].max()
+    assert band_top == pytest.approx(4.0)  # mean 3 + std 1
 
 
 def test_trajectory_reads_gini_nz_from_its_own_files(tmp_path: Path) -> None:

@@ -35,6 +35,12 @@ def test_series_derives_nonzero_fraction_from_sparsity() -> None:
     assert values == pytest.approx([0.5, 0.4])
 
 
+def test_series_divides_overlap_by_its_random_level() -> None:
+    rows = [{"name": "model.layers.0.mlp.up_proj.weight", "layer": 0, "component": "mlp.up_proj.weight",
+             "shape": [40, 10], "k": 1, "overlap": 0.01}]
+    assert series(rows, "overlap_x")["mlp.up_proj.weight"][1] == pytest.approx([0.01 / (1 / 400)])
+
+
 def test_load_rows_keeps_last_row_per_tensor(tmp_path: Path) -> None:
     path = tmp_path / "final.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in [{"name": "a", "x": 1}, {"name": "a", "x": 2}]) + "\n")

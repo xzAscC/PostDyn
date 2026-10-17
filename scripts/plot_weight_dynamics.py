@@ -27,9 +27,9 @@ from scripts.plot_weight_diff import (  # noqa: E402
 # olmo3-32b_rl: main of Olmo-3-32B-Think has the same weights as its branch step_750.
 FINAL_STEP = {"qwen-scaleml_sft": 320, "qwen-scaleml_rl": 180, "qwen-cutelemonlili_sft": 1818,
               "qwen-cutelemonlili_rl": 620, "olmo3-32b_rl": 750}
-# Dashed reference line per metric: a random update of a square matrix puts (10%)^2 of its
-# energy in the top-10% x top-10% singular block of W0.
-REFERENCE = {"overlap": 0.01}
+# Dashed reference line per metric (in its own units): overlap_x is 1 for a random update.
+REFERENCE = {"overlap_x": 1.0}
+UNBOUNDED = {"overlap_x"}  # ratios, not fractions in [0, 1]: bands are clipped at 0 only
 
 
 @dataclass
@@ -133,7 +133,8 @@ def plot_metric(logs: Path, metric: str, out: Path) -> None:
                     xs = [x for x, _, _ in points]
                     mean = [scale * m for _, m, _ in points]
                     std = [s if log else scale * s for _, _, s in points]
-                    lo, hi = _band(mean, std, log, top=scale)  # linear metrics are fractions in [0, 1]
+                    # linear metrics are fractions in [0, 1] unless listed in UNBOUNDED
+                    lo, hi = _band(mean, std, log, top=math.inf if metric in UNBOUNDED else scale)
                     ax.plot(xs, mean, color=color, ls=ls, lw=0.9)
                     ax.fill_between(xs, lo, hi, color=color, alpha=0.10, lw=0)
                     seen[comp] = (name, color, ls)

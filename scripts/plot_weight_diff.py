@@ -29,6 +29,7 @@ METRICS = {  # key: (axis label, scale to percent, log y)
     "rank_ratio": ("Rank Ratio (%)", True, False),
     "erank_ratio": ("Effective Rank Ratio (%)", True, False),
     "overlap": ("Principal Overlap (%)", True, False),
+    "overlap_x": ("Principal Overlap (× random)", False, False),
 }
 _FURTHER = ["#3A6DB5", "#D04A4A", "#B88A12", "#3E8E3E"]
 # Matrices: solid. Biases: dotted in their matrix's color. Norms: dashed.
@@ -51,8 +52,12 @@ STYLE = {
 }
 MATRICES = [c for c in STYLE if c.endswith("_proj.weight")]
 INK, MUTED, RULE = "#203342", "#74818A", "#DCE3E6"
-# Plotted metrics computed from a stored one: key -> (stored metric, transform).
-DERIVED = {"nonzero": ("sparsity", lambda v: 1 - v)}  # fraction of entries with |ΔW_ij| > 1e-5
+# Plotted metrics computed from a stored one: key -> (stored metric, transform(value, row)).
+DERIVED = {
+    "nonzero": ("sparsity", lambda v, r: 1 - v),  # fraction of entries with |ΔW_ij| > 1e-5
+    # overlap over its value for a random ΔW, k^2 / (m n): 1 = no preference for W0's top-k directions
+    "overlap_x": ("overlap", lambda v, r: v * r["shape"][0] * r["shape"][1] / r["k"] ** 2),
+}
 # Metrics written by a separate run_weight_diff mode, to <label><suffix>.jsonl: key -> suffix.
 SOURCE = {"gini_nz": ".gini_nz"}
 
@@ -69,11 +74,11 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
 
 def series(rows: list[dict[str, Any]], metric: str) -> dict[str, tuple[list[int], list[float]]]:
     """Component -> (layers, values) for decoder-layer tensors that have the metric (or its DERIVED source)."""
-    stored, transform = DERIVED.get(metric, (metric, lambda v: v))
+    stored, transform = DERIVED.get(metric, (metric, lambda v, r: v))
     points: dict[str, list[tuple[int, float]]] = defaultdict(list)
     for row in rows:
         if row.get("layer") is not None and row.get(stored) is not None:
-            points[row["component"]].append((row["layer"], transform(row[stored])))
+            points[row["component"]].append((row["layer"], transform(row[stored], row)))
     return {c: ([l for l, _ in sorted(p)], [v for _, v in sorted(p)]) for c, p in points.items()}
 
 
