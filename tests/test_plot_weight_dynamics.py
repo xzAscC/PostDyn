@@ -52,6 +52,24 @@ def test_main_writes_pdfs(tmp_path: Path) -> None:
         main(["--logs", str(logs), "--out-dir", str(tmp_path / "figs"), "--metrics", "sparsity"])
 
 
+def test_overlap_plot_marks_the_random_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from matplotlib.figure import Figure
+
+    saved: list[Figure] = []
+    monkeypatch.setattr(Figure, "savefig", lambda self, *args, **kwargs: saved.append(self))
+    run = tmp_path / "weights" / "olmo3-7b_sft"
+    run.mkdir(parents=True)
+    for label, value in (("step000010", 0.02), ("final", 0.03)):
+        row = {"name": "model.layers.0.self_attn.q_proj.weight", "layer": 0,
+               "component": "self_attn.q_proj.weight", "overlap": value}
+        (run / f"{label}.jsonl").write_text(json.dumps(row) + "\n")
+        (run / f"{label}.summary.json").write_text("{}")
+    main(["--logs", str(tmp_path / "weights"), "--out-dir", str(tmp_path / "figs"), "--metrics", "overlap", "gini"])
+    dashed = [[list(line.get_ydata()) for line in fig.axes[0].get_lines() if line.get_linestyle() == "--"]
+              for fig in saved]
+    assert dashed == [[[1.0, 1.0]], []]  # 1 % (percent axis) on overlap only
+
+
 def test_trajectory_reads_gini_nz_from_its_own_files(tmp_path: Path) -> None:
     run = tmp_path / "r"
     _write(run, "step000010", [0.9, 0.9])  # the metric pass has no gini_nz

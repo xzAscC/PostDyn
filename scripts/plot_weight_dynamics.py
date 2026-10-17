@@ -27,6 +27,9 @@ from scripts.plot_weight_diff import (  # noqa: E402
 # olmo3-32b_rl: main of Olmo-3-32B-Think has the same weights as its branch step_750.
 FINAL_STEP = {"qwen-scaleml_sft": 320, "qwen-scaleml_rl": 180, "qwen-cutelemonlili_sft": 1818,
               "qwen-cutelemonlili_rl": 620, "olmo3-32b_rl": 750}
+# Dashed reference line per metric: a random update of a square matrix puts (10%)^2 of its
+# energy in the top-10% x top-10% singular block of W0.
+REFERENCE = {"overlap": 0.01}
 
 
 @dataclass
@@ -134,6 +137,8 @@ def plot_metric(logs: Path, metric: str, out: Path) -> None:
                     ax.plot(xs, mean, color=color, ls=ls, lw=0.9)
                     ax.fill_between(xs, lo, hi, color=color, alpha=0.10, lw=0)
                     seen[comp] = (name, color, ls)
+                if metric in REFERENCE:
+                    ax.axhline(scale * REFERENCE[metric], color=MUTED, ls="--", lw=0.7)
                 if log:
                     ax.set_yscale("log")
                 step_ticks(ax, x_final)
