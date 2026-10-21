@@ -30,7 +30,7 @@ def test_upload_checkpoint_puts_each_step_on_its_own_branch(tmp_path):
 def test_uploaded_steps_are_remembered(tmp_path):
     from sft.upload import mark_uploaded, uploaded_steps
 
-    assert uploaded_steps(tmp_path) == set()
-    mark_uploaded(tmp_path, 3)
-    mark_uploaded(tmp_path, 10)
-    assert uploaded_steps(tmp_path) == {3, 10}
+    assert uploaded_steps(tmp_path) == {}
+    mark_uploaded(tmp_path, 3)  # older format: step only
+    mark_uploaded(tmp_path, 10, 123)
+    assert uploaded_steps(tmp_path) == {3: None, 10: 123}

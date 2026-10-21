@@ -7,6 +7,8 @@ marks an export that is completely written.
 from __future__ import annotations
 
 import re
+import shutil
+import sys
 from pathlib import Path
 
 EXPORT_DONE = "DONE"
@@ -29,3 +31,41 @@ def finished_exports(export_dir: str | Path) -> list[tuple[int, Path]]:
         if match and (path / EXPORT_DONE).exists():
             found.append((int(match.group(1)), path / "huggingface"))
     return sorted(found)
+
+
+def drop_after_checkpoint(ckpt_dir: str | Path) -> list[int]:
+    """Remove exports, upload records and eval results of steps after the resume checkpoint.
+
+    A resumed job redoes those steps (on-policy runs with new samples), so the old files
+    belong to an abandoned trajectory; the redone steps are exported and uploaded again.
+    """
+    from sft.deferred_log import latest_checkpoint_step
+
+    root = Path(ckpt_dir)
+    saved = latest_checkpoint_step(root)
+    exports = root / "exports"
+    dropped = sorted(s for s, _ in _step_dirs(exports) if s > saved)
+    for step in dropped:
+        shutil.rmtree(exports / f"step_{step}")
+    uploaded = exports / "uploaded.txt"
+    if uploaded.exists():
+        lines = [line for line in uploaded.read_text().splitlines() if line.strip()]
+        uploaded.write_text("".join(f"{line}\n" for line in lines if int(line.split()[0]) <= saved))
+    evals = root / "eval"
+    if evals.is_dir():
+        for path in evals.iterdir():
+            match = re.match(r"step_(\d+)\.", path.name)
+            if match and int(match.group(1)) > saved:
+                path.unlink()
+    return dropped
+
+
+def _step_dirs(export_dir: Path) -> list[tuple[int, Path]]:
+    if not export_dir.is_dir():
+        return []
+    return [(int(m.group(1)), p) for p in export_dir.iterdir() if (m := STEP_DIR.match(p.name))]
+
+
+if __name__ == "__main__":
+    # Usage: python -m sft.schedule <ckpt dir>   (run by setup_run before a job starts)
+    print(f"dropped steps after the resume checkpoint: {drop_after_checkpoint(sys.argv[1])}")

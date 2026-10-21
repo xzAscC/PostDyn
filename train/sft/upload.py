@@ -9,19 +9,28 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from sft.schedule import finished_exports
+from sft.schedule import EXPORT_DONE, finished_exports
 
-UPLOADED = "uploaded.txt"  # steps already on the Hub, one per line, in the export dir
+# Exports already on the Hub, one "<step> <DONE mtime>" line each, in the export dir. The time
+# tells a re-export of the same step (after a resume) from the one that was uploaded.
+UPLOADED = "uploaded.txt"
 
 
-def uploaded_steps(export_dir: str | Path) -> set[int]:
+def uploaded_steps(export_dir: str | Path) -> dict[int, int | None]:
     path = Path(export_dir) / UPLOADED
-    return {int(line) for line in path.read_text().split()} if path.exists() else set()
+    if not path.exists():
+        return {}
+    entries = [line.split() for line in path.read_text().splitlines() if line.strip()]
+    return {int(e[0]): int(e[1]) if len(e) > 1 else None for e in entries}
 
 
-def mark_uploaded(export_dir: str | Path, step: int) -> None:
+def mark_uploaded(export_dir: str | Path, step: int, stamp: int | None = None) -> None:
     with open(Path(export_dir) / UPLOADED, "a") as f:
-        f.write(f"{step}\n")
+        f.write(f"{step} {stamp}\n" if stamp is not None else f"{step}\n")
+
+
+def export_stamp(folder: Path) -> int:
+    return (folder.parent / EXPORT_DONE).stat().st_mtime_ns
 
 
 def upload_checkpoint(api: Any, folder: str | Path, repo_id: str, step: int, private: bool) -> str:
@@ -51,10 +60,11 @@ def main() -> None:
     api = HfApi()
     done = uploaded_steps(args.export_dir)
     for step, folder in finished_exports(args.export_dir):
-        if step in done or (args.steps and step not in args.steps):
+        stamp = export_stamp(folder)
+        if done.get(step, -1) in (stamp, None) or (args.steps and step not in args.steps):
             continue
         branch = upload_checkpoint(api, folder, args.repo, step, args.private)
-        mark_uploaded(args.export_dir, step)
+        mark_uploaded(args.export_dir, step, stamp)
         print(f"uploaded step {step} -> {args.repo}@{branch}", flush=True)
 
 

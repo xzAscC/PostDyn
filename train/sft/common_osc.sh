@@ -63,6 +63,8 @@ setup_run() {
     CKPT="$ROOT/ckpt/$RUN"
     mkdir -p "$CKPT"
     export POSTDYN_EXPORT_DIR="$CKPT/exports"
+    # Steps after the resume checkpoint are redone; drop their old exports, uploads, evals.
+    python -m sft.schedule "$CKPT"
     # A resumed job (same $CKPT) continues the same W&B run; metrics reach W&B only once a
     # resume checkpoint covers their step, so steps redone after a preemption are logged once.
     [ -f "$CKPT/wandb_id" ] || echo "$RUN-$(date +%m%d%H%M%S)" | tr '.' '_' > "$CKPT/wandb_id"
