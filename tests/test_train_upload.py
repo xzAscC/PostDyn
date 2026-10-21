@@ -1,0 +1,27 @@
+from sft.upload import upload_checkpoint
+
+
+class FakeApi:
+    def __init__(self):
+        self.calls = []
+
+    def create_repo(self, repo_id, **kwargs):
+        self.calls.append(("create_repo", repo_id, kwargs))
+
+    def create_branch(self, repo_id, **kwargs):
+        self.calls.append(("create_branch", repo_id, kwargs))
+
+    def upload_folder(self, **kwargs):
+        self.calls.append(("upload_folder", kwargs["repo_id"], kwargs))
+
+
+def test_upload_checkpoint_puts_each_step_on_its_own_branch(tmp_path):
+    api = FakeApi()
+    branch = upload_checkpoint(api, tmp_path, "xzAscC/postdyn-test", step=7, private=True)
+    assert branch == "step7"
+    names = [c[0] for c in api.calls]
+    assert names == ["create_repo", "create_branch", "upload_folder"]
+    assert api.calls[0][2]["private"] is True
+    assert api.calls[1][2]["branch"] == "step7"
+    upload = api.calls[2][2]
+    assert upload["revision"] == "step7" and upload["folder_path"] == str(tmp_path)
