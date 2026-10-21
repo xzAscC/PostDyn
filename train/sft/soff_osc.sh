@@ -8,6 +8,8 @@
 #SBATCH --mem=128G
 #SBATCH --time=01:00:00
 #SBATCH --output=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/soff-%j.out
+#SBATCH --open-mode=append
+#SBATCH --requeue
 #SBATCH --error=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/soff-%j.err
 
 # Off-policy SFT on the DeepSeek-R1 answers, same problems and order as son_osc.sh.
@@ -26,7 +28,7 @@ torchrun --standalone --nnodes=1 --nproc_per_node="$NGPU" -m sft.sft_main \
     data.max_length="$MAX_TOTAL" \
     data.truncation=error \
     data.use_dynamic_bsz=True \
-    data.max_token_len_per_gpu=$((2 * MAX_TOTAL)) \
+    data.max_token_len_per_gpu="$TOKENS_PER_GPU" \
     data.ignore_input_ids_mismatch=False \
     model.path="$MODEL" \
     model.use_remove_padding=True \
@@ -42,6 +44,7 @@ torchrun --standalone --nnodes=1 --nproc_per_node="$NGPU" -m sft.sft_main \
     trainer.n_gpus_per_node="$NGPU" \
     trainer.default_local_dir="$CKPT" \
     trainer.save_freq="$SAVE_FREQ" \
+    trainer.max_ckpt_to_keep="$KEEP_CKPT" \
     trainer.test_freq=-1 \
     trainer.total_epochs=1 \
     trainer.total_training_steps="$STEPS" \

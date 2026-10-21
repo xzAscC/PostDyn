@@ -11,6 +11,18 @@ from typing import Any
 
 from sft.schedule import finished_exports
 
+UPLOADED = "uploaded.txt"  # steps already on the Hub, one per line, in the export dir
+
+
+def uploaded_steps(export_dir: str | Path) -> set[int]:
+    path = Path(export_dir) / UPLOADED
+    return {int(line) for line in path.read_text().split()} if path.exists() else set()
+
+
+def mark_uploaded(export_dir: str | Path, step: int) -> None:
+    with open(Path(export_dir) / UPLOADED, "a") as f:
+        f.write(f"{step}\n")
+
 
 def upload_checkpoint(api: Any, folder: str | Path, repo_id: str, step: int, private: bool) -> str:
     """Upload one checkpoint folder to branch ``step{step}`` of ``repo_id``; return the branch."""
@@ -37,10 +49,12 @@ def main() -> None:
     args = parser.parse_args()
 
     api = HfApi()
+    done = uploaded_steps(args.export_dir)
     for step, folder in finished_exports(args.export_dir):
-        if args.steps and step not in args.steps:
+        if step in done or (args.steps and step not in args.steps):
             continue
         branch = upload_checkpoint(api, folder, args.repo, step, args.private)
+        mark_uploaded(args.export_dir, step)
         print(f"uploaded step {step} -> {args.repo}@{branch}", flush=True)
 
 

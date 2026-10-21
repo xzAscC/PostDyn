@@ -8,6 +8,8 @@
 #SBATCH --mem=128G
 #SBATCH --time=01:00:00
 #SBATCH --output=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/son-%j.out
+#SBATCH --open-mode=append
+#SBATCH --requeue
 #SBATCH --error=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/son-%j.err
 
 # On-policy SFT (RAFT) with verl's PPO loop: per problem sample N responses from the current
@@ -40,7 +42,7 @@ python3 -m verl.trainer.main_ppo \
     actor_rollout_ref.actor.ppo_mini_batch_size="$BATCH" \
     actor_rollout_ref.actor.ppo_epochs=1 \
     actor_rollout_ref.actor.use_dynamic_bsz=True \
-    actor_rollout_ref.actor.ppo_max_token_len_per_gpu=$((2 * MAX_TOTAL)) \
+    actor_rollout_ref.actor.ppo_max_token_len_per_gpu="$TOKENS_PER_GPU" \
     actor_rollout_ref.actor.use_kl_loss=False \
     actor_rollout_ref.actor.entropy_coeff=0 \
     actor_rollout_ref.actor.loss_agg_mode=token-mean \
@@ -55,7 +57,7 @@ python3 -m verl.trainer.main_ppo \
     actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.5 \
     actor_rollout_ref.rollout.log_prob_use_dynamic_bsz=True \
-    actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=$((2 * MAX_TOTAL)) \
+    actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu="$TOKENS_PER_GPU" \
     trainer.critic_warmup=0 \
     trainer.logger='["console","wandb"]' \
     trainer.project_name=postdyn-sft \
@@ -65,6 +67,7 @@ python3 -m verl.trainer.main_ppo \
     trainer.default_local_dir="$CKPT" \
     trainer.rollout_data_dir="$CKPT/rollouts" \
     trainer.save_freq="$SAVE_FREQ" \
+    trainer.max_actor_ckpt_to_keep="$KEEP_CKPT" \
     trainer.test_freq=-1 \
     trainer.val_before_train=False \
     trainer.total_epochs=1 \

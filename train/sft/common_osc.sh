@@ -21,6 +21,8 @@ MAX_PROMPT=${MAX_PROMPT:-1024}
 MAX_TOTAL=${MAX_TOTAL:-8192}          # prompt + response tokens
 LR=${LR:-1e-6}
 OFFLOAD=${OFFLOAD:-true}              # FSDP param/optimizer offload, for small GPU counts
+TOKENS_PER_GPU=${TOKENS_PER_GPU:-$((2 * MAX_TOTAL))}  # micro-batch token budget per GPU
+KEEP_CKPT=${KEEP_CKPT:-2}             # resume checkpoints kept (weight exports are never pruned)
 NGPU=${SLURM_GPUS_ON_NODE:-1}
 TAG="$(echo "$MODEL_NAME" | tr 'A-Z' 'a-z')-$DATA_TAG${RUN_SUFFIX:-}"
 
@@ -38,6 +40,9 @@ unset ROCR_VISIBLE_DEVICES
 # OSC's default modules point CC/CXX at Intel icc, which nvcc rejects when vLLM/flashinfer
 # compile kernels at run time.
 export CC=gcc CXX=g++
+# GPUs of Ascend's 2-3 GPU nodes sit on different sockets, where direct peer copies have
+# corrupted data; NCCL goes through host memory instead.
+export NCCL_P2P_DISABLE=${NCCL_P2P_DISABLE:-1}
 set +u  # the venv activate script reads unset variables
 # shellcheck disable=SC1091
 source "$VERL/.venv/bin/activate"
@@ -50,6 +55,7 @@ SAVE_CONTENTS='["model","optimizer","extra"]'
 
 echo "job ${SLURM_JOB_ID:-local} on $(hostname) with $NGPU GPU(s): model=$MODEL data=$DATA batch=$BATCH steps=$STEPS"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+[ "$NGPU" -gt 1 ] && nvidia-smi topo -m
 
 # Per-run directories and W&B identity; call as `setup_run <run name>` before launching.
 setup_run() {
