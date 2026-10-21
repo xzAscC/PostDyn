@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
+import hashlib
 import os
 import random
 from pathlib import Path
@@ -72,11 +73,13 @@ def select_problems(
         elif not (candidates := r1_candidates(row)):
             counts["dropped_no_r1_candidate"] += 1
         else:
+            # Some rows have no uuid; derive a stable one from the problem text.
+            uid = row.get("uuid") or "sha1-" + hashlib.sha1(row["problem"].encode()).hexdigest()[:16]
             # Seeded per problem, so the choice does not depend on the other rows.
-            choice = random.Random(f"{seed}:{row['uuid']}").choice(candidates)
+            choice = random.Random(f"{seed}:{uid}").choice(candidates)
             kept.append(
                 {
-                    "uuid": row["uuid"],
+                    "uuid": uid,
                     "problem": row["problem"],
                     "answer": answer,
                     "source": row.get("source") or "",

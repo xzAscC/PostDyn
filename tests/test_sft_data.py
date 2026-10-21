@@ -94,6 +94,14 @@ def test_select_problems_strips_answer() -> None:
     assert kept[0]["answer"] == "8"
 
 
+def test_select_problems_derives_missing_uuid_from_problem() -> None:
+    rows = [{**_row("a"), "uuid": None}, {**_row("b"), "uuid": None}]
+    kept, _ = select_problems(rows, set(), seed=0)
+    ids = [record["uuid"] for record in kept]
+    assert all(isinstance(i, str) and i.startswith("sha1-") for i in ids)
+    assert len(set(ids)) == 2
+
+
 def test_r1_choice_is_seeded_and_independent_of_other_rows() -> None:
     rows = [_row(f"u{index}") for index in range(40)]
     first, _ = select_problems(rows, set(), seed=3)
