@@ -48,3 +48,11 @@ def test_load_done_rows_drops_a_cut_off_last_line(tmp_path):
     path.write_text('{"score": 1.0}\n{"score": 0.0}\n{"sco')
     assert load_done_rows(path) == [{"score": 1.0}, {"score": 0.0}]
     assert path.read_text() == '{"score": 1.0}\n{"score": 0.0}\n'  # file repaired for appending
+
+
+def test_eval_dir_name_keeps_greedy_and_sampled_results_apart():
+    from sft.evaluate import eval_dir_name
+
+    assert eval_dir_name(0.0, 1.0) == "eval"
+    assert eval_dir_name(0.6, 0.95) == "eval-t0.6-p0.95"
+    assert eval_dir_name(1.0, 1.0) == "eval-t1-p1"

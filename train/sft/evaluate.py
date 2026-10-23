@@ -1,11 +1,14 @@
 """Accuracy of a checkpoint on the ID set (held-out OpenR1-Math), MATH-500 and MMLU-Pro.
 
-Same chat template and math instruction as training; greedy decoding; math answers are
-checked with math-verify (as the training reward), MMLU-Pro by the boxed option letter.
+Same chat template and math instruction as training; one sample per problem at temperature
+0.6, top-p 0.95 (the setting DeepSeek-R1 and Qwen3 recommend; --temperature 0 is greedy, which
+loops until the length cap after long-CoT SFT); math answers are checked with math-verify (as
+the training reward), MMLU-Pro by the boxed option letter.
 
 Usage: python -m sft.evaluate --run-dir <ckpt dir> --base-model <dir> --id-jsonl .../eval.jsonl
-           [--max-tokens 7168] [--n-mmlu 1000] [--limit N]
-Results: <ckpt dir>/eval/step_<n>.json, and the W&B run <run>-eval (x axis: training step).
+           [--max-tokens 7168] [--n-mmlu 1000] [--limit N] [--temperature T] [--top-p P]
+Results: <ckpt dir>/<eval dir>/step_<n>.json, and the W&B run <run>-<eval dir> (x axis: training
+step); the eval dir is named after the decoding (see eval_dir_name).
 """
 
 from __future__ import annotations
@@ -102,6 +105,11 @@ def load_done_rows(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def eval_dir_name(temperature: float, top_p: float) -> str:
+    """Results folder in a run: ``eval`` for greedy decoding, else named after the sampling settings."""
+    return "eval" if temperature == 0 else f"eval-t{temperature:g}-p{top_p:g}"
+
+
 def evaluate_model(args: argparse.Namespace) -> dict[str, Any]:
     """Evaluate one model; write per-task outputs and a results JSON under ``args.out_dir``."""
     from vllm import LLM, SamplingParams
@@ -110,11 +118,14 @@ def evaluate_model(args: argparse.Namespace) -> dict[str, Any]:
     llm = LLM(model=args.model, dtype="bfloat16", seed=args.seed)
     tokenizer = llm.get_tokenizer()
     stop = [tokenizer.convert_tokens_to_ids(t) for t in ("<|endoftext|>", "<|im_end|>")]
-    params = SamplingParams(temperature=0.0, max_tokens=args.max_tokens, stop_token_ids=stop)
+    params = SamplingParams(
+        temperature=args.temperature, top_p=args.top_p, max_tokens=args.max_tokens, stop_token_ids=stop
+    )
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     results: dict[str, Any] = {"model": args.model, "step": args.step, "max_tokens": args.max_tokens}
+    results |= {"temperature": args.temperature, "top_p": args.top_p, "seed": args.seed}
     for name in args.tasks:
         rows = tasks[name][: args.limit] if args.limit else tasks[name]
         path = out / f"step_{args.step}.{name}.jsonl"
@@ -166,6 +177,8 @@ def main() -> None:
     parser.add_argument("--n-mmlu", type=int, default=1000)
     parser.add_argument("--limit", type=int, default=0, help="first N rows per task (0: all)")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--temperature", type=float, default=0.6, help="0: greedy")
+    parser.add_argument("--top-p", type=float, default=0.95)
     parser.add_argument("--tasks", nargs="*", default=["id", "math500", "mmlu_pro"])
     parser.add_argument("--eval-steps", type=int, nargs="*", help="with --run-dir: only these steps")
     args, _ = parser.parse_known_args()
@@ -180,12 +193,13 @@ def main() -> None:
 
     # One process per model, so vLLM frees the GPU between checkpoints.
     run = Path(args.run_dir)
-    out_dir = run / "eval"
+    out_dir = run / eval_dir_name(args.temperature, args.top_p)
     out_dir.mkdir(parents=True, exist_ok=True)
     # W&B never reuses the id of a deleted run, so the eval run's id is made once and stored.
     id_file = out_dir / "wandb_id"
     if not id_file.exists():
-        id_file.write_text(f"{(run / 'wandb_id').read_text().strip()}-eval-{time.strftime('%m%d%H%M%S')}\n")
+        train_id = (run / "wandb_id").read_text().strip()
+        id_file.write_text(f"{train_id}-{out_dir.name.replace('.', '_')}-{time.strftime('%m%d%H%M%S')}\n")
     eval_id = id_file.read_text().strip()
     models = select_models([(0, Path(args.base_model))] + finished_exports(run / "exports"), args.eval_steps)
     shared = sys.argv[1:]
@@ -193,7 +207,7 @@ def main() -> None:
         if (out_dir / f"step_{step}.json").exists():
             continue
         cmd = [sys.executable, "-m", "sft.evaluate", *shared, "--model", str(model), "--step", str(step)]
-        cmd += ["--out-dir", str(out_dir), "--wandb-id", eval_id, "--wandb-name", f"{run.name}-eval"]
+        cmd += ["--out-dir", str(out_dir), "--wandb-id", eval_id, "--wandb-name", f"{run.name}-{out_dir.name}"]
         cmd += ["--wandb-group", run.name]
         subprocess.run(cmd, check=True)
 

@@ -11,7 +11,8 @@
 #SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/eval-%j.err
 
 # Evaluate the base model (step 0) and every new weight export of one run; results go to
-# <ckpt dir>/eval/ and to the W&B run <run>-eval. Already evaluated steps are skipped.
+# <ckpt dir>/<eval dir>/ (eval-t0.6-p0.95/ by default, eval/ for greedy) and to the W&B run
+# <run>-<eval dir>. Already evaluated steps are skipped; a step cut off by the time limit resumes.
 # Usage: RUN=soff-qwen3-1.7b-base-test MODEL_NAME=... sbatch train/sft/eval_osc.sh [--limit N] [--n-mmlu N]
 source "$HOME/Documents/PostDyn/train/sft/common_osc.sh"
 # flashinfer's sampler is compiled at run time and needs cuRAND headers that OSC's CUDA lacks.
