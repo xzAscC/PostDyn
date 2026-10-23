@@ -38,3 +38,13 @@ def test_select_models_keeps_requested_steps():
     models = [(0, "base"), (1, "a"), (10, "b"), (20, "c")]
     assert select_models(models, None) == models
     assert select_models(models, [0, 10, 300]) == [(0, "base"), (10, "b")]
+
+
+def test_load_done_rows_drops_a_cut_off_last_line(tmp_path):
+    from sft.evaluate import load_done_rows
+
+    path = tmp_path / "step_5.id.jsonl"
+    assert load_done_rows(path) == []
+    path.write_text('{"score": 1.0}\n{"score": 0.0}\n{"sco')
+    assert load_done_rows(path) == [{"score": 1.0}, {"score": 0.0}]
+    assert path.read_text() == '{"score": 1.0}\n{"score": 0.0}\n'  # file repaired for appending

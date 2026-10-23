@@ -25,6 +25,7 @@ from sft.data import user_prompt
 
 CHOICE_INSTRUCTION = "Please reason step by step, and put the letter of your final answer within \\boxed{}."
 LETTERS = "ABCDEFGHIJKLMNOP"
+EVAL_CHUNK = 128  # rows generated and saved together
 # Content of \boxed{...}, allowing one level of nested braces (e.g. \text{B}).
 BOXED = re.compile(r"\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}")
 TEXT_CMD = re.compile(r"\\text(?:bf)?\{([^{}]*)\}")
@@ -86,6 +87,21 @@ def score(row: dict[str, Any], output: str) -> float:
     return compute_score("eval", output, row["answer"])
 
 
+def load_done_rows(path: Path) -> list[dict[str, Any]]:
+    """Rows already scored in ``path``; a last line cut off by a killed job is dropped."""
+    if not path.exists():
+        return []
+    rows, lines = [], path.read_text().splitlines(keepends=True)
+    for line in lines:
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            break
+    if len(rows) < len(lines) or (lines and not lines[-1].endswith("\n")):
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return rows
+
+
 def evaluate_model(args: argparse.Namespace) -> dict[str, Any]:
     """Evaluate one model; write per-task outputs and a results JSON under ``args.out_dir``."""
     from vllm import LLM, SamplingParams
@@ -101,18 +117,24 @@ def evaluate_model(args: argparse.Namespace) -> dict[str, Any]:
     results: dict[str, Any] = {"model": args.model, "step": args.step, "max_tokens": args.max_tokens}
     for name in args.tasks:
         rows = tasks[name][: args.limit] if args.limit else tasks[name]
-        prompts = [
-            tokenizer.apply_chat_template(
-                [{"role": "user", "content": r["prompt"]}], tokenize=False, add_generation_prompt=True
-            )
-            for r in rows
-        ]
-        outputs = [o.outputs[0].text for o in llm.generate(prompts, params)]
-        scores = [score(r, o) for r, o in zip(rows, outputs, strict=True)]
-        results[name] = {"n": len(rows), "accuracy": sum(scores) / len(rows)}
-        with open(out / f"step_{args.step}.{name}.jsonl", "w") as f:
-            for r, o, s in zip(rows, outputs, scores, strict=True):
-                f.write(json.dumps({**r, "output": o, "score": s}) + "\n")
+        path = out / f"step_{args.step}.{name}.jsonl"
+        # Rows are scored in a fixed order and appended chunk by chunk, so a job that hits its
+        # time limit leaves finished rows behind and the next job continues after them.
+        for begin in range(len(load_done_rows(path)), len(rows), EVAL_CHUNK):
+            chunk = rows[begin : begin + EVAL_CHUNK]
+            prompts = [
+                tokenizer.apply_chat_template(
+                    [{"role": "user", "content": r["prompt"]}], tokenize=False, add_generation_prompt=True
+                )
+                for r in chunk
+            ]
+            outputs = [o.outputs[0].text for o in llm.generate(prompts, params)]
+            text = "".join(json.dumps({**r, "output": o, "score": score(r, o)}) + "\n" for r, o in zip(chunk, outputs))
+            with open(path, "a") as f:
+                f.write(text)
+            print(f"step {args.step} {name}: {begin + len(chunk)}/{len(rows)} rows", flush=True)
+        scores = [r["score"] for r in load_done_rows(path)]
+        results[name] = {"n": len(scores), "accuracy": sum(scores) / len(scores)}
         print(f"step {args.step} {name}: {results[name]}", flush=True)
     return results
 
