@@ -7,10 +7,10 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=128G
 #SBATCH --time=01:00:00
-#SBATCH --output=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/soff-%j.out
+#SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/soff-%j.out
 #SBATCH --open-mode=append
 #SBATCH --requeue
-#SBATCH --error=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/soff-%j.err
+#SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/soff-%j.err
 
 # Off-policy SFT on the DeepSeek-R1 answers, same problems and order as son_osc.sh.
 # Usage: [MODEL_NAME=... BATCH=... STEPS=...] sbatch train/sft/soff_osc.sh [extra hydra overrides]

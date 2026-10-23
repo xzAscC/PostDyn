@@ -7,8 +7,8 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=96G
 #SBATCH --time=01:00:00
-#SBATCH --output=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/eval-%j.out
-#SBATCH --error=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/eval-%j.err
+#SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/eval-%j.out
+#SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/eval-%j.err
 
 # Evaluate the base model (step 0) and every new weight export of one run; results go to
 # <ckpt dir>/eval/ and to the W&B run <run>-eval. Already evaluated steps are skipped.

@@ -4,11 +4,20 @@ set -euo pipefail
 
 REPO="$HOME/Documents/PostDyn"
 VERL=/fs/ess/PAS2324/zhu.3944/verl
-SCRATCH=/fs/scratch/PAS2324/zhu.3944
-ROOT="$SCRATCH/postdyn_sft"
+# Project storage, not /fs/scratch: since 2026-10-21 /fs/scratch is degraded at OSC and many
+# compute nodes see our scratch dir as a stale file handle. Weight exports of steps before the
+# move (1.7B runs) stay in /fs/scratch/PAS2324/zhu.3944/postdyn_sft and on the Hub.
+STORE=/fs/ess/PAS2324/zhu.3944
+ROOT="$STORE/postdyn_sft"
+# A node that cannot read the store: stop at once so the caller can resubmit without it
+# (job logs are in $STORE/postdyn_sft_logs for the same reason).
+if ! ls "$ROOT" >/dev/null 2>&1; then
+    echo "STALE_SCRATCH $(hostname -s)"
+    exit 3
+fi
 
 MODEL_NAME=${MODEL_NAME:-Qwen3-1.7B-Base}
-MODEL="$SCRATCH/models/$MODEL_NAME"   # made by `python -m sft.model`
+MODEL="$STORE/models/$MODEL_NAME"     # made by `python -m sft.model`
 DATA_TAG=${DATA_TAG:-test}
 DATA="$ROOT/data/$DATA_TAG"           # made by `python -m sft.data`
 BATCH=${BATCH:-32}                    # problems per optimizer step
@@ -26,7 +35,7 @@ KEEP_CKPT=${KEEP_CKPT:-2}             # resume checkpoints kept (weight exports 
 NGPU=${SLURM_GPUS_ON_NODE:-1}
 TAG="$(echo "$MODEL_NAME" | tr 'A-Z' 'a-z')-$DATA_TAG${RUN_SUFFIX:-}"
 
-export HF_HOME="$SCRATCH/hf"
+export HF_HOME="$STORE/hf"
 export HF_TOKEN_PATH="$HOME/.cache/huggingface/token"
 export WANDB_DIR="$ROOT/wandb"
 export PYTHONPATH="$REPO/train"

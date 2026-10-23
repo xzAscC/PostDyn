@@ -7,10 +7,10 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=128G
 #SBATCH --time=01:00:00
-#SBATCH --output=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/son-%j.out
+#SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/son-%j.out
 #SBATCH --open-mode=append
 #SBATCH --requeue
-#SBATCH --error=/fs/scratch/PAS2324/zhu.3944/postdyn_sft/logs/son-%j.err
+#SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/son-%j.err
 
 # On-policy SFT (RAFT) with verl's PPO loop: per problem sample N responses from the current
 # model, keep one correct response, train it with the SFT loss; one optimizer step per batch.
