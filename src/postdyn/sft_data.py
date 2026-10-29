@@ -55,6 +55,12 @@ def r1_candidates(row: Mapping[str, Any]) -> list[str]:
     return candidates
 
 
+def r1_wrong(row: Mapping[str, Any]) -> list[str]:
+    """R1 generations that math-verify marks wrong (the negatives of off-policy RL)."""
+    correct = row.get("correctness_math_verify")
+    return [text for index, text in enumerate(row.get("generations") or []) if _flag(correct, index) is False]
+
+
 def select_problems(
     rows: Iterable[Mapping[str, Any]], excluded: set[str], seed: int
 ) -> tuple[list[dict[str, str]], dict[str, int]]:
@@ -77,6 +83,7 @@ def select_problems(
             uid = row.get("uuid") or "sha1-" + hashlib.sha1(row["problem"].encode()).hexdigest()[:16]
             # Seeded per problem, so the choice does not depend on the other rows.
             choice = random.Random(f"{seed}:{uid}").choice(candidates)
+            wrong = r1_wrong(row)
             kept.append(
                 {
                     "uuid": uid,
@@ -84,8 +91,11 @@ def select_problems(
                     "answer": answer,
                     "source": row.get("source") or "",
                     "r1_answer": choice,
+                    # A separate seed keeps r1_answer as it was before this field existed.
+                    "r1_wrong_answer": random.Random(f"{seed}:{uid}:wrong").choice(wrong) if wrong else "",
                 }
             )
+    counts["with_r1_wrong"] = sum(1 for record in kept if record["r1_wrong_answer"])
     counts["kept"] = len(kept)
     return kept, dict(counts)
 
@@ -143,9 +153,14 @@ def prepare(
 
     problem_tokens = _count_in_batches([r["problem"] for r in kept], count_tokens, "problems")
     r1_tokens = _count_in_batches([r["r1_answer"] for r in kept], count_tokens, "R1 answers")
+    with_wrong = [i for i, r in enumerate(kept) if r["r1_wrong_answer"]]
+    wrong_counts = _count_in_batches([kept[i]["r1_wrong_answer"] for i in with_wrong], count_tokens, "wrong R1 answers")
+    wrong_tokens = [0] * len(kept)
+    for i, n in zip(with_wrong, wrong_counts, strict=True):
+        wrong_tokens[i] = n
     measured = [
-        {**record, "problem_tokens": p, "r1_tokens": a}
-        for record, p, a in zip(kept, problem_tokens, r1_tokens, strict=True)
+        {**record, "problem_tokens": p, "r1_tokens": a, "r1_wrong_tokens": w}
+        for record, p, a, w in zip(kept, problem_tokens, r1_tokens, wrong_tokens, strict=True)
     ]
     stats["tokens"] = {
         "problem": length_stats(problem_tokens),

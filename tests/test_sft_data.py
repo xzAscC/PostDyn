@@ -13,6 +13,7 @@ from postdyn.sft_data import (
     normalize_problem,
     prepare,
     r1_candidates,
+    r1_wrong,
     select_problems,
     split_records,
 )
@@ -67,6 +68,37 @@ def test_r1_candidates_treat_short_flag_lists_as_false() -> None:
     assert r1_candidates(row) == ["<think>a u</think> 42"]
 
 
+def test_r1_wrong_needs_a_verified_wrong_answer() -> None:
+    row = _row(
+        "u",
+        generations=["ok", "wrong", "unchecked", "wrong-cut"],
+        correctness_math_verify=[True, False, None, False],
+        is_reasoning_complete=[True, True, True, False],
+        finish_reasons=["stop", "stop", "stop", "length"],
+    )
+    assert r1_wrong(row) == ["wrong", "wrong-cut"]
+
+
+def test_select_problems_pick_a_seeded_wrong_answer_when_there_is_one() -> None:
+    mixed = [
+        _row(
+            f"m{index}",
+            generations=["right", f"wrong-a {index}", f"wrong-b {index}"],
+            correctness_math_verify=[True, False, False],
+            is_reasoning_complete=[True, True, True],
+        )
+        for index in range(40)
+    ]
+    first, counts = select_problems(mixed + [_row("all-right")], set(), seed=3)
+    alone, _ = select_problems([mixed[17]], set(), seed=3)
+
+    assert first[17]["r1_answer"] == "right"
+    assert alone[0]["r1_wrong_answer"] == first[17]["r1_wrong_answer"]
+    assert {record["r1_wrong_answer"].split()[0] for record in first[:40]} == {"wrong-a", "wrong-b"}
+    assert first[40]["r1_wrong_answer"] == ""
+    assert counts["with_r1_wrong"] == 40
+
+
 def test_select_problems_filters_and_counts_each_reason() -> None:
     rows = [
         _row("keep"),
@@ -84,9 +116,10 @@ def test_select_problems_filters_and_counts_each_reason() -> None:
         "dropped_empty_answer": 1,
         "dropped_math500_overlap": 1,
         "dropped_no_r1_candidate": 1,
+        "with_r1_wrong": 0,
         "kept": 1,
     }
-    assert set(kept[0]) == {"uuid", "problem", "answer", "source", "r1_answer"}
+    assert set(kept[0]) == {"uuid", "problem", "answer", "source", "r1_answer", "r1_wrong_answer"}
 
 
 def test_select_problems_strips_answer() -> None:
@@ -137,6 +170,7 @@ def test_split_records_holds_out_eval_with_fixed_seed() -> None:
 
 def test_prepare_writes_jsonl_and_stats(tmp_path: Path) -> None:
     rows = [_row(f"u{index:02d}") for index in range(12)] + [_row("mcq", question_type="MCQ")]
+    rows[0] = _row("u00", correctness_math_verify=[True, False])  # its second answer is wrong
     stats = prepare(rows, set(), _count_words, tmp_path, n_eval=4, seed=0)
 
     eval_rows = [json.loads(line) for line in (tmp_path / "eval.jsonl").read_text().splitlines()]
@@ -144,8 +178,13 @@ def test_prepare_writes_jsonl_and_stats(tmp_path: Path) -> None:
     assert len(eval_rows) == 4 and len(train_rows) == 8
     assert set(train_rows[0]) == {
         "uuid", "problem", "answer", "source", "r1_answer", "problem_tokens", "r1_tokens",
+        "r1_wrong_answer", "r1_wrong_tokens",
     }
     assert train_rows[0]["r1_tokens"] == 3  # "<think>a uXX</think> 42" has three words
+    by_id = {r["uuid"]: r for r in eval_rows + train_rows}
+    assert by_id["u00"]["r1_wrong_answer"] == "<think>b u00</think> 42"
+    assert by_id["u00"]["r1_wrong_tokens"] == 3
+    assert by_id["u01"]["r1_wrong_answer"] == "" and by_id["u01"]["r1_wrong_tokens"] == 0
 
     saved = json.loads((tmp_path / "stats.json").read_text())
     assert saved == stats
