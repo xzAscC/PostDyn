@@ -1,7 +1,8 @@
-"""Which optimizer steps get a full fp32 weight export for the weight analysis, and where.
+"""Which optimizer steps get a full weight export for the weight analysis, in which dtype, and where.
 
-Layout: <export dir>/step_<n>/huggingface/ holds the weights; <export dir>/step_<n>/DONE
-marks an export that is completely written.
+Layout: <export dir>/step_<n>/huggingface/ holds the weights (fp32 master weights, or bf16 when
+the run names extra fp32 steps); <export dir>/step_<n>/fp32/huggingface/ holds the fp32 master
+weights at those steps; <export dir>/step_<n>/DONE marks an export that is completely written.
 """
 
 from __future__ import annotations
@@ -18,6 +19,30 @@ STEP_DIR = re.compile(r"step_(\d+)$")
 def should_export(step: int, dense_until: int, every: int) -> bool:
     """Every step up to ``dense_until``, then every ``every`` steps (0 turns a part off)."""
     return 1 <= step <= dense_until or (every > 0 and step > 0 and step % every == 0)
+
+
+def parse_steps(text: str | None) -> frozenset[int] | None:
+    """'50,100,200' -> {50, 100, 200}; None or '' -> None."""
+    return frozenset(int(s) for s in text.split(",")) if text else None
+
+
+def export_copies(
+    step: int, dense_until: int, every: int, fp32_steps: frozenset[int] | None
+) -> dict[str, str]:
+    """Weight copies to save after optimizer step ``step``, as {folder under step_<n>: dtype}.
+
+    Without ``fp32_steps`` (the 1.7B runs) each export step keeps the fp32 master weights in ".".
+    With them, each export step keeps bf16 weights in ".", the rounded copy that the forward pass
+    and vLLM compute with, and the steps in ``fp32_steps`` also keep the fp32 master weights in
+    "fp32", which hold the updates still below bf16 resolution.
+    """
+    exported = should_export(step, dense_until, every)
+    if fp32_steps is None:
+        return {".": "fp32"} if exported else {}
+    copies = {".": "bf16"} if exported or step in fp32_steps else {}
+    if step in fp32_steps:
+        copies["fp32"] = "fp32"
+    return copies
 
 
 def finished_exports(export_dir: str | Path) -> list[tuple[int, Path]]:

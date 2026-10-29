@@ -1,4 +1,6 @@
-from sft.schedule import EXPORT_DONE, finished_exports, should_export
+import torch
+
+from sft.schedule import EXPORT_DONE, export_copies, finished_exports, parse_steps, should_export
 
 
 def test_finished_exports_skip_unfinished_and_sort_by_step(tmp_path):
@@ -21,6 +23,35 @@ def test_should_export_dense_then_every():
 
 def test_should_export_disabled():
     assert not any(should_export(s, dense_until=0, every=0) for s in range(1, 100))
+
+
+def test_parse_steps():
+    assert parse_steps("50,100, 200,300") == frozenset({50, 100, 200, 300})
+    assert parse_steps(None) is None
+    assert parse_steps("") is None
+
+
+def test_export_copies_without_fp32_steps_keep_fp32_at_every_export():
+    # The 1.7B runs: the fp32 master weights in step_<n>/huggingface.
+    for step in range(1, 121):
+        expected = {".": "fp32"} if should_export(step, 50, 10) else {}
+        assert export_copies(step, 50, 10, None) == expected
+
+
+def test_export_copies_bf16_everywhere_plus_fp32_at_chosen_steps():
+    fp32 = frozenset({50, 100, 200, 300})
+    assert export_copies(7, 50, 10, fp32) == {".": "bf16"}
+    assert export_copies(55, 50, 10, fp32) == {}
+    assert export_copies(100, 50, 10, fp32) == {".": "bf16", "fp32": "fp32"}
+    # A chosen fp32 step is exported even off the schedule.
+    assert export_copies(105, 50, 10, frozenset({105})) == {".": "bf16", "fp32": "fp32"}
+
+
+def test_bf16_export_cast_rounds_to_nearest():
+    # verl narrows fp32 weights with tensor.to(torch.bfloat16); this must round, not truncate,
+    # so that the bf16 export equals the copy the forward pass and vLLM use. Spacing near 1 is 2^-7.
+    x = torch.tensor([1 + 0.75 * 2**-7, 1 + 0.25 * 2**-7, -(1 + 0.75 * 2**-7)])
+    assert x.to(torch.bfloat16).tolist() == [1 + 2**-7, 1.0, -(1 + 2**-7)]
 
 
 def test_drop_after_checkpoint_removes_redone_steps(tmp_path):
