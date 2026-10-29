@@ -34,3 +34,16 @@ def test_uploaded_steps_are_remembered(tmp_path):
     mark_uploaded(tmp_path, 3)  # older format: step only
     mark_uploaded(tmp_path, 10, 123)
     assert uploaded_steps(tmp_path) == {3: None, 10: 123}
+
+
+def test_upload_job_needs_the_formal_repo_name():
+    # Only the main runs are uploaded, each to a repo named like XudongZhu/Qwen3-1.7B-Base-SFT-OnPolicy.
+    import os
+    import subprocess
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "train/sft/upload_osc.sh"
+    env = {k: v for k, v in os.environ.items() if k != "REPO"}
+    result = subprocess.run(["bash", script], env={**env, "RUN": "rlon-x"}, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "REPO" in result.stderr

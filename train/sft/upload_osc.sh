@@ -9,15 +9,17 @@
 #SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/upload-%j.out
 #SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_sft_logs/upload-%j.err
 
-# Upload every finished weight export of one run to the public repo xzAscC/PostDyn-<run>,
-# one branch per step. Runs on a Pitzer CPU node.
-# Usage: RUN=soff-qwen3-1.7b-base-test-r4 sbatch train/sft/upload_osc.sh [--steps 1 2 ...]
+# Upload every finished weight export of one main run (never a test run) to its public repo,
+# named <base model>-<SFT|RL>-<OnPolicy|OffPolicy>, one branch per step. Runs on a Pitzer CPU node.
+# Usage: RUN=rlon-qwen3-1.7b-base-full16k REPO=XudongZhu/Qwen3-1.7B-Base-RL-OnPolicy \
+#        sbatch train/sft/upload_osc.sh [--steps 1 2 ...]
 set -euo pipefail
+: "${REPO:?set REPO to the repo of the run, e.g. XudongZhu/Qwen3-1.7B-Base-RL-OnPolicy}"
 ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_sft
 export HF_TOKEN_PATH="$HOME/.cache/huggingface/token"
 export PYTHONPATH="$HOME/Documents/PostDyn/train"
 VERL=/fs/ess/PAS2324/zhu.3944/verl
 
-"$VERL/.venv/bin/python" -m sft.upload --export-dir "$ROOT/ckpt/$RUN/exports" --repo "xzAscC/PostDyn-$RUN" "$@"
+"$VERL/.venv/bin/python" -m sft.upload --export-dir "$ROOT/ckpt/$RUN/exports" --repo "$REPO" "$@"
 
 echo "=== upload done $(date -Is) ==="

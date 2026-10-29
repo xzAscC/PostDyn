@@ -1,6 +1,6 @@
-"""Upload a run's fp32 weight exports to the Hugging Face Hub, one branch per training step.
+"""Upload a run's weight exports to the Hugging Face Hub, one branch per training step.
 
-Usage: python -m sft.upload --export-dir <ckpt dir>/exports --repo xzAscC/<name> [--private]
+Usage: python -m sft.upload --export-dir <ckpt dir>/exports --repo XudongZhu/<name> [--private]
 """
 
 from __future__ import annotations
