@@ -1,0 +1,31 @@
+configs/olmo2_1b_revisions.txt
+  s_3ef13f38fca5a0::t_4666708822679f 3,5-6
+scripts/convert_bin_checkpoints.py
+  s_3ef13f38fca5a0::t_9a20ed838bc3ef 1-45
+scripts/download_revisions.py
+  s_3ef13f38fca5a0::t_6cc8f6ba87550f 3-6,25,27
+scripts/plot_svd_dynamics.py
+  s_3ef13f38fca5a0::t_1ba5721f2b4a9a 64-69,71-72,74-85
+scripts/plot_svd_features.py
+  s_3ef13f38fca5a0::t_eec89b88b23fec 39,50-51,54
+tests/test_svd_features.py
+  s_3ef13f38fca5a0::t_700a5b3b5ab45a 183-190
+tests/test_update_shares.py
+  s_3ef13f38fca5a0::t_7b05a6efce16ec 96-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c0eaea069ecfd47d4f2eb6f2e2817afb349fbd9",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
