@@ -397,6 +397,13 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert len(classes.axes) == 4 and all(ax.get_xlim() == (0.0, 2.0) for ax in classes.axes)      # W, dW of down, OV
     assert len(classes.axes[0].patches) == 2 * 5 and len(classes.axes[2].patches) == 1 * 5      # dW: one segment less
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
+    # the rounding check reads the first segment of the same chain
+    check = importlib.import_module("scripts.check_bf16_rounding")
+    check.main(["--chain", str(chains), "toy", "--output", str(tmp_path / "bf16.jsonl"), "--scales", "1", "0.01",
+                "--device", "cpu", "--gram-from", "0"])
+    rows = [json.loads(line) for line in (tmp_path / "bf16.jsonl").read_text().splitlines()]
+    assert [row["scale"] for row in rows] == [1, 0.01] and set(rows[0]["ov"]) == {"changed", "overlap", "matched", "rms"}
+    assert rows[1]["down"]["rms"] == pytest.approx(0.01 * rows[0]["down"]["rms"])
     with pytest.raises(SystemExit, match="not in the cache"):
         chains.write_text(json.dumps({"chains": [{"name": "toy", "points": [*points, {"step": 12, "path": str(tmp_path / "x")}]}]}))
         main(["--chain", str(chains), "toy", "--output", str(tmp_path / "out2"), "--device", "cpu"])
@@ -417,3 +424,20 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     plots.main([str(out), "--figs", str(figs)])
     assert sorted(p.name for p in figs.iterdir()) == [
         "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
+
+
+def test_a_small_update_is_lost_in_bfloat16_and_a_large_one_is_kept() -> None:
+    check = importlib.import_module("scripts.check_bf16_rounding")
+    generator = torch.Generator().manual_seed(0)
+    base = (torch.randn(24, 40, generator=generator).to(torch.bfloat16).float(),)
+    update = (0.1 * torch.randn(24, 40, generator=generator),)
+    large = check.compare(base, update, 1.0)
+    assert large["changed"] > 0.9 and large["overlap"] > 0.95 and large["matched"] == pytest.approx(1.0)
+    small = check.compare(base, update, 0.01)      # near the spacing of bfloat16 values of size one
+    assert 0.0 < small["changed"] < large["changed"] and small["overlap"] < large["overlap"]
+    assert check.compare(base, update, 1e-7) == {"changed": 0.0, "overlap": 0.0, "matched": 0.0}
+    # a product of two stored factors, as the OV matrix of a head
+    factors = (torch.randn(24, 4, generator=generator).to(torch.bfloat16).float(),
+               torch.randn(4, 40, generator=generator).to(torch.bfloat16).float())
+    moved = (0.1 * torch.randn(24, 4, generator=generator), 0.1 * torch.randn(4, 40, generator=generator))
+    assert check.compare(factors, moved, 1.0)["overlap"] > 0.9

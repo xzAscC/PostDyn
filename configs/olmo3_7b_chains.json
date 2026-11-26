@@ -2,7 +2,7 @@
  "chains": [
   {
    "name": "stage1",
-   "short": "Pretrain 1",
+   "short": "Pre 1",
    "title": "Pretraining, Stage 1",
    "points": [
     {
@@ -99,7 +99,7 @@
   },
   {
    "name": "stage2",
-   "short": "Pretrain 2",
+   "short": "Pre 2",
    "title": "Pretraining, Stage 2",
    "points": [
     {
@@ -131,7 +131,7 @@
   },
   {
    "name": "stage3",
-   "short": "Pretrain 3",
+   "short": "Pre 3",
    "title": "Pretraining, Stage 3",
    "points": [
     {

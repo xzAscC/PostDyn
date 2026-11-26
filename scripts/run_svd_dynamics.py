@@ -106,6 +106,18 @@ def merge_blocks(out: Path, steps: list[int]) -> bool:
     return True
 
 
+def load_tensors(folder: Path, names: list[str], device: str, dtype: torch.dtype) -> dict[str, torch.Tensor]:
+    """The named tensors of a checkpoint, from its safetensors files (one, or several shards)."""
+    wanted, state = set(names), {}
+    for file in sorted(folder.glob("*.safetensors")):
+        with safe_open(str(file), "pt", device=device) as handle:
+            for name in wanted.intersection(handle.keys()):
+                state[name] = handle.get_tensor(name).to(dtype)
+    if len(state) != len(wanted):
+        raise KeyError(f"{sorted(wanted - set(state))[:3]} not found in {folder}")
+    return state
+
+
 class Run:
     """The state that goes from one checkpoint to the next."""
 
@@ -132,15 +144,7 @@ class Run:
                 self.final["dW", name] = self.decompose(difference(factors, self.base[name])).u[:, :k].clone()
 
     def load(self, step: int) -> dict[str, torch.Tensor]:
-        """The matrices of a checkpoint, from its safetensors files (one, or several shards)."""
-        wanted, state = set(self.names), {}
-        for file in sorted(self.checkpoints[step].glob("*.safetensors")):
-            with safe_open(str(file), "pt", device=self.device) as handle:
-                for name in wanted.intersection(handle.keys()):
-                    state[name] = handle.get_tensor(name).to(self.dtype)
-        if len(state) != len(wanted):
-            raise KeyError(f"step {step}: {sorted(wanted - set(state))[:3]} not found in {self.checkpoints[step]}")
-        return state
+        return load_tensors(self.checkpoints[step], self.names, self.device, self.dtype)
 
     def matrices(self, state: dict[str, torch.Tensor]) -> dict[str, Factors]:
         return (neox_matrices if self.neox else llama_matrices)(state, self.layers, self.heads)

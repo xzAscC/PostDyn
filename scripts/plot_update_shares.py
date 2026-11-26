@@ -73,10 +73,18 @@ def step_label(step: int) -> str:
     return f"{round(step / 1000)}k" if step >= 1000 else str(step)
 
 
+MIN_WIDTH = 4.5      # a column is at least this many cells wide, so that its title fits
+
+
+def _widths(counts: list[int]) -> dict[str, list[float]]:
+    return {"width_ratios": [max(count, MIN_WIDTH) for count in counts]}
+
+
 def _cells(axes: Any, steps: list[int]) -> None:
-    """One cell per segment on the x axis of a column; the bottom axis names a few of the steps."""
+    """One cell per segment on the x axis of a column; the bottom axis names every fourth step, counted from
+    the last one (none in a column of one segment)."""
     count = len(steps)
-    marks = sorted({*range(count - 1, -1, -max(1, round(count / 3)))}) if count > 1 else []
+    marks = list(range(count - 1, -1, -4))[::-1] if count > 1 else []
     for ax in axes:
         ax.set_xlim(0, count)
         ax.set_xticks([m + 0.5 for m in marks], [step_label(steps[m]) for m in marks] if ax is axes[-1] else [])
@@ -84,9 +92,8 @@ def _cells(axes: Any, steps: list[int]) -> None:
 
 def fig_shares(chains: Chains) -> Figure:
     layers = len(chains[0][1][0]["shares"]["share"]) // 2
-    widths = [len(records) for _, records in chains]
     fig, axes = plt.subplots(3, len(chains), figsize=(FULL, 3.7), layout="constrained", sharey="row", squeeze=False,
-                             gridspec_kw={"width_ratios": widths, "height_ratios": [0.7, 1, 1]})
+                             gridspec_kw=_widths([len(records) for _, records in chains]) | {"height_ratios": [0.7, 1, 1]})
     image = None
     for column, (title, records) in enumerate(chains):
         count = len(records)
@@ -118,7 +125,7 @@ def fig_classes(chains: Chains, tau: str = "0.5") -> Figure:
     (the first difference of a chain has no earlier difference)."""
     rows = [(part, kind) for kind in KINDS for part in PARTS]
     fig, axes = plt.subplots(len(rows), len(chains), figsize=(FULL, 4.4), layout="constrained", sharey=True, squeeze=False,
-                             gridspec_kw={"width_ratios": [len(records) - 1 for _, records in chains]})
+                             gridspec_kw=_widths([len(records) - 1 for _, records in chains]))
     for column, (title, records) in enumerate(chains):
         ends = [r["step"] for r in records[1:]]
         for ax, (part, kind) in zip(axes[:, column], rows):
@@ -144,7 +151,7 @@ def fig_overlap(chains: Chains) -> Figure:
     """Overlap of the top write subspace of dW_t with that of the chain's last checkpoint."""
     colors = {"down": "#007E80", "ov": "#B77544"}
     fig, axes = plt.subplots(1, len(chains), figsize=(FULL, 1.9), layout="constrained", sharey=True, squeeze=False,
-                             gridspec_kw={"width_ratios": [len(records) - 1 for _, records in chains]})
+                             gridspec_kw=_widths([len(records) - 1 for _, records in chains]))
     for ax, (title, records) in zip(axes[0], chains):
         layers = dynamics.layers_of(records)
         ends = [r["step"] for r in records[1:]]
