@@ -176,6 +176,15 @@ def fig_overlap(records: list[dict[str, Any]]) -> Figure:
     return fig
 
 
+def _log_steps_y(ax: Any) -> None:
+    """A log y axis of training steps, labelled in thousands."""
+    ax.set_yscale("log")
+    low, high = ax.get_ylim()
+    marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
+    ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
+    ax.minorticks_off()
+
+
 def fig_halfstep(records: list[dict[str, Any]]) -> Figure:
     layers = layers_of(records)
     steps = [r["step"] for r in records]
@@ -187,11 +196,7 @@ def fig_halfstep(records: list[dict[str, Any]]) -> Figure:
             reached = [half_step([s for s, v in zip(steps, overlaps[:, layer]) if not np.isnan(v)],
                                  [v for v in overlaps[:, layer] if not np.isnan(v)]) for layer in range(layers)]
             ax.plot(range(layers), reached, color=color, marker=marker, markersize=3, linewidth=0.8, label=PARTS[part])
-        ax.set_yscale("log")
-        low, high = ax.get_ylim()
-        marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
-        ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
-        ax.minorticks_off()
+        _log_steps_y(ax)
         ax.set_title(f"({letter}) {label}")
         ax.set_xlabel("Layer")
         ax.set_xticks(range(0, layers, 2))

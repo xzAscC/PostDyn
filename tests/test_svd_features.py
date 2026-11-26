@@ -168,3 +168,15 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert changes[2]["down"].sum() == 2 * 3 * 2 and changes[2]["ov"].sum() == 2 * 4 * 1 * 2      # both sides of every top component
     plots.main([str(feats), "--svd", str(out), "--figs", str(figs)])
     assert sorted(p.name for p in figs.iterdir()) == ["feat_classes.pdf", "feat_transitions.pdf"]
+    # several models side by side: this run twice, once with its features (the folder <run>-features) and once without
+    sizes = importlib.import_module("scripts.plot_svd_sizes")
+    _ = feats.rename(tmp_path / "svd-features")
+    steps, part = sizes.attention_part(sizes.dynamics.load(out))
+    assert steps == [1, 2] and all(0 <= value <= 1 for value in part)
+    assert sizes.with_partner(sizes.dynamics.load(out), "down")[0] == [1, 2]
+    assert sizes.with_class(tmp_path / "svd-features", "ov")[0] == [0, 1, 2]
+    _ = (tmp_path / "other").symlink_to(out)
+    fig = sizes.fig_sizes({"small": out, "large": tmp_path / "other"})
+    assert [len(ax.lines) for ax in fig.axes] == [3, 2, 2, 1, 1, 2]      # the even split; features of one model only
+    sizes.main([str(out), str(tmp_path / "other"), "--figs", str(figs)])
+    assert (figs / "svd_sizes.pdf").is_file()

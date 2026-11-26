@@ -7,7 +7,8 @@ whose stored value changed at all: checkpoints saved in bfloat16 lose every upda
 spacing between neighbouring values, which matters in the short segments of an RL stage.
 
 The config lists chains; a chain is an ordered list of points {"step", "repo", "revision"} (read from the
-Hugging Face cache, nothing is downloaded) or {"step", "path"}. Segments join neighbouring points; a segment
+Hugging Face cache, nothing is downloaded) or {"step", "path"}; a checkpoint is a folder with model.safetensors,
+or with model.safetensors.index.json and the shards it names. Segments join neighbouring points; a segment
 whose record exists is skipped, and a point that is not in the cache yet ends its chain for this run.
 Output: <output>/<chain>.jsonl, one record per segment.
 
@@ -46,8 +47,11 @@ def folder_of(point: dict[str, Any]) -> Path | None:
         if not ref.is_file():
             return None
         folder = cache / "snapshots" / ref.read_text().strip()
-    files = list(folder.glob("*.safetensors")) if folder.is_dir() else []
-    return folder if files and all(file.exists() for file in files) else None      # exists(): no dangling links
+    # complete: every shard that the index names, or the single file; a snapshot that is still being downloaded
+    # holds only some of its shards
+    index = folder / "model.safetensors.index.json"
+    names = set(json.loads(index.read_text())["weight_map"].values()) if index.is_file() else {"model.safetensors"}
+    return folder if all((folder / name).exists() for name in names) else None
 
 
 def load(folder: Path) -> dict[str, torch.Tensor]:
@@ -63,6 +67,8 @@ def load(folder: Path) -> dict[str, torch.Tensor]:
 
 
 def segment(prev: dict[str, torch.Tensor], cur: dict[str, torch.Tensor], device: str) -> dict[str, Any]:
+    if set(prev) != set(cur):
+        raise KeyError(f"the two checkpoints hold different matrices: {sorted(set(prev) ^ set(cur))[:3]}")
     groups = projection_groups({name: tensor.shape for name, tensor in cur.items()})
     q: dict[str, float] = {}
     changed: dict[str, float] = {}

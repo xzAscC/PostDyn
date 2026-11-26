@@ -5,7 +5,7 @@
 # jobs of that stage are queued. What a preempted or timed-out job left is submitted again, at most MAX rounds
 # per stage. It stops when every run is complete or given up; its log is logs/driver.log.
 # Plan line: <run> <checkpoints> <svd blocks> <feature shards, 0: none> <time> <mem> <source> [run_svd_dynamics.py args]
-#   source: MODEL=<repo> (step<N> revisions in the cache) or CHAIN=<chains file>:<chain name>
+#   source: MODEL=<repo> (step<N> revisions in the cache) or CHAIN=<chains file>:<chain name> (points with a repo)
 # Usage (on an Ascend login node): nohup scripts/drive_svd_osc.sh configs/svd_plan_osc.txt >/dev/null 2>&1 &
 set -u
 PLAN=$1
@@ -23,6 +23,23 @@ cached() {      # step checkpoints of repo $1 whose weights are complete in the 
         [ -e "$cache/snapshots/$(cat "$ref" 2>/dev/null)/model.safetensors" ] && n=$((n + 1))
     done
     echo "$n"
+}
+
+chain_ready() { # every point of chain $1 (<chains file>:<name>) is complete in the cache: the rule of folder_of
+    python3 - "$HUB" "${1%%:*}" "${1##*:}" << 'PY'
+import json, sys
+from pathlib import Path
+
+hub, config, name = sys.argv[1:]
+for point in next(c for c in json.loads(Path(config).read_text())["chains"] if c["name"] == name)["points"]:
+    cache = Path(hub) / ("models--" + point["repo"].replace("/", "--"))
+    ref = cache / "refs" / point["revision"]
+    folder = cache / "snapshots" / ref.read_text().strip() if ref.is_file() else None
+    index = folder / "model.safetensors.index.json" if folder else None
+    names = set(json.loads(index.read_text())["weight_map"].values()) if index and index.is_file() else {"model.safetensors"}
+    if folder is None or not all((folder / n).exists() for n in names):
+        sys.exit(1)
+PY
 }
 
 idle() {        # no job of this name is queued or running; an squeue error counts as busy
@@ -66,7 +83,10 @@ while true; do
             continue
         fi
         open=1
-        case $source in MODEL=*) [ "$(cached "${source#MODEL=}")" -ge "$count" ] || continue ;; esac
+        case $source in
+            MODEL=*) [ "$(cached "${source#MODEL=}")" -ge "$count" ] || continue ;;
+            CHAIN=*) chain_ready "${source#CHAIN=}" || continue ;;
+        esac
         # shellcheck disable=SC2086
         idle "$stage" && submit "$stage" "$script" "$blocks" "$time" "$mem" "$source" "$run" $extra
     done 3< "$PLAN"

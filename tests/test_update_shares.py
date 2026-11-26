@@ -43,6 +43,8 @@ def _checkpoint(folder: Path, scale: dict[str, float], seed: int = 0) -> None:
     save_file({n: state[n] for n in names[:4]}, str(folder / "model-00001-of-00002.safetensors"))
     save_file({n: state[n] for n in names[4:]} | {"model.norm.weight": torch.ones(4, dtype=torch.bfloat16)},
               str(folder / "model-00002-of-00002.safetensors"))
+    shard = {n: f"model-0000{1 + (i >= 4)}-of-00002.safetensors" for i, n in enumerate(names)}
+    (folder / "model.safetensors.index.json").write_text(json.dumps({"weight_map": shard}))
 
 
 def test_runner_writes_the_share_of_every_segment_of_a_chain(tmp_path: Path) -> None:
@@ -50,16 +52,18 @@ def test_runner_writes_the_share_of_every_segment_of_a_chain(tmp_path: Path) -> 
     _checkpoint(tmp_path / "a", {})
     _checkpoint(tmp_path / "b", {"layers.0.self_attn": 1.0})      # only the attention of layer 0 moves
     _checkpoint(tmp_path / "c", {"layers.0.self_attn": 1.0, "mlp": 2.0})      # then both MLPs move, twice as far
+    _checkpoint(tmp_path / "d", {"mlp": 3.0})
+    (tmp_path / "d" / "model-00002-of-00002.safetensors").unlink()      # a download that has not finished
     config = {"chains": [{"name": "toy", "points": [{"step": 0, "path": str(tmp_path / "a")},
                                                       {"step": 10, "path": str(tmp_path / "b")},
                                                       {"step": 20, "path": str(tmp_path / "c")},
-                                                      {"step": 30, "path": str(tmp_path / "missing")}]}]}
+                                                      {"step": 30, "path": str(tmp_path / "d")}]}]}
     (tmp_path / "chains.json").write_text(json.dumps(config))
     argv = ["--config", str(tmp_path / "chains.json"), "--output", str(tmp_path / "out"), "--device", "cpu"]
     main(argv)
     main(argv)      # nothing is computed twice
     records = [json.loads(line) for line in (tmp_path / "out" / "toy.jsonl").read_text().splitlines()]
-    assert [(r["prev"], r["step"]) for r in records] == [(0, 10), (10, 20)]      # the missing checkpoint ends the chain
+    assert [(r["prev"], r["step"]) for r in records] == [(0, 10), (10, 20)]      # the incomplete checkpoint ends the chain
     first, second = records
     assert first["shares"]["share"]["L0.attn"] == pytest.approx(1.0)
     assert first["shares"]["q"]["L0.attn"] == pytest.approx(1.0, rel=0.05)      # bf16 rounds the weights

@@ -369,6 +369,8 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
         for index, part in enumerate((names[::2], names[1::2])):
             save_file({k: state[k].to(torch.bfloat16).contiguous() for k in part},
                       str(tmp_path / folder / f"model-0000{index + 1}-of-00002.safetensors"))
+        shards = {k: f"model-0000{1 + i % 2}-of-00002.safetensors" for i, k in enumerate(names)}
+        (tmp_path / folder / "model.safetensors.index.json").write_text(json.dumps({"weight_map": shards}))
         points.append({"step": step, "path": str(tmp_path / folder)})
     chains = tmp_path / "chains.json"
     chains.write_text(json.dumps({"chains": [{"name": "toy", "points": points}]}))
