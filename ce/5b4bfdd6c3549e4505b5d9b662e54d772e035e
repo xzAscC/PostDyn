@@ -1,0 +1,32 @@
+tests/test_svd_dynamics.py
+  s_3ef13f38fca5a0::t_3d19cbd191d4f9 1-244
+  s_3ef13f38fca5a0::t_7ab50ea510e927 245-272
+src/postdyn/svd_dynamics.py
+  s_3ef13f38fca5a0::t_90fe50832b6d88 1-159
+  s_3ef13f38fca5a0::t_43a3db02cb8368 160
+scripts/run_svd_dynamics.py
+  s_3ef13f38fca5a0::t_61d2f58440d47c 1-200
+  s_3ef13f38fca5a0::t_50fb1710d0b2a8 201-203
+scripts/download_checkpoints.py
+  s_3ef13f38fca5a0::t_6b4831112a3a93 1-40
+scripts/download_pythia_osc.sh
+  s_3ef13f38fca5a0::t_9bd92a57016c6f 1-29
+scripts/run_svd_dynamics_osc.sh
+  s_3ef13f38fca5a0::t_c7cb8a1721c817 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce5b4bfdd6c3549e4505b5d9b662e54d772e035e",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
