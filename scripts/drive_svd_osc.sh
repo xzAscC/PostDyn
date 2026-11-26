@@ -46,7 +46,7 @@ submit() {      # submit <job name> <script> <shards> <time> <mem> <source> <run
 say "driver started with $PLAN"
 while true; do
     open=0
-    while read -r run count blocks shards time mem source extra; do
+    while read -r run count blocks shards time mem source extra <&3; do      # fd 3: sbatch must not read the plan
         case $run in '' | '#'*) continue ;; esac
         svd=0
         [ -f "$ROOT/results/$run/steps.jsonl" ] && svd=$(wc -l < "$ROOT/results/$run/steps.jsonl")
@@ -69,7 +69,7 @@ while true; do
         case $source in MODEL=*) [ "$(cached "${source#MODEL=}")" -ge "$count" ] || continue ;; esac
         # shellcheck disable=SC2086
         idle "$stage" && submit "$stage" "$script" "$blocks" "$time" "$mem" "$source" "$run" $extra
-    done < "$PLAN"
+    done 3< "$PLAN"
     [ "$open" -eq 0 ] && break
     sleep 120
 done

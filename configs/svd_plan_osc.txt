@@ -10,3 +10,6 @@ olmo3-7b-stage1 18       1      0              01:00:00 96G CHAIN=configs/olmo3_
 olmo3-7b-dpo    2        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:dpo    --dtype float32 --hold cpu --no-basis
 olmo3-7b-rlvr   8        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:rlvr   --dtype float32 --hold cpu --no-basis
 olmo3-7b-rlzero 11       1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:rlzero --dtype float32 --hold cpu --no-basis
+olmo3-7b-stage2 5        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:stage2 --dtype float32 --hold cpu --no-basis
+olmo3-7b-stage3 4        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:stage3 --dtype float32 --hold cpu --no-basis
+olmo3-7b-sft    14       1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:sft    --dtype float32 --hold cpu --no-basis

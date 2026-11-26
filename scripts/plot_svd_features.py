@@ -4,6 +4,9 @@
   feat_transitions.pdf  what happens to a feature's class from one checkpoint to the next, for features whose
                         component has a partner among the previous checkpoint's top components (the matching
                         of run_svd_dynamics.py at threshold 0.5; a flipped partner swaps the two sides)
+With --labels (the output of run_svd_labels.py), for the checkpoints that have text labels:
+  feat_label_scores.pdf      detection accuracy of the labels, against the label of another feature (control)
+  feat_label_categories.pdf  share of the sampled features in each category the labelling model chose
 `examples` prints the top tokens of one feature in their context.
 
   uv run python scripts/plot_svd_features.py logs/svd/pythia-160m-features --svd logs/svd/pythia-160m --figs figs/svd/pythia-160m
@@ -32,7 +35,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES  # noqa: E402
-from scripts.plot_svd_dynamics import FULL, _step_axis, _style, _x  # noqa: E402
+from postdyn.svd_labels import CATEGORIES  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, MUTED, _step_axis, _style, _x  # noqa: E402
 
 LABELS = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "none": "Not Specific"}
 COLORS = {"qa": "#4C78A8", "math": "#B77544", "coding": "#3C8966", "general": "#8471AA", "none": "#C9D1D6"}
@@ -143,6 +147,70 @@ def fig_transitions(changes: dict[int, dict[str, np.ndarray]]) -> Figure:
     return fig
 
 
+Labels = dict[int, list[dict[str, Any]]]
+
+
+def load_labels(run: str | Path) -> Labels:
+    """step -> rows of labels/step<N>.jsonl (one row per labelled feature), in step order."""
+    files = sorted((Path(run) / "labels").glob("step*.jsonl"), key=lambda p: int(p.stem[4:]))
+    # split at "\n" only: the texts hold other line separators (U+2028, form feed), which splitlines() would cut at
+    return {int(p.stem[4:]): [json.loads(line) for line in p.read_text(encoding="utf-8").split("\n") if line] for p in files}
+
+
+def label_scores(labels: Labels, part: str, key: str) -> tuple[list[float], list[float]]:
+    """Per checkpoint the mean of `key` (detection, detection_control) over the features of `part`, and its
+    standard error; features whose reply could not be read are left out."""
+    means, errors = [], []
+    for rows in labels.values():
+        values = np.array([row[key] for row in rows if row["part"] == part and row[key] is not None], dtype=float)
+        means.append(float(values.mean()))
+        errors.append(float(values.std(ddof=1) / np.sqrt(len(values))) if len(values) > 1 else 0.0)
+    return means, errors
+
+
+def category_shares(labels: Labels, part: str) -> np.ndarray:
+    """[step, category] share of the labelled features of `part` in each category of the labelling model."""
+    rows = [[sum(row["category"] == c for row in found if row["part"] == part) for c in CATEGORIES] for found in labels.values()]
+    counts = np.array(rows, dtype=float)
+    return counts / counts.sum(1, keepdims=True).clip(min=1)
+
+
+def fig_label_scores(labels: Labels) -> Figure:
+    steps = list(labels)
+    styles = {"detection": ("#007E80", "o", "Own Label"), "detection_control": ("#505963", "s", "Label of Another Feature")}
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.1), layout="constrained", sharey=True)
+    for ax, (part, title), letter in zip(axes, PARTS.items(), "ab"):
+        for key, (color, marker, name) in styles.items():
+            mean, error = (100 * np.array(x) for x in label_scores(labels, part, key))
+            ax.fill_between(_x(steps), mean - error, mean + error, color=color, alpha=0.12, linewidth=0)
+            ax.plot(_x(steps), mean, color=color, marker=marker, markersize=2, linewidth=0.8, label=name)
+        ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # chance: half of the examples are active
+        ax.set_title(f"({letter}) {title}")
+        ax.grid(axis="y")
+        _step_axis(ax, steps)
+    axes[0].set_ylabel("Detection Accuracy (%)")
+    handles, legend = axes[0].get_legend_handles_labels()
+    fig.legend(handles, legend, loc="outside upper center", ncols=2)
+    return fig
+
+
+def fig_label_categories(labels: Labels) -> Figure:
+    steps = list(labels)
+    names = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "other": "Other"}
+    colors = [COLORS[c] if c in COLORS else COLORS["none"] for c in CATEGORIES]
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.2), layout="constrained", sharey=True)
+    for ax, (part, title), letter in zip(axes, PARTS.items(), "ab"):
+        ax.stackplot(_x(steps), 100 * category_shares(labels, part).T, colors=colors,
+                     labels=[names[c] for c in CATEGORIES], linewidth=0)
+        ax.set_title(f"({letter}) {title}")
+        ax.set_ylim(0, 100)
+        _step_axis(ax, steps)
+    axes[0].set_ylabel("Labelled Features (%)")
+    handles, legend = axes[0].get_legend_handles_labels()
+    fig.legend(handles, legend, loc="outside upper center", ncols=len(CATEGORIES))
+    return fig
+
+
 def examples(run: str | Path, corpus_file: str | Path, step: int, part: str, layer: int, component: int, side: int,
              head: int = 0, count: int = 10, context: int = 12) -> list[dict[str, Any]]:
     """The top tokens of one feature: activation, class, and the text before and at the token."""
@@ -172,6 +240,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", help="output directory of run_svd_features.py")
     parser.add_argument("--svd", help="output directory of run_svd_dynamics.py (for the transitions)")
+    parser.add_argument("--labels", help="output directory of run_svd_labels.py (for the label figures)")
     parser.add_argument("--figs", default="figs/svd")
     parser.add_argument("--examples", nargs=5, metavar=("STEP", "PART", "LAYER", "COMPONENT", "SIDE"),
                         help="print the top tokens of one feature; SIDE is + or -; PART down, or ov:<head>")
@@ -190,6 +259,9 @@ def main(argv: list[str] | None = None) -> None:
     figures = {"feat_classes": fig_classes(meta, labels)}
     if args.svd:
         figures["feat_transitions"] = fig_transitions(transitions(meta, labels, args.svd))
+    if args.labels:
+        texts = load_labels(args.labels)
+        figures |= {"feat_label_scores": fig_label_scores(texts), "feat_label_categories": fig_label_categories(texts)}
     for name, fig in figures.items():
         fig.savefig(out / f"{name}.pdf")
         plt.close(fig)
