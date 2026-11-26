@@ -1,8 +1,9 @@
 # Checkpoints of OLMo 2 1B for configs/olmo2_1b_chains.json: post-training first (SFT, DPO, two RL rounds),
 # then pretraining stage 1 (about one checkpoint per doubling of the step) and stage 2 (ingredient 3).
+# The SFT and DPO repos hold only pytorch_model.bin: convert_bin_checkpoints.py writes model.safetensors beside it.
 allenai/OLMo-2-0425-1B main
-allenai/OLMo-2-0425-1B-SFT main
-allenai/OLMo-2-0425-1B-DPO main
+allenai/OLMo-2-0425-1B-SFT main pytorch_model.bin
+allenai/OLMo-2-0425-1B-DPO main pytorch_model.bin
 allenai/OLMo-2-0425-1B-RLVR1 step_200
 allenai/OLMo-2-0425-1B-RLVR1 step_400
 allenai/OLMo-2-0425-1B-RLVR1 step_600

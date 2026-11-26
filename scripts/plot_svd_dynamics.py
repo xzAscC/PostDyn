@@ -61,11 +61,28 @@ def _style() -> None:
     })
 
 
+def excluded_steps(run: str | Path) -> set[int]:
+    """Steps listed in <run>/excluded.json: checkpoints that do not belong to the training run."""
+    file = Path(run) / "excluded.json"
+    return set(json.loads(file.read_text())) if file.is_file() else set()
+
+
 def load(run: str | Path) -> list[dict[str, Any]]:
-    """The records of steps.jsonl in step order, those of the latest final checkpoint only."""
+    """The records of steps.jsonl in step order, those of the latest final checkpoint only. An excluded step
+    (excluded_steps) is left out, and the step after it loses what compares it with the excluded one."""
     records = [json.loads(line) for line in (Path(run) / "steps.jsonl").read_text().splitlines()]
-    final = max(r["final"] for r in records)
-    return sorted((r for r in records if r["final"] == final), key=lambda r: r["step"])
+    final, excluded = max(r["final"] for r in records), excluded_steps(run)
+    found = []
+    for record in sorted((r for r in records if r["final"] == final), key=lambda r: r["step"]):
+        if record["step"] in excluded:
+            continue
+        if record.get("prev") in excluded:
+            record = {key: value for key, value in record.items() if key != "shares"}
+            record["matrices"] = {
+                name: {kind: {k: v for k, v in result.items() if k not in ("overlap_prev", "match")} if isinstance(result, dict) else result
+                       for kind, result in entry.items()} for name, entry in record["matrices"].items()}
+        found.append(record)
+    return found
 
 
 def layers_of(records: list[dict[str, Any]]) -> int:

@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES  # noqa: E402
 from postdyn.svd_labels import CATEGORIES  # noqa: E402
-from scripts.plot_svd_dynamics import FULL, MUTED, _step_axis, _style, _x  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, MUTED, _step_axis, _style, _x, excluded_steps  # noqa: E402
 
 LABELS = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "none": "Not Specific"}
 COLORS = {"qa": "#4C78A8", "math": "#B77544", "coding": "#3C8966", "general": "#8471AA", "none": "#C9D1D6"}
@@ -47,10 +47,11 @@ CHANGE_COLORS = {"same class": "#007E80", "other class": "#BD596B", "gained a cl
 
 
 def load(run: str | Path, key: str = "label") -> tuple[dict[str, Any], dict[int, torch.Tensor]]:
-    """(meta, step -> tensor `key`) of every finished checkpoint, in step order."""
+    """(meta, step -> tensor `key`) of every finished checkpoint, in step order; the steps of <run>/excluded.json
+    (checkpoints that do not belong to the training run) are left out."""
     run = Path(run)
     meta = json.loads((run / "meta.json").read_text())
-    steps = sorted(int(p.stem[4:]) for p in (run / "steps").glob("step*.safetensors"))
+    steps = sorted({int(p.stem[4:]) for p in (run / "steps").glob("step*.safetensors")} - excluded_steps(run))
     return meta, {step: load_file(str(run / "steps" / f"step{step}.safetensors"))[key] for step in steps}
 
 

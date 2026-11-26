@@ -93,3 +93,15 @@ def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path
     fig = plot.fig_shares(chains)
     assert len(fig.axes) == 3 * 2 + 1      # per chain the attention's part and two heat maps; the colour bar
     assert [ax.get_xlim() for ax in fig.axes[4:6]] == [(0.0, 3.0), (0.0, 1.0)]      # one cell per segment
+
+
+def test_a_pickled_checkpoint_gets_a_safetensors_copy(tmp_path: Path) -> None:
+    from safetensors.torch import load_file
+
+    convert = importlib.import_module("scripts.convert_bin_checkpoints").convert
+    state = {"model.layers.0.mlp.down_proj.weight": torch.randn(4, 6).to(torch.bfloat16), "model.norm.weight": torch.ones(4)}
+    torch.save(state, tmp_path / "pytorch_model.bin")
+    assert convert(tmp_path) and not convert(tmp_path)      # the second call finds the copy
+    copy = load_file(str(tmp_path / "model.safetensors"))
+    assert set(copy) == set(state) and all(torch.equal(copy[name], state[name]) and copy[name].dtype == state[name].dtype for name in state)
+    assert importlib.import_module("scripts.run_update_shares").folder_of({"path": str(tmp_path)}) == tmp_path

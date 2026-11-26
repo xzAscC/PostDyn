@@ -180,3 +180,11 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert [len(ax.lines) for ax in fig.axes] == [3, 2, 2, 1, 1, 2]      # the even split; features of one model only
     sizes.main([str(out), str(tmp_path / "other"), "--figs", str(figs)])
     assert (figs / "svd_sizes.pdf").is_file()
+    # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
+    for run in (out, tmp_path / "svd-features"):
+        (run / "excluded.json").write_text("[1]")
+    records = sizes.dynamics.load(out)
+    assert [r["step"] for r in records] == [0, 2] and "shares" not in records[1]
+    assert "match" not in records[1]["matrices"]["L0.down"]["W"] and "overlap_final" in records[1]["matrices"]["L0.down"]["W"]
+    assert list(plots.load(tmp_path / "svd-features")[1]) == [0, 2]
+    assert plots.transitions(*plots.load(tmp_path / "svd-features"), out) == {}
