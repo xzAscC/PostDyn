@@ -1,0 +1,36 @@
+scripts/plot_update_shares.py
+  s_3ef13f38fca5a0::t_92f955350b30f0 1-104
+  s_3ef13f38fca5a0::t_af6968ca1380ac 105-189
+configs/olmo3_7b_chains.json
+  s_3ef13f38fca5a0::t_98135f71008736 5,102,134,159-174,177,252-284,287,332-347,350
+configs/svd_plan_osc.txt
+  s_3ef13f38fca5a0::t_bee90cae108201 1-12
+scripts/drive_svd_osc.sh
+  s_3ef13f38fca5a0::t_07f7fcab918097 1-76
+scripts/run_svd_dynamics.py
+  s_3ef13f38fca5a0::t_63727cb3ae9142 8-9,19-23,30,42-43,48,54-55,85-108,112-113,115,117-118,120-123,130,132,135-143,146-149,159-160,172,181,196-200,202-203,211,214,217-220,225,227-228,235,241-252,254,257,259,264-265,268
+scripts/run_svd_dynamics_osc.sh
+  s_3ef13f38fca5a0::t_384d57dc01d658 4,9,13-19,34-37,40
+src/postdyn/svd_dynamics.py
+  s_3ef13f38fca5a0::t_36da6c95c93173 28,59-80,83-84,192-217
+tests/test_svd_dynamics.py
+  s_3ef13f38fca5a0::t_b211ba3f6061ab 13,21,82-101,235-264,327-402
+tests/test_update_shares.py
+  s_3ef13f38fca5a0::t_b02f0839fa5d6e 69-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f52f1b7aa0b0642b85dc0a0bc740604659d97c52",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
