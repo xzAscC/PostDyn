@@ -1,0 +1,25 @@
+src/postdyn/svd_labels.py
+  s_3ef13f38fca5a0::t_cbb7bc77a3f627 1-96
+scripts/run_svd_labels.py
+  s_3ef13f38fca5a0::t_26b6cb6f911c48 1-179
+scripts/run_svd_labels_osc.sh
+  s_3ef13f38fca5a0::t_182ff5fb7b2c51 1-39
+tests/test_svd_labels.py
+  s_3ef13f38fca5a0::t_ce9007d560a185 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6a9e778912e7d7782c91dd9d82988220328382b",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
