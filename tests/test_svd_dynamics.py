@@ -105,6 +105,7 @@ def test_match_keeps_identical_components_whatever_their_signs() -> None:
     out = match_components(a, flipped, k=4)
     assert out["counts"] == {"kept": 4, "reordered": 0, "entered": 0, "mixed": 0, "new": 0}
     assert out["partner"] == [0, 1, 2, 3]
+    assert out["flip"] == [True] * 4 and match_components(a, a, k=4)["flip"] == [False] * 4
 
 
 def test_match_counts_a_reorder_and_an_entry_from_below() -> None:
@@ -249,7 +250,7 @@ def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
     assert "dW" not in records[0]["matrices"]["L0.down"]      # no difference at the first checkpoint
     saved = load_file(str(out / "steps" / "step4.safetensors"))
     assert saved["sv/W/L0.down"].shape == (32,) and saved["sv/dW/L0.H0.ov"].shape == (16,)
-    assert saved["match/W/L0.down/partner"].shape == (3,)
+    assert saved["match/W/L0.down/partner"].shape == (3,) and saved["match/W/L0.down/flip"].shape == (3,)
     basis = load_file(str(out / "basis" / "step4.safetensors"))
     assert basis["L0.down/u"].shape == (32, 3) and basis["L0.down/v"].shape == (64, 3)
     assert basis["L0.H0.ov/u"].shape == (32, 1)
@@ -270,3 +271,19 @@ def test_runner_has_no_difference_while_the_weights_have_not_moved(tmp_path: Pat
     # the first real difference has no earlier difference to compare with; the next one has
     assert "overlap_prev" not in first["matrices"]["L0.down"]["dW"]
     assert "match" in second["matrices"]["L0.down"]["dW"]
+
+
+def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) -> None:
+    plots = importlib.import_module("scripts.plot_svd_dynamics")
+    assert plots.half_step([0, 1, 2, 4, 8], [0.1, 0.6, 0.4, 0.7, 1.0]) == 4      # it must stay above the level
+    assert plots.half_step([0, 1], [0.1, 0.2]) != plots.half_step([0, 1], [0.1, 0.2])      # nan: never reached
+    root, out, figs = tmp_path / "ckpt", tmp_path / "out", tmp_path / "figs"
+    _write_checkpoints(root, [0, 1, 2, 4, 8], still=(1,))
+    importlib.import_module("scripts.run_svd_dynamics").main(["--root", str(root), "--output", str(out), "--device", "cpu"])
+    records = plots.load(out)
+    steps, shares = plots.class_shares(records, "down", "W")
+    assert steps == [1, 2, 4, 8] and shares.shape == (4, 5)
+    assert shares.sum(1) == pytest.approx(1.0)
+    assert plots.per_layer(records[-1], "ov", "W", "overlap_final", 2) == pytest.approx([1.0, 1.0])
+    plots.main([str(out), "--figs", str(figs)])
+    assert sorted(p.name for p in figs.iterdir()) == ["svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf"]

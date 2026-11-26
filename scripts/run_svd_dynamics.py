@@ -138,6 +138,7 @@ class Run:
                             tensors[f"{key}/partner"] = torch.tensor(matched["partner"], dtype=torch.int32)
                             tensors[f"{key}/similarity"] = torch.tensor(matched["similarity"])
                             tensors[f"{key}/inside"] = torch.tensor(matched["inside"])
+                            tensors[f"{key}/flip"] = torch.tensor(matched["flip"], dtype=torch.int8)
                             tensors[f"{key}/class"] = torch.tensor(
                                 [CLASSES.index(c) for c in matched["class"]], dtype=torch.int8)
                 entry[kind] = result

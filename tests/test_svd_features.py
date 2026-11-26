@@ -1,0 +1,144 @@
+"""Contract tests for the activations of the top singular components on the four-class corpus."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+from safetensors.torch import load_file, save_file
+from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+
+from postdyn.svd_dynamics import head_columns
+from postdyn.svd_features import (
+    NOT_SPECIFIC,
+    TopTokens,
+    class_counts,
+    classify,
+    cut_windows,
+    distinct_docs,
+    pack_windows,
+    permutation_level,
+    qa_text,
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+def test_qa_text_gives_each_benchmark_item_with_its_correct_answer() -> None:
+    assert qa_text("lambada", {"text": "a b c"}) == "a b c"
+    assert qa_text("piqa", {"goal": "Open a jar?", "sol1": "Twist.", "sol2": "Smash.", "label": "0"}) == \
+        "Question: Open a jar?\nAnswer: Twist."
+    assert qa_text("winogrande", {"sentence": "Ann beat Bo so _ won.", "option1": "Ann", "option2": "Bo", "answer": "1"}) == \
+        "Ann beat Bo so Ann won."
+    arc = {"question": "Sky?", "choices": {"text": ["Red", "Blue"], "label": ["A", "B"]}, "answerKey": "B"}
+    assert qa_text("arc_easy", arc) == "Question: Sky?\nAnswer: Blue"
+    sciq = {"question": "H2O?", "correct_answer": "water", "support": "Water is H2O."}
+    assert qa_text("sciq", sciq) == "Water is H2O.\nQuestion: H2O?\nAnswer: water"
+    assert qa_text("sciq", {**sciq, "support": ""}) == "Question: H2O?\nAnswer: water"
+
+
+def test_windows_pack_short_texts_whole_and_cut_long_ones() -> None:
+    assert pack_windows([[1, 2], [3, 4], [5, 6, 7]], width=5, joiner=[0]) == [[1, 2, 0, 3, 4], [5, 6, 7]]
+    assert pack_windows([[1, 2, 3, 4, 5, 6, 7]], width=5) == [[1, 2, 3, 4, 5]]
+    assert cut_windows(list(range(11)), width=4) == [[0, 1, 2, 3], [4, 5, 6, 7]]
+    assert cut_windows(list(range(11)), width=4, limit=1) == [[0, 1, 2, 3]]
+
+
+def test_top_tokens_keeps_the_largest_activations_over_all_batches() -> None:
+    top = TopTokens(features=2, n=3)
+    top.update(torch.tensor([[1.0, -1.0], [5.0, 0.0], [3.0, 2.0]]), torch.tensor([10, 11, 12]))
+    top.update(torch.tensor([[4.0, 9.0], [0.5, 1.0]]), torch.tensor([20, 21]))
+    assert top.values.tolist() == [[5.0, 4.0, 3.0], [9.0, 2.0, 1.0]]
+    assert top.positions.tolist() == [[11, 20, 12], [20, 12, 21]]
+
+
+def test_a_class_needs_many_documents_not_one_long_document() -> None:
+    generator = torch.Generator().manual_seed(0)
+    doc_class = torch.arange(40) % 4      # 40 documents, 10 of each class
+    spread = torch.arange(0, 40, 4).repeat(2)[None]      # top tokens in the 10 documents of class 0, twice each
+    single = torch.full((1, 20), 5)      # all top tokens in one document
+    mixed = torch.arange(20)[None]      # five documents of every class
+    docs = torch.cat([spread, single, mixed])
+    counts = class_counts(doc_class[docs], 4)
+    assert counts.tolist() == [[20, 0, 0, 0], [0, 20, 0, 0], [5, 5, 5, 5]]
+    assert distinct_docs(docs, doc_class, 4).tolist() == [[10, 0, 0, 0], [0, 1, 0, 0], [5, 5, 5, 5]]
+    level = permutation_level(docs, doc_class, 4, permutations=200, generator=generator)
+    assert level[1] == pytest.approx(1.0)      # one document always falls into one class
+    assert level[0] < 0.7
+    assert classify(counts, level).tolist() == [0, NOT_SPECIFIC, NOT_SPECIFIC]
+
+
+def test_class_counts_ignore_empty_slots() -> None:
+    assert class_counts(torch.tensor([[0, 2, 2, -1]]), 3).tolist() == [[1, 0, 2]]
+    assert distinct_docs(torch.tensor([[3, 3, -1, 1]]), torch.tensor([0, 1, 0, 1]), 2).tolist() == [[0, 2]]
+
+
+def _checkpoints(root: Path, steps: list[int]) -> GPTNeoXConfig:
+    _ = torch.manual_seed(0)
+    config = GPTNeoXConfig(hidden_size=32, num_hidden_layers=2, num_attention_heads=4, intermediate_size=64,
+                           vocab_size=50, max_position_embeddings=32)
+    model = GPTNeoXForCausalLM(config)
+    for step in steps:
+        with torch.no_grad():
+            for parameter in model.parameters():
+                if parameter.ndim == 2:
+                    _ = parameter.add_(0.05 * torch.randn_like(parameter))
+        folder = root / f"step{step}"
+        model.save_pretrained(str(folder))
+    return config
+
+
+def test_runner_saves_the_activation_of_each_feature_on_its_top_tokens(tmp_path: Path) -> None:
+    root, out, feats = tmp_path / "ckpt", tmp_path / "svd", tmp_path / "features"
+    _checkpoints(root, [0, 1, 2])
+    importlib.import_module("scripts.run_svd_dynamics").main(["--root", str(root), "--output", str(out), "--device", "cpu"])
+    _ = torch.manual_seed(1)
+    windows, width = 16, 12
+    tokens = torch.randint(0, 50, (windows, width), dtype=torch.int32)
+    lengths = torch.full((windows,), width, dtype=torch.int32)
+    lengths[3] = 7      # one padded window
+    save_file({"tokens": tokens, "length": lengths, "class": (torch.arange(windows) % 4).to(torch.int8),
+               "doc": torch.arange(windows, dtype=torch.int32)}, str(tmp_path / "corpus.safetensors"))
+    argv = ["--root", str(root), "--basis-dir", str(out / "basis"), "--corpus", str(tmp_path / "corpus.safetensors"),
+            "--output", str(feats), "--device", "cpu", "--top", "8", "--keep", "4", "--batch", "5"]
+    main = importlib.import_module("scripts.run_svd_features").main
+    main([*argv, "--shard", "0/2"])
+    assert sorted(p.name for p in (feats / "steps").iterdir()) == ["step0.safetensors", "step2.safetensors"]
+    main(argv)
+    assert len(list((feats / "steps").iterdir())) == 3
+    meta = json.loads((feats / "meta.json").read_text())
+    assert (meta["k_down"], meta["k_ov"], meta["layers"], meta["heads"]) == (3, 1, 2, 4)
+    saved = load_file(str(feats / "steps" / "step2.safetensors"))
+    features = 2 * 3 + 2 * 4 * 1
+    assert saved["top_val"].shape == (features, 2, 4) and saved["top_pos"].shape == (features, 2, 4)
+    assert saved["class_top"].shape == (features, 2, 4) and saved["class_mean"].shape == (features, 2, 4)
+    assert (saved["class_top"].sum(-1) == 8).all()
+    assert (saved["top_val"][:, :, 0] >= saved["top_val"][:, :, 1]).all()
+    position = saved["top_pos"]
+    assert ((position % width) != 0).all()      # the first token of a window has no context and is left out
+    assert not ((position // width == 3) & (position % width >= 7)).any()      # padding is left out
+
+    # the saved activation equals u_i . (W z) computed directly from the model, for an MLP and an OV feature
+    model = GPTNeoXForCausalLM.from_pretrained(str(root / "step2")).eval()
+    basis = load_file(str(out / "basis" / "step2.safetensors"))
+    seen: dict[str, torch.Tensor] = {}
+    layer = model.gpt_neox.layers[1]
+    _ = layer.mlp.dense_4h_to_h.register_forward_pre_hook(lambda _m, a: seen.__setitem__("z", a[0]))
+    _ = layer.attention.dense.register_forward_pre_hook(lambda _m, a: seen.__setitem__("x", a[0]))
+    with torch.no_grad():
+        _ = model(tokens.long())
+        written = seen["z"] @ layer.mlp.dense_4h_to_h.weight.T      # W z, without the bias
+        down = (written @ basis["L1.down/u"][:, 0]).flatten()
+        head = 2
+        block = head_columns(head, 8)
+        ov = ((seen["x"][..., block] @ layer.attention.dense.weight[:, block].T) @ basis["L1.H2.ov/u"][:, 0]).flatten()
+    down_index = 1 * 3 + 0
+    ov_index = 2 * 3 + (1 * 4 + head) * 1 + 0
+    for index, direct in ((down_index, down), (ov_index, ov)):
+        for sign, side in ((1.0, 0), (-1.0, 1)):
+            where = int(saved["top_pos"][index, side, 0])
+            assert float(saved["top_val"][index, side, 0]) == pytest.approx(sign * float(direct[where]), rel=1e-4, abs=1e-5)

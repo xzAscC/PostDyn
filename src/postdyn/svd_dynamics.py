@@ -96,10 +96,13 @@ def match_components(a: Svd, b: Svd, k: int, tau: float = 0.5, inside: float = 0
     the largest total similarity decides. A matched component is kept (same rank), reordered (other rank
     within the top k) or entered (partner below the top k). An unmatched one is mixed when at least `inside`
     of it lies in the top-k block of a, p_j = ||U_k^T u'_j||^2 ||V_k^T v'_j||^2, and new otherwise.
+    `flip` marks a matched component whose u and v both point against its partner's (an SVD fixes them only up
+    to a common sign), so that the positive side of one is the negative side of the other.
     """
     k = min(k, b.s.numel())
     top_a = min(k, a.s.numel())
-    c = (a.u.T @ b.u[:, :k]) * (a.v.T @ b.v[:, :k])
+    write = a.u.T @ b.u[:, :k]
+    c = write * (a.v.T @ b.v[:, :k])
     p = (a.u[:, :top_a].T @ b.u[:, :k]).square().sum(0) * (a.v[:, :top_a].T @ b.v[:, :k]).square().sum(0)
     weights = torch.where(c > tau, c, torch.zeros_like(c)).T.cpu().numpy()
     partner = [-1] * k
@@ -116,8 +119,10 @@ def match_components(a: Svd, b: Svd, k: int, tau: float = 0.5, inside: float = 0
             classes.append("entered")
         else:
             classes.append("kept" if partner[j] == j else "reordered")
+    # an SVD is free to flip u and v together: flip says whether the partner's vectors point the other way
+    flip = [partner[j] >= 0 and float(write[partner[j], j]) < 0 for j in range(k)]
     return {"counts": {name: classes.count(name) for name in CLASSES}, "class": classes, "partner": partner,
-            "similarity": similarity, "inside": [float(x) for x in p]}
+            "similarity": similarity, "inside": [float(x) for x in p], "flip": flip}
 
 
 # GPT-NeoX (Pythia): query_key_value maps the residual to [q, k, v] of head 0, then of head 1, ...; the head

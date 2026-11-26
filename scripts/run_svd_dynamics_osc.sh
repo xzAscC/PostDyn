@@ -29,7 +29,7 @@ source /fs/ess/PAS2324/zhu.3944/postdyn_passk/venv-vllm/bin/activate
 set -u
 
 echo "job ${SLURM_JOB_ID:-local} on $(hostname): $MODEL -> $ROOT/results/$RUN"
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo "no GPU: run with --device cpu"
 cd "$ROOT/code"
 python scripts/run_svd_dynamics.py --model "$MODEL" --output "$ROOT/results/$RUN" \
     --basis-dir "$SCRATCH/$RUN/basis" "$@"
