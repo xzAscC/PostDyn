@@ -66,3 +66,26 @@ def test_runner_writes_the_share_of_every_segment_of_a_chain(tmp_path: Path) -> 
     assert first["changed"]["L0.attn"] == pytest.approx(1.0) and first["changed"]["L1.mlp"] == 0.0
     assert second["shares"]["share"]["L0.mlp"] == pytest.approx(0.5, rel=1e-3) and second["shares"]["share"]["L0.attn"] == 0.0
     assert second["shares"]["q"]["L1.mlp"] == pytest.approx(4.0, rel=0.05)
+
+
+def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path: Path) -> None:
+    plot = importlib.import_module("scripts.plot_update_shares")
+    assert [plot.step_label(s) for s in (25, 1000, 47684, 1413814)] == ["25", "1k", "48k", "1.4M"]
+
+    def record(prev: int, step: int, attention: float) -> dict[str, object]:
+        share = {"L0.attn": attention / 2, "L1.attn": attention / 2, "L0.mlp": (1 - attention) / 2, "L1.mlp": (1 - attention) / 2}
+        return {"prev": prev, "step": step, "shares": {"q": share, "share": share}, "changed": dict.fromkeys(share, 1.0)}
+
+    out = tmp_path / "run"
+    out.mkdir()
+    (out / "a.jsonl").write_text("".join(json.dumps(record(p, s, 0.75)) + "\n" for p, s in ((0, 10), (10, 20), (20, 40))))
+    (out / "b.jsonl").write_text(json.dumps(record(0, 5, 0.25)) + "\n")
+    (out / "hidden.jsonl").write_text(json.dumps(record(0, 5, 0.5)) + "\n")
+    config = {"chains": [{"name": "a", "short": "First", "points": []}, {"name": "b", "short": "Second", "points": []},
+                         {"name": "hidden", "points": []}, {"name": "absent", "short": "Not Run Yet", "points": []}]}
+    chains = plot.load(out, config)
+    assert [(title, len(records)) for title, records in chains] == [("First", 3), ("Second", 1)]
+    assert plot.attention_share(chains[0][1][0]) == pytest.approx(0.75)
+    fig = plot.fig_shares(chains)
+    assert len(fig.axes) == 3 * 2 + 1      # per chain the attention's part and two heat maps; the colour bar
+    assert [ax.get_xlim() for ax in fig.axes[4:6]] == [(0.0, 3.0), (0.0, 1.0)]      # one cell per segment

@@ -25,6 +25,7 @@ from scipy.optimize import linear_sum_assignment
 TOP_FRAC = 0.1
 TAUS = (0.3, 0.5, 0.7)
 CLASSES = ("kept", "reordered", "entered", "mixed", "new")
+GRAM_FROM = 1500      # dense matrices with a smaller side above this are decomposed through the Gram matrix
 Factors = tuple[torch.Tensor, ...]
 
 
@@ -55,10 +56,32 @@ def svd_product(a: torch.Tensor, b: torch.Tensor) -> Svd:
     return Svd(qa @ u, s, qb @ vh.T)
 
 
-def decompose(factors: Factors) -> Svd:
-    """SVD of a dense matrix (W,) or of a product (A, B)."""
+def svd_gram(w: torch.Tensor) -> Svd:
+    """SVD of a dense matrix from the eigenvectors of its smaller Gram matrix, computed in float64.
+
+    For W (m, n) with m <= n: W W^T = U diag(s^2) U^T and V = W^T U diag(1/s). The time of a direct SVD grows
+    with the cube of m; this one stays at seconds for m = 4096. Squaring loses the directions whose singular
+    value is below 1e-6 of the largest: their s is given as 0 and their column of V (of U for m > n) as zeros.
+    """
+    tall = w.shape[0] > w.shape[1]
+    small = w.double().T if tall else w.double()
+    values, vectors = torch.linalg.eigh(small @ small.T)
+    values, vectors = values.flip(0).clamp(min=0), vectors.flip(1)      # eigh sorts from small to large
+    s = values.sqrt()
+    found = s > 1e-6 * s[0]
+    s = torch.where(found, s, torch.zeros_like(s))
+    other = (small.T @ vectors) / torch.where(found, s, torch.ones_like(s)) * found
+    u, v = (other, vectors) if tall else (vectors, other)
+    return Svd(u.to(w.dtype), s.to(w.dtype), v.to(w.dtype))
+
+
+def decompose(factors: Factors, gram_from: int = GRAM_FROM) -> Svd:
+    """SVD of a dense matrix (W,) or of a product (A, B). A dense matrix whose smaller side is longer than
+    `gram_from` goes through its Gram matrix (svd_gram)."""
     if len(factors) == 2:
         return svd_product(*factors)
+    if min(factors[0].shape) > gram_from:
+        return svd_gram(factors[0])
     # on a GPU the QR-based driver is about three times as fast as the default Jacobi one at 768 x 3072
     u, s, vh = torch.linalg.svd(factors[0], full_matrices=False, driver="gesvd" if factors[0].is_cuda else None)
     return Svd(u, s, vh.T)
@@ -163,6 +186,32 @@ def neox_matrices(state: Mapping[str, torch.Tensor], layers: int, heads: int) ->
         size = dense.shape[1] // heads
         for head in range(heads):
             parts[f"L{layer}.H{head}.ov"] = (dense[:, head_columns(head, size)], qkv[value_rows(head, size)])
+    return parts
+
+
+# Llama-style models (OLMo): v_proj writes the value vectors of head 0, then of head 1, ...; o_proj reads the head
+# outputs in the same order.
+_LLAMA = "model.layers.{layer}."
+
+
+def llama_names(layers: int) -> list[str]:
+    """The tensors that llama_matrices reads."""
+    return [_LLAMA.format(layer=layer) + part + ".weight"
+            for layer in range(layers) for part in ("mlp.down_proj", "self_attn.o_proj", "self_attn.v_proj")]
+
+
+def llama_matrices(state: Mapping[str, torch.Tensor], layers: int, heads: int) -> dict[str, Factors]:
+    """Per layer the MLP's W_down (L3.down) and each head's OV factors (L3.H5.ov): the two kinds of matrices
+    that write into the residual stream. The MLP's input matrices (up_proj, gate_proj) are left out."""
+    parts: dict[str, Factors] = {}
+    for layer in range(layers):
+        prefix = _LLAMA.format(layer=layer)
+        parts[f"L{layer}.down"] = (state[prefix + "mlp.down_proj.weight"],)
+        w_o, w_v = state[prefix + "self_attn.o_proj.weight"], state[prefix + "self_attn.v_proj.weight"]
+        size = w_o.shape[1] // heads
+        for head in range(heads):
+            block = head_columns(head, size)
+            parts[f"L{layer}.H{head}.ov"] = (w_o[:, block], w_v[block])
     return parts
 
 

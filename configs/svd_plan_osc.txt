@@ -1,0 +1,12 @@
+# Plan of scripts/drive_svd_osc.sh.
+# Pythia sizes beside 70m and 160m, all 154 checkpoints each.
+# run        checkpoints blocks feature-shards time     mem source                       args of run_svd_dynamics.py
+pythia-14m   154         1      1              00:30:00 48G MODEL=EleutherAI/pythia-14m
+pythia-31m   154         1      1              00:30:00 48G MODEL=EleutherAI/pythia-31m
+pythia-410m  154         4      4              01:00:00 48G MODEL=EleutherAI/pythia-410m --gram-from 0 --dtype float32
+pythia-1b    154         6      6              01:00:00 64G MODEL=EleutherAI/pythia-1b   --dtype float32
+# OLMo 3 7B, one run per chain of configs/olmo3_7b_chains.json (W_down and OV; no bases, no features).
+olmo3-7b-stage1 18       1      0              01:00:00 96G CHAIN=configs/olmo3_7b_chains.json:stage1 --dtype float32 --hold cpu --no-basis
+olmo3-7b-dpo    2        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:dpo    --dtype float32 --hold cpu --no-basis
+olmo3-7b-rlvr   8        1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:rlvr   --dtype float32 --hold cpu --no-basis
+olmo3-7b-rlzero 11       1      0              00:30:00 96G CHAIN=configs/olmo3_7b_chains.json:rlzero --dtype float32 --hold cpu --no-basis

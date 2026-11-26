@@ -2,6 +2,7 @@
  "chains": [
   {
    "name": "stage1",
+   "short": "Pretrain 1",
    "title": "Pretraining, Stage 1",
    "points": [
     {
@@ -98,6 +99,7 @@
   },
   {
    "name": "stage2",
+   "short": "Pretrain 2",
    "title": "Pretraining, Stage 2",
    "points": [
     {
@@ -129,6 +131,7 @@
   },
   {
    "name": "stage3",
+   "short": "Pretrain 3",
    "title": "Pretraining, Stage 3",
    "points": [
     {
@@ -154,7 +157,24 @@
    ]
   },
   {
+   "name": "joins",
+   "title": "Between Stages",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step11921"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "main"
+    }
+   ]
+  },
+  {
    "name": "sft",
+   "short": "SFT",
    "title": "SFT (Think-SFT)",
    "points": [
     {
@@ -230,7 +250,41 @@
    ]
   },
   {
+   "name": "sft-end",
+   "title": "SFT, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 43000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step43000"
+    },
+    {
+     "step": 43001,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "dpo",
+   "short": "DPO",
+   "title": "DPO after SFT",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "main"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/Olmo-3-7B-Think-DPO",
+     "revision": "main"
+    }
+   ]
+  },
+  {
    "name": "rlvr",
+   "short": "RL",
    "title": "RL after SFT and DPO (Think)",
    "points": [
     {
@@ -276,7 +330,24 @@
    ]
   },
   {
+   "name": "rlvr-end",
+   "title": "RL, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 1375,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_1375"
+    },
+    {
+     "step": 1376,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "main"
+    }
+   ]
+  },
+  {
    "name": "rlzero",
+   "short": "RL-Zero",
    "title": "RL from the Base (RL-Zero-Mix)",
    "points": [
     {
@@ -333,70 +404,6 @@
      "step": 950,
      "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
      "revision": "step_950"
-    }
-   ]
-  },
-  {
-   "name": "joins",
-   "title": "Between Stages",
-   "points": [
-    {
-     "step": 0,
-     "repo": "allenai/Olmo-3-1025-7B",
-     "revision": "stage3-step11921"
-    },
-    {
-     "step": 1,
-     "repo": "allenai/Olmo-3-1025-7B",
-     "revision": "main"
-    }
-   ]
-  },
-  {
-   "name": "dpo",
-   "title": "DPO after SFT",
-   "points": [
-    {
-     "step": 0,
-     "repo": "allenai/Olmo-3-7B-Think-SFT",
-     "revision": "main"
-    },
-    {
-     "step": 1,
-     "repo": "allenai/Olmo-3-7B-Think-DPO",
-     "revision": "main"
-    }
-   ]
-  },
-  {
-   "name": "sft-end",
-   "title": "SFT, Last Checkpoint to Main",
-   "points": [
-    {
-     "step": 43000,
-     "repo": "allenai/Olmo-3-7B-Think-SFT",
-     "revision": "step43000"
-    },
-    {
-     "step": 43001,
-     "repo": "allenai/Olmo-3-7B-Think-SFT",
-     "revision": "main"
-    }
-   ]
-  },
-  {
-   "name": "rlvr-end",
-   "title": "RL, Last Checkpoint to Main",
-   "points": [
-    {
-     "step": 1375,
-     "repo": "allenai/Olmo-3-7B-Think",
-     "revision": "step_1375"
-    },
-    {
-     "step": 1376,
-     "repo": "allenai/Olmo-3-7B-Think",
-     "revision": "main"
     }
    ]
   },

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import torch
 from safetensors.torch import load_file, save_file
-from transformers import GPTNeoXConfig, GPTNeoXModel
+from transformers import GPTNeoXConfig, GPTNeoXModel, LlamaConfig, LlamaModel
 
 from postdyn.svd_dynamics import (
     CLASSES,
@@ -18,6 +18,7 @@ from postdyn.svd_dynamics import (
     decompose,
     difference,
     head_columns,
+    llama_matrices,
     match_components,
     neox_matrices,
     neox_groups,
@@ -76,6 +77,26 @@ def test_decompose_of_a_difference_of_products_matches_the_dense_difference() ->
     # a dense matrix is its own single factor
     w0, w1 = torch.randn(6, 9, dtype=DTYPE, generator=generator), torch.randn(6, 9, dtype=DTYPE, generator=generator)
     assert torch.allclose(decompose(difference((w1,), (w0,))).s, torch.linalg.svdvals(w1 - w0), atol=1e-10)
+
+
+def test_decompose_through_the_gram_matrix_matches_the_direct_svd() -> None:
+    generator = torch.Generator().manual_seed(2)
+    for shape in ((40, 90), (90, 40)):
+        w = torch.randn(*shape, dtype=DTYPE, generator=generator)
+        direct, gram = decompose((w,)), decompose((w,), gram_from=0)
+        assert gram.u.shape == direct.u.shape and gram.v.shape == direct.v.shape
+        assert torch.allclose(gram.s, direct.s, rtol=1e-9)
+        assert torch.allclose((gram.u * direct.u).sum(0).abs(), torch.ones(40, dtype=DTYPE), atol=1e-6)
+        assert torch.allclose(gram.u @ torch.diag(gram.s) @ gram.v.T, w, atol=1e-8)
+    # rank 5: beyond the rank the singular values are 0 and the read vectors are empty, not noise
+    low = torch.randn(40, 5, dtype=DTYPE, generator=generator) @ torch.randn(5, 90, dtype=DTYPE, generator=generator)
+    gram = decompose((low,), gram_from=0)
+    assert torch.allclose(gram.s[:5], torch.linalg.svdvals(low)[:5], rtol=1e-9)
+    assert float(gram.s[5:].max()) == 0.0 and float(gram.v[:, 5:].abs().max()) == 0.0
+    assert bool(torch.isfinite(gram.u).all()) and bool(torch.isfinite(gram.v).all())
+    # the result has the dtype of the matrix; small matrices keep the direct driver
+    assert decompose((low.float(),), gram_from=0).u.dtype == torch.float32
+    assert torch.equal(decompose((low,)).s, decompose((low,), gram_from=41).s)
 
 
 def test_subspace_overlap_sees_the_span_only() -> None:
@@ -211,6 +232,36 @@ def test_neox_matrices_name_the_parts_of_every_layer() -> None:
     assert all(name in state for names in groups.values() for name in names)
 
 
+def _tiny_llama() -> LlamaConfig:
+    return LlamaConfig(hidden_size=16, num_hidden_layers=2, num_attention_heads=2, intermediate_size=24, vocab_size=50,
+                       max_position_embeddings=32)
+
+
+def test_llama_matrices_take_the_down_projection_and_the_ov_factors_of_each_head() -> None:
+    """Zero one head's rows of v_proj: only that head's block of the input of o_proj goes to zero."""
+    _ = torch.manual_seed(0)
+    model = LlamaModel(_tiny_llama()).eval()
+    state = {f"model.{k}": v for k, v in model.state_dict().items()}
+    parts = llama_matrices(state, layers=2, heads=2)
+    assert set(parts) == {f"L{i}.{p}" for i in range(2) for p in ("down", "H0.ov", "H1.ov")}
+    assert parts["L1.down"][0].shape == (16, 24)
+    w_o, w_v = parts["L0.H1.ov"]
+    assert w_o.shape == (16, 8) and w_v.shape == (8, 16)
+    attention = model.layers[0].self_attn
+    seen: dict[str, torch.Tensor] = {}
+    _ = attention.o_proj.register_forward_pre_hook(lambda _m, args: seen.__setitem__("x", args[0].detach().clone()))
+    tokens = torch.randint(0, 50, (2, 9))
+    with torch.no_grad():
+        _ = model(tokens)
+        before = seen["x"]
+        w_v.zero_()      # a view of v_proj.weight: the rows of head 1
+        _ = model(tokens)
+    after = seen["x"]
+    assert before[..., 8:].abs().max() > 0 and after[..., 8:].abs().max() == 0
+    assert torch.allclose(after[..., :8], before[..., :8], atol=1e-6)
+    assert torch.equal(w_o, attention.o_proj.weight[:, 8:])
+
+
 def _write_checkpoints(root: Path, steps: list[int], still: tuple[int, ...] = ()) -> None:
     """Tiny GPT-NeoX checkpoints that drift a little further from step to step; a `still` step has not moved."""
     _ = torch.manual_seed(0)
@@ -271,6 +322,82 @@ def test_runner_has_no_difference_while_the_weights_have_not_moved(tmp_path: Pat
     # the first real difference has no earlier difference to compare with; the next one has
     assert "overlap_prev" not in first["matrices"]["L0.down"]["dW"]
     assert "match" in second["matrices"]["L0.down"]["dW"]
+
+
+def _records(run: Path) -> list[dict[str, object]]:
+    return [json.loads(line) for line in (run / "steps.jsonl").read_text().splitlines()]
+
+
+def test_runner_in_blocks_gives_the_records_of_one_run(tmp_path: Path) -> None:
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    root, whole, blocks = tmp_path / "ckpt", tmp_path / "whole", tmp_path / "blocks"
+    _write_checkpoints(root, [0, 1, 2, 4, 8])
+    main(["--root", str(root), "--output", str(whole), "--device", "cpu"])
+    argv = ["--root", str(root), "--output", str(blocks), "--device", "cpu", "--shard"]
+    main([*argv, "1/2"])      # steps 4 and 8; step 2 is decomposed again for them, not written
+    assert not (blocks / "steps.jsonl").exists()      # written once every block is done
+    main([*argv, "0/2"])
+    (blocks / "steps.jsonl").unlink()      # as if both blocks had ended together, each before the other's last record
+    main([*argv, "0/2"])      # nothing is computed twice; the records are put together
+    assert [r["step"] for r in _records(blocks)] == [0, 1, 2, 4, 8]
+    assert (blocks / "run.log").read_text().count("step 2 ") == 1
+    for one, other in zip(_records(whole), _records(blocks)):
+        assert one.get("prev") == other.get("prev")
+        for name, entry in one["matrices"].items():      # type: ignore[union-attr]
+            for kind in ("W", "dW"):
+                if kind in entry:
+                    theirs = other["matrices"][name][kind]      # type: ignore[index]
+                    assert entry[kind].get("match") == theirs.get("match")
+                    assert entry[kind].get("overlap_prev") == pytest.approx(theirs.get("overlap_prev"))
+    saved = load_file(str(blocks / "steps" / "step4.safetensors"))
+    assert torch.equal(saved["match/W/L0.down/partner"], load_file(str(whole / "steps" / "step4.safetensors"))["match/W/L0.down/partner"])
+
+
+def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> None:
+    """Checkpoints of a chain: any folders, weights in bfloat16 over several files, decomposed through the Gram matrix."""
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    _ = torch.manual_seed(0)
+    config = _tiny_llama()
+    state = {f"model.{k}": v.clone() for k, v in LlamaModel(config).state_dict().items()}
+    points = []
+    for step, folder in ((0, "base"), (5, "early"), (9, "late")):
+        if step:
+            state = {k: v + 0.05 * torch.randn_like(v) if v.ndim == 2 else v for k, v in state.items()}
+        (tmp_path / folder).mkdir()
+        config.to_json_file(str(tmp_path / folder / "config.json"))
+        names = sorted(state)
+        for index, part in enumerate((names[::2], names[1::2])):
+            save_file({k: state[k].to(torch.bfloat16).contiguous() for k in part},
+                      str(tmp_path / folder / f"model-0000{index + 1}-of-00002.safetensors"))
+        points.append({"step": step, "path": str(tmp_path / folder)})
+    chains = tmp_path / "chains.json"
+    chains.write_text(json.dumps({"chains": [{"name": "toy", "points": points}]}))
+    out = tmp_path / "out"
+    main(["--chain", str(chains), "toy", "--output", str(out), "--device", "cpu", "--dtype", "float32", "--hold", "cpu",
+          "--gram-from", "0", "--no-basis"])
+    records = _records(out)
+    assert [r["step"] for r in records] == [0, 5, 9] and [r.get("prev") for r in records] == [None, 0, 5]
+    assert all("shares" not in r for r in records)      # the shares of such models: run_update_shares.py
+    last = records[-1]["matrices"]
+    assert set(last) == {f"L{i}.{p}" for i in range(2) for p in ("down", "H0.ov", "H1.ov")}      # type: ignore[arg-type]
+    for name, entry in last.items():      # type: ignore[union-attr]
+        assert entry["k"] == (2 if name.endswith("down") else 1)
+        for kind in ("W", "dW"):
+            assert all(sum(counts.values()) == entry["k"] for counts in entry[kind]["match"].values())
+    assert last["L0.down"]["W"]["overlap_final"] == pytest.approx(1.0, abs=1e-5)      # type: ignore[index]
+    assert not (out / "basis").exists()
+    # the figures of chains: one column per drawn chain, one cell per segment
+    plot = importlib.import_module("scripts.plot_update_shares")
+    drawn = {"chains": [{"name": "out", "short": "Toy"}, {"name": "absent", "short": "Not Run"}, {"name": "hidden"}]}
+    found = plot.load_dynamics(str(tmp_path) + "/", drawn)
+    assert [(title, len(run)) for title, run in found] == [("Toy", 3)]
+    classes, overlap = plot.fig_classes(found), plot.fig_overlap(found)
+    assert len(classes.axes) == 4 and all(ax.get_xlim() == (0.0, 2.0) for ax in classes.axes)      # W, dW of down, OV
+    assert len(classes.axes[0].patches) == 2 * 5 and len(classes.axes[2].patches) == 1 * 5      # dW: one segment less
+    assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
+    with pytest.raises(SystemExit, match="not in the cache"):
+        chains.write_text(json.dumps({"chains": [{"name": "toy", "points": [*points, {"step": 12, "path": str(tmp_path / "x")}]}]}))
+        main(["--chain", str(chains), "toy", "--output", str(tmp_path / "out2"), "--device", "cpu"])
 
 
 def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) -> None:
