@@ -126,7 +126,7 @@
   },
   {
    "name": "joins",
-   "title": "Stage 2 Ingredient 3 to the Soup (Main)",
+   "title": "Stage 2 Ingredient 3 to Main (Main Is a Different Model)",
    "points": [
     {
      "step": 0,
@@ -143,19 +143,20 @@
   {
    "name": "sft",
    "short": "SFT",
-   "title": "SFT",
+   "title": "SFT, from the End of Stage 2 (Ingredient 3)",
    "points": [
     {
      "step": 0,
      "repo": "allenai/OLMo-2-0425-1B",
-     "revision": "main"
+     "revision": "stage2-ingredient3-step23852-tokens51B"
     },
     {
      "step": 1,
      "repo": "allenai/OLMo-2-0425-1B-SFT",
      "revision": "main"
     }
-   ]
+   ],
+   "note": "The SFT model descends from the stage-2 checkpoints (root mean square difference 1.9e-3 per weight to the end of ingredient 3), not from the main branch of the base repo (4.2e-2 to every checkpoint branch and to the SFT model, top subspaces unrelated). The segment therefore also holds the averaging of the three stage-2 ingredients."
   },
   {
    "name": "dpo",
