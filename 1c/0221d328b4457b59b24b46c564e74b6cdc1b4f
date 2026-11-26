@@ -1,0 +1,21 @@
+scripts/plot_update_shares.py
+  s_3ef13f38fca5a0::t_5a835125a3d23a 73-75
+tests/test_update_shares.py
+  s_3ef13f38fca5a0::t_765ad71f6817cc 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c0221d328b4457b59b24b46c564e74b6cdc1b4f",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
