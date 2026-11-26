@@ -1,0 +1,33 @@
+configs/svd_plan_osc.txt
+  s_3ef13f38fca5a0::t_17b1916ffeac04 16-22
+scripts/drive_svd_osc.sh
+  s_3ef13f38fca5a0::t_fbd45d1d92740e 8,28-44,86-89
+scripts/plot_svd_dynamics.py
+  s_3ef13f38fca5a0::t_31feb5142647cc 179-187,199
+scripts/plot_svd_sizes.py
+  s_3ef13f38fca5a0::t_41d4cf4da6b4dd 1-120
+scripts/run_update_shares.py
+  s_3ef13f38fca5a0::t_173eeb7dc9b33c 10-11,50-54,70-71
+tests/test_svd_dynamics.py
+  s_3ef13f38fca5a0::t_4f7d535a6c55b5 372-373
+tests/test_svd_features.py
+  s_3ef13f38fca5a0::t_06f808b4750007 171-182
+tests/test_update_shares.py
+  s_3ef13f38fca5a0::t_1a7d812b1937cd 46-47,55-56,60,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25668a0a4f03b632850944de9a0ccd5839793d3d",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
