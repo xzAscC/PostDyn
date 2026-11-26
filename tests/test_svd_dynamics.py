@@ -1,0 +1,272 @@
+"""Contract tests for the singular-component dynamics of a model's weights."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+from safetensors.torch import load_file, save_file
+from transformers import GPTNeoXConfig, GPTNeoXModel
+
+from postdyn.svd_dynamics import (
+    CLASSES,
+    Svd,
+    decompose,
+    difference,
+    head_columns,
+    match_components,
+    neox_matrices,
+    neox_groups,
+    subspace_overlap,
+    svd_product,
+    top_count,
+    update_shares,
+    value_rows,
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+DTYPE = torch.float64
+
+
+def _orthonormal(m: int, k: int, seed: int) -> torch.Tensor:
+    generator = torch.Generator().manual_seed(seed)
+    basis, _ = torch.linalg.qr(torch.randn(m, k, dtype=DTYPE, generator=generator), mode="reduced")
+    return basis
+
+
+def _svd(m: int = 12, n: int = 20, r: int = 10) -> Svd:
+    """Ten components with well separated singular values 10, 9, ..., 1."""
+    return Svd(_orthonormal(m, r, 0), torch.arange(r, 0, -1, dtype=DTYPE), _orthonormal(n, r, 1))
+
+
+def _with(svd: Svd, *, u: torch.Tensor | None = None, v: torch.Tensor | None = None) -> Svd:
+    return Svd(svd.u if u is None else u, svd.s, svd.v if v is None else v)
+
+
+def test_top_count_is_a_tenth_of_the_rank_and_at_least_one() -> None:
+    assert top_count(768) == 77
+    assert top_count(64) == 6
+    assert top_count(4) == 1
+
+
+def test_svd_product_equals_the_svd_of_the_dense_product() -> None:
+    generator = torch.Generator().manual_seed(0)
+    a = torch.randn(30, 4, dtype=DTYPE, generator=generator)
+    b = torch.randn(4, 50, dtype=DTYPE, generator=generator)
+    svd = svd_product(a, b)
+    assert svd.u.shape == (30, 4) and svd.v.shape == (50, 4)
+    assert torch.allclose(svd.u @ torch.diag(svd.s) @ svd.v.T, a @ b, atol=1e-10)
+    assert torch.allclose(svd.s, torch.linalg.svdvals(a @ b)[:4], atol=1e-10)
+    assert torch.allclose(svd.u.T @ svd.u, torch.eye(4, dtype=DTYPE), atol=1e-10)
+
+
+def test_decompose_of_a_difference_of_products_matches_the_dense_difference() -> None:
+    generator = torch.Generator().manual_seed(1)
+    cur = (torch.randn(30, 4, dtype=DTYPE, generator=generator), torch.randn(4, 50, dtype=DTYPE, generator=generator))
+    base = (torch.randn(30, 4, dtype=DTYPE, generator=generator), torch.randn(4, 50, dtype=DTYPE, generator=generator))
+    svd = decompose(difference(cur, base))
+    dense = cur[0] @ cur[1] - base[0] @ base[1]
+    assert svd.s.numel() == 8
+    assert torch.allclose(svd.u @ torch.diag(svd.s) @ svd.v.T, dense, atol=1e-9)
+    # a dense matrix is its own single factor
+    w0, w1 = torch.randn(6, 9, dtype=DTYPE, generator=generator), torch.randn(6, 9, dtype=DTYPE, generator=generator)
+    assert torch.allclose(decompose(difference((w1,), (w0,))).s, torch.linalg.svdvals(w1 - w0), atol=1e-10)
+
+
+def test_subspace_overlap_sees_the_span_only() -> None:
+    basis = _orthonormal(20, 6, 0)
+    assert subspace_overlap(basis[:, :3], basis[:, :3]) == pytest.approx(1.0)
+    assert subspace_overlap(basis[:, :3], basis[:, 3:]) == pytest.approx(0.0, abs=1e-12)
+    rotation = _orthonormal(3, 3, 5)      # a reorder or rotation inside the subspace changes nothing
+    assert subspace_overlap(basis[:, :3], basis[:, :3] @ rotation) == pytest.approx(1.0)
+    assert subspace_overlap(basis[:, :3], basis[:, [0, 1, 4]]) == pytest.approx(2 / 3)
+
+
+def test_update_shares_are_per_weight_and_sum_to_one() -> None:
+    prev = {"a": torch.zeros(2, 2), "b": torch.zeros(4, 2), "c": torch.zeros(2, 2)}
+    cur = {"a": torch.full((2, 2), 1.0), "b": torch.full((4, 2), 1.0), "c": torch.full((2, 2), 3.0)}
+    out = update_shares(prev, cur, {"small": ["a"], "large": ["a", "b"], "fast": ["c"]})
+    # the same change per weight gives the same q, however many weights the group has
+    assert out["q"]["small"] == pytest.approx(1.0)
+    assert out["q"]["large"] == pytest.approx(1.0)
+    assert out["q"]["fast"] == pytest.approx(9.0)
+    assert sum(out["share"].values()) == pytest.approx(1.0)
+    assert out["share"]["fast"] == pytest.approx(9 / 11)
+
+
+def test_match_keeps_identical_components_whatever_their_signs() -> None:
+    a = _svd()
+    flipped = _with(a, u=-a.u, v=-a.v)      # an SVD is free to flip u and v together
+    out = match_components(a, flipped, k=4)
+    assert out["counts"] == {"kept": 4, "reordered": 0, "entered": 0, "mixed": 0, "new": 0}
+    assert out["partner"] == [0, 1, 2, 3]
+
+
+def test_match_counts_a_reorder_and_an_entry_from_below() -> None:
+    a = _svd()
+    order = [1, 0, 2, 6, 3, 4, 5, 7, 8, 9]      # ranks 0 and 1 swap, old rank 6 rises to rank 3
+    b = _with(a, u=a.u[:, order], v=a.v[:, order])
+    out = match_components(a, b, k=4)
+    assert out["class"] == ["reordered", "reordered", "kept", "entered"]
+    assert out["partner"] == [1, 0, 2, 6]
+    assert sum(out["counts"].values()) == 4
+
+
+def _mixed(a: Svd) -> tuple[torch.Tensor, torch.Tensor]:
+    """Components 0, 1 and 2 turn into three mixtures of themselves, on the read and the write side.
+
+    The rotation I - (2/3) 11^T has entries 1/3 and -2/3, so each mixture has similarity 1/9 or 4/9 with each
+    old component: no single partner above one half, yet it lies fully inside the old top subspace.
+    """
+    rotation = torch.eye(3, dtype=DTYPE) - 2 / 3 * torch.ones(3, 3, dtype=DTYPE)
+    u, v = a.u.clone(), a.v.clone()
+    u[:, :3], v[:, :3] = a.u[:, :3] @ rotation, a.v[:, :3] @ rotation
+    return u, v
+
+
+def test_match_separates_a_mixture_of_old_top_components_from_a_new_direction() -> None:
+    a = _svd()
+    u, v = _mixed(a)
+    # component 3 becomes a direction that a did not have at all
+    fresh_u, fresh_v = _orthonormal(12, 12, 7), _orthonormal(20, 20, 8)
+    new_u = fresh_u[:, 0] - a.u @ (a.u.T @ fresh_u[:, 0])
+    new_v = fresh_v[:, 0] - a.v @ (a.v.T @ fresh_v[:, 0])
+    u[:, 3], v[:, 3] = new_u / new_u.norm(), new_v / new_v.norm()
+    out = match_components(a, Svd(u, a.s, v), k=5)
+    assert out["class"] == ["mixed", "mixed", "mixed", "new", "kept"]
+    assert out["inside"][0] == pytest.approx(1.0) and out["inside"][3] == pytest.approx(0.0, abs=1e-12)
+    assert out["similarity"][0] == pytest.approx(4 / 9)      # the best single partner stays below one half
+    assert out["partner"] == [-1, -1, -1, -1, 4]
+    assert set(out["counts"]) == set(CLASSES) and sum(out["counts"].values()) == 5
+
+
+def test_match_needs_the_read_and_the_write_direction() -> None:
+    a = _svd()
+    v = a.v.clone()
+    v[:, 0] = a.v[:, 9]      # the same write direction now reads another input direction
+    out = match_components(a, _with(a, v=v), k=4)
+    assert out["class"][0] == "new"      # half inside the old top block is not enough: read side is outside
+    assert out["partner"][0] == -1
+
+
+def test_match_is_one_to_one_below_the_threshold_of_a_half() -> None:
+    a = _svd()
+    u, v = _mixed(a)
+    out = match_components(a, Svd(u, a.s, v), k=5, tau=0.3)
+    # with the threshold at 0.3 each mixture has two candidates; all three still get different partners
+    assert sorted(out["partner"][:3]) == [0, 1, 2]
+    assert all(out["partner"][j] != j for j in range(3))
+    assert out["class"][:3] == ["reordered"] * 3 and out["class"][3:] == ["kept", "kept"]
+
+
+def _tiny_config() -> GPTNeoXConfig:
+    return GPTNeoXConfig(hidden_size=32, num_hidden_layers=2, num_attention_heads=4, intermediate_size=64,
+                         vocab_size=50, max_position_embeddings=32)
+
+
+def test_value_rows_and_head_columns_follow_the_gpt_neox_layout() -> None:
+    """Zero one head's value rows: only that head's block of the input of attention.dense goes to zero."""
+    _ = torch.manual_seed(0)
+    config = _tiny_config()
+    model = GPTNeoXModel(config).eval()
+    attention = model.layers[0].attention
+    seen: dict[str, torch.Tensor] = {}
+    _ = attention.dense.register_forward_pre_hook(lambda _m, args: seen.__setitem__("x", args[0].detach().clone()))
+    tokens = torch.randint(0, 50, (2, 9))
+    head, size = 2, 8
+    with torch.no_grad():
+        _ = model(tokens)
+        before = seen["x"]
+        attention.query_key_value.weight[value_rows(head, size)] = 0
+        attention.query_key_value.bias[value_rows(head, size)] = 0
+        _ = model(tokens)
+    after = seen["x"]
+    block = head_columns(head, size)
+    others = [i for i in range(32) if not block.start <= i < block.stop]
+    assert before[..., block].abs().max() > 0
+    assert after[..., block].abs().max() == 0
+    assert torch.allclose(after[..., others], before[..., others], atol=1e-6)
+
+
+def test_neox_matrices_name_the_parts_of_every_layer() -> None:
+    _ = torch.manual_seed(0)
+    config = _tiny_config()
+    state = {f"gpt_neox.{k}": v for k, v in GPTNeoXModel(config).state_dict().items()}
+    parts = neox_matrices(state, layers=2, heads=4)
+    assert len(parts) == 2 * (2 + 4)
+    assert parts["L1.down"][0].shape == (32, 64) and parts["L1.up"][0].shape == (64, 32)
+    w_o, w_v = parts["L0.H3.ov"]
+    assert w_o.shape == (32, 8) and w_v.shape == (8, 32)
+    dense = state["gpt_neox.layers.0.attention.dense.weight"]
+    qkv = state["gpt_neox.layers.0.attention.query_key_value.weight"]
+    assert torch.equal(w_o, dense[:, head_columns(3, 8)]) and torch.equal(w_v, qkv[value_rows(3, 8)])
+    groups = neox_groups(layers=2)
+    assert set(groups) == {"L0.attn", "L0.mlp", "L1.attn", "L1.mlp"}
+    assert all(name in state for names in groups.values() for name in names)
+
+
+def _write_checkpoints(root: Path, steps: list[int], still: tuple[int, ...] = ()) -> None:
+    """Tiny GPT-NeoX checkpoints that drift a little further from step to step; a `still` step has not moved."""
+    _ = torch.manual_seed(0)
+    config = _tiny_config()
+    state = {f"gpt_neox.{k}": v.clone() for k, v in GPTNeoXModel(config).state_dict().items()}
+    for step in steps:
+        if step != steps[0] and step not in still:
+            state = {k: v + 0.05 * torch.randn_like(v) if v.is_floating_point() and v.ndim == 2 else v
+                     for k, v in state.items()}
+        folder = root / f"step{step}"
+        folder.mkdir(parents=True)
+        config.to_json_file(str(folder / "config.json"))
+        save_file({k: v.contiguous() for k, v in state.items()}, str(folder / "model.safetensors"))
+
+
+def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    root, out = tmp_path / "ckpt", tmp_path / "out"
+    _write_checkpoints(root, [0, 1, 2, 4])
+    argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
+    main([*argv, "--limit", "3"])
+    assert len((out / "steps.jsonl").read_text().splitlines()) == 3
+    main(argv)      # the fourth step only: the first three are not computed again
+    records = [json.loads(line) for line in (out / "steps.jsonl").read_text().splitlines()]
+    assert [r["step"] for r in records] == [0, 1, 2, 4]
+    assert "shares" not in records[0] and sum(records[1]["shares"]["share"].values()) == pytest.approx(1.0)
+    last = records[-1]["matrices"]
+    assert set(last) == {f"L{i}.{p}" for i in range(2) for p in ["down", "up", "H0.ov", "H1.ov", "H2.ov", "H3.ov"]}
+    for name, entry in last.items():
+        k = entry["k"]
+        assert k == (3 if name.endswith(("down", "up")) else 1)
+        for kind in ("W", "dW"):
+            assert 0.0 <= entry[kind]["overlap_prev"] <= 1.0 + 1e-9
+            assert set(entry[kind]["match"]) == {"0.3", "0.5", "0.7"}
+            assert all(sum(counts.values()) == k for counts in entry[kind]["match"].values())
+    assert records[-1]["matrices"]["L0.down"]["W"]["overlap_final"] == pytest.approx(1.0)
+    assert "dW" not in records[0]["matrices"]["L0.down"]      # no difference at the first checkpoint
+    saved = load_file(str(out / "steps" / "step4.safetensors"))
+    assert saved["sv/W/L0.down"].shape == (32,) and saved["sv/dW/L0.H0.ov"].shape == (16,)
+    assert saved["match/W/L0.down/partner"].shape == (3,)
+    basis = load_file(str(out / "basis" / "step4.safetensors"))
+    assert basis["L0.down/u"].shape == (32, 3) and basis["L0.down/v"].shape == (64, 3)
+    assert basis["L0.H0.ov/u"].shape == (32, 1)
+    assert (out / "run.log").read_text().count("step 4") == 1
+
+
+def test_runner_has_no_difference_while_the_weights_have_not_moved(tmp_path: Path) -> None:
+    """Pythia's step 1 equals step 0 (the warm-up starts at a learning rate of 0): dW is zero, not a matrix."""
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    root, out = tmp_path / "ckpt", tmp_path / "out"
+    _write_checkpoints(root, [0, 1, 2, 4], still=(1,))
+    main(["--root", str(root), "--output", str(out), "--device", "cpu"])
+    records = [json.loads(line) for line in (out / "steps.jsonl").read_text().splitlines()]
+    still, first, second = records[1], records[2], records[3]
+    assert all(value == 0 for value in still["shares"]["q"].values())
+    assert all("dW" not in entry for entry in still["matrices"].values())
+    assert still["matrices"]["L0.down"]["W"]["match"]["0.5"]["kept"] == 3
+    # the first real difference has no earlier difference to compare with; the next one has
+    assert "overlap_prev" not in first["matrices"]["L0.down"]["dW"]
+    assert "match" in second["matrices"]["L0.down"]["dW"]
