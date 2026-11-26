@@ -1,0 +1,29 @@
+configs/olmo2_1b_chains.json
+  s_3ef13f38fca5a0::t_8fc8a00b86a531 5,97
+configs/olmo3_7b_chains.json
+  s_3ef13f38fca5a0::t_0a8dff87e66346 5,102,134
+scripts/check_bf16_rounding.py
+  s_3ef13f38fca5a0::t_6661a0069ee988 1-94
+scripts/plot_update_shares.py
+  s_3ef13f38fca5a0::t_c3d770d77880f2 76-82,84-85,87,96,128,154
+scripts/run_svd_dynamics.py
+  s_3ef13f38fca5a0::t_a025adf2a6f2ed 109-120,147
+tests/test_svd_dynamics.py
+  s_3ef13f38fca5a0::t_d9f99cccd9173b 400-406,427-443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "96386b3fa49600e82984c76c6a151b450cd92e38",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
