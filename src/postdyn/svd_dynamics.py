@@ -14,6 +14,7 @@ a product (difference), so its SVD never needs the dense d x d matrix.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -163,3 +164,18 @@ def neox_matrices(state: Mapping[str, torch.Tensor], layers: int, heads: int) ->
         for head in range(heads):
             parts[f"L{layer}.H{head}.ov"] = (dense[:, head_columns(head, size)], qkv[value_rows(head, size)])
     return parts
+
+
+_PROJECTION = re.compile(r"layers\.(\d+)\.(self_attn|attention|mlp)\.[^.]+\.weight")
+
+
+def projection_groups(shapes: Mapping[str, Sequence[int]]) -> dict[str, list[str]]:
+    """The 2-D weight matrices of each layer's attention and MLP, from tensor names and shapes (GPT-NeoX and
+    Llama-style layouts): L3.attn -> [...], L3.mlp -> [...]. Norm weights and biases are left out."""
+    groups: dict[str, list[str]] = {}
+    for name in sorted(shapes):
+        match = _PROJECTION.search(name)
+        if match and len(shapes[name]) == 2:
+            part = "mlp" if match.group(2) == "mlp" else "attn"
+            groups.setdefault(f"L{int(match.group(1))}.{part}", []).append(name)
+    return dict(sorted(groups.items(), key=lambda item: (int(item[0][1:].split(".")[0]), item[0])))

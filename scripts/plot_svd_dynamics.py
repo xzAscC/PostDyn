@@ -188,6 +188,10 @@ def fig_halfstep(records: list[dict[str, Any]]) -> Figure:
                                  [v for v in overlaps[:, layer] if not np.isnan(v)]) for layer in range(layers)]
             ax.plot(range(layers), reached, color=color, marker=marker, markersize=3, linewidth=0.8, label=PARTS[part])
         ax.set_yscale("log")
+        low, high = ax.get_ylim()
+        marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
+        ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
+        ax.minorticks_off()
         ax.set_title(f"({letter}) {label}")
         ax.set_xlabel("Layer")
         ax.set_xticks(range(0, layers, 2))

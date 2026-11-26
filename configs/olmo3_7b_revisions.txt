@@ -1,0 +1,40 @@
+# OLMo 3 7B from pretraining to post-training: the checkpoints of the update-share figure, in the order
+# in which they are wanted. Pretraining stage 1 first (log-spaced from its 1000-step checkpoints).
+allenai/Olmo-3-1025-7B stage1-step0
+allenai/Olmo-3-1025-7B stage1-step1000
+allenai/Olmo-3-1025-7B stage1-step2000
+allenai/Olmo-3-1025-7B stage1-step3000
+allenai/Olmo-3-1025-7B stage1-step4000
+allenai/Olmo-3-1025-7B stage1-step6000
+allenai/Olmo-3-1025-7B stage1-step8000
+allenai/Olmo-3-1025-7B stage1-step12000
+allenai/Olmo-3-1025-7B stage1-step16000
+allenai/Olmo-3-1025-7B stage1-step24000
+allenai/Olmo-3-1025-7B stage1-step32000
+allenai/Olmo-3-1025-7B stage1-step48000
+allenai/Olmo-3-1025-7B stage1-step64000
+allenai/Olmo-3-1025-7B stage1-step128000
+allenai/Olmo-3-1025-7B stage1-step256000
+allenai/Olmo-3-1025-7B stage1-step512000
+allenai/Olmo-3-1025-7B stage1-step1024000
+allenai/Olmo-3-1025-7B stage1-step1413814
+# Thinking model after DPO: steps of the RL stage
+allenai/Olmo-3-7B-Think step_0025
+allenai/Olmo-3-7B-Think step_0050
+allenai/Olmo-3-7B-Think step_0100
+allenai/Olmo-3-7B-Think step_0200
+allenai/Olmo-3-7B-Think step_0400
+allenai/Olmo-3-7B-Think step_0800
+allenai/Olmo-3-7B-Think step_1375
+# pretraining stages 2 and 3
+allenai/Olmo-3-1025-7B stage2-step1000
+allenai/Olmo-3-1025-7B stage2-step4000
+allenai/Olmo-3-1025-7B stage2-step16000
+allenai/Olmo-3-1025-7B stage2-step47684
+allenai/Olmo-3-1025-7B stage3-step1000
+allenai/Olmo-3-1025-7B stage3-step4000
+allenai/Olmo-3-1025-7B stage3-step11921
+# early steps of the SFT stage (steps 1000, 6000, ... are in the cache already)
+allenai/Olmo-3-7B-Think-SFT step2000
+allenai/Olmo-3-7B-Think-SFT step3000
+allenai/Olmo-3-7B-Think-SFT step4000
