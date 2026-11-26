@@ -4,9 +4,11 @@
   svd_overlap.pdf    overlap of the top write subspace with the previous checkpoint, per layer
   svd_halfstep.pdf   first step at which the overlap with the final subspace reaches one half, per layer
   svd_classes.pdf    the five classes of the top components relative to the previous checkpoint, over training
+  svd_spectrum.pdf   singular values of W_down at fixed ranks over training, in three layers
 Each matrix kind (W_down, OV) is drawn for the weight W_t and for the difference dW_t = W_t - W_0.
-A segment is the stretch between two neighbouring checkpoints; their gaps double up to step 512 and are 1000
-steps from step 1000 on, so the two stretches of a curve are not on the same footing (dotted line).
+A segment is the stretch between two neighbouring checkpoints, drawn at its later step on a log axis. The gaps
+double up to step 512 and are 1000 steps from step 1000 on (dotted line), so a quantity "per segment" is per
+doubling of the training time on the left of the line and per 1000 steps on the right.
 
   uv run python scripts/plot_svd_dynamics.py logs/svd/pythia-160m --figs figs/svd/pythia-160m
 """
@@ -48,7 +50,7 @@ def _style() -> None:
     family = "Source Sans Pro" if any(f.name == "Source Sans Pro" for f in font_manager.fontManager.ttflist) else "DejaVu Sans"
     plt.rcParams.update({
         "font.family": family, "mathtext.fontset": "custom", "mathtext.rm": family, "mathtext.it": f"{family}:italic",
-        "mathtext.bf": f"{family}:bold", "mathtext.fallback": "stixsans", "pdf.fonttype": 42,
+        "mathtext.bf": f"{family}:bold", "mathtext.cal": "cmsy10", "mathtext.fallback": "stixsans", "pdf.fonttype": 42,
         "font.size": 7, "axes.labelsize": 8, "axes.titlesize": 8, "axes.titleweight": "bold", "axes.titlelocation": "left",
         "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7, "legend.frameon": False,
         "axes.edgecolor": MUTED, "axes.labelcolor": INK, "axes.titlecolor": INK, "text.color": INK,
@@ -103,17 +105,23 @@ def class_shares(records: list[dict[str, Any]], part: str, kind: str, tau: str =
     return steps, np.array(rows).reshape(len(rows), len(CLASSES))
 
 
-def _short(step: int) -> str:
-    return f"{step // 1000}k" if step >= 1000 else str(step)
+def _x(steps: list[int]) -> np.ndarray:
+    """Steps on a log axis; step 0 sits at one half."""
+    return np.array([max(step, 0.5) for step in steps], dtype=float)
 
 
-def _index_axis(ax: Any, steps: list[int]) -> None:
-    """An axis over checkpoints by their order: every step up to 512 doubles, later ones are 1000 apart."""
-    wanted = [s for s in (1, 4, 16, 64, 256, 1000, 20000, 50000, 80000, 110000, 143000) if s in steps]
-    ax.set_xticks([steps.index(s) for s in wanted], [_short(s) for s in wanted])
-    if LINEAR_FROM in steps:
-        ax.axvline(steps.index(LINEAR_FROM), color=MUTED, linewidth=0.5, linestyle=":")
-    ax.set_xlabel("Training Step (Checkpoint Order)")
+def _step_axis(ax: Any, steps: list[int]) -> None:
+    """A log axis of training steps, so the early checkpoints (1, 2, 4, ..., 512) get half of the width."""
+    ax.set_xscale("log")
+    ticks = {0.5: "0", 1: "1", 10: "10", 100: "100", 1000: "1k", 10000: "10k", 100000: "100k"}
+    low, high = max(min(steps), 0.5), max(max(steps), 1)
+    shown = [t for t in ticks if low <= t <= high and not (t == 1 and low < 1)]      # "0" and "1" would touch
+    ax.set_xticks(shown, [ticks[t] for t in shown])
+    ax.minorticks_off()
+    ax.set_xlim(low, high)
+    if low < LINEAR_FROM < high:
+        ax.axvline(LINEAR_FROM, color=MUTED, linewidth=0.5, linestyle=":")
+    ax.set_xlabel("Training Step")
 
 
 def fig_shares(records: list[dict[str, Any]]) -> Figure:
@@ -125,9 +133,10 @@ def fig_shares(records: list[dict[str, Any]]) -> Figure:
     image = None
     for ax, (part, title) in zip(axes, {"attn": "(a) Attention", "mlp": "(b) MLP"}.items()):
         grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] * groups for r in segments] for layer in range(layers)])
-        image = ax.imshow(grid, aspect="auto", origin="lower", cmap="RdBu_r", norm=LogNorm(0.25, 4), interpolation="nearest")
+        edges = _x([segments[0]["prev"], *steps])
+        image = ax.pcolormesh(edges, np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r", norm=LogNorm(0.25, 4), rasterized=True)
         ax.set_title(title)
-        _index_axis(ax, steps)
+        _step_axis(ax, [segments[0]["prev"], *steps])
         ax.set_yticks(range(0, layers, 2))
     axes[0].set_ylabel("Layer")
     bar = fig.colorbar(image, ax=axes, shrink=0.9, pad=0.02, ticks=[0.25, 0.5, 1, 2, 4], format="%g")
@@ -140,9 +149,9 @@ def _layer_lines(ax: Any, steps: list[int], values: np.ndarray) -> None:
     layers = values.shape[1]
     colors = plt.get_cmap("viridis")(np.linspace(0, 0.92, layers))
     for layer in range(layers):
-        ax.plot(range(len(steps)), values[:, layer], color=colors[layer], linewidth=0.8)
+        ax.plot(_x(steps), values[:, layer], color=colors[layer], linewidth=0.8)
     ax.grid(axis="y")
-    _index_axis(ax, steps)
+    _step_axis(ax, steps)
 
 
 def fig_overlap(records: list[dict[str, Any]]) -> Figure:
@@ -159,7 +168,7 @@ def fig_overlap(records: list[dict[str, Any]]) -> Figure:
     for ax in axes[0]:
         ax.set_xlabel("")
     for ax in axes[:, 0]:
-        ax.set_ylabel("Overlap with Previous\nCheckpoint", linespacing=0.75)
+        ax.set_ylabel("Overlap with Previous\nCheckpoint", linespacing=0.9)
     scalar = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(0, (layers - 1) / 0.92))
     bar = fig.colorbar(scalar, ax=axes, shrink=0.6, pad=0.02, ticks=range(0, layers, 2), boundaries=np.arange(-0.5, layers))
     bar.set_label("Layer")
@@ -183,7 +192,7 @@ def fig_halfstep(records: list[dict[str, Any]]) -> Figure:
         ax.set_xlabel("Layer")
         ax.set_xticks(range(0, layers, 2))
         ax.grid(axis="y")
-    axes[0].set_ylabel("First Step with Overlap\n≥ 0.5 with Final", linespacing=0.75)
+    axes[0].set_ylabel("First Step with Overlap\n≥ 0.5 with Final", linespacing=0.9)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=2)
     return fig
@@ -195,18 +204,48 @@ def fig_classes(records: list[dict[str, Any]], tau: str = "0.5") -> Figure:
     for row, part in zip(axes, PARTS):
         for ax, kind in zip(row, KINDS):
             steps, shares = class_shares(records, part, kind, tau)
-            ax.stackplot(range(len(steps)), 100 * shares.T, colors=[CLASS_COLORS[c] for c in CLASSES],
+            ax.stackplot(_x(steps), 100 * shares.T, colors=[CLASS_COLORS[c] for c in CLASSES],
                          labels=[c.capitalize() for c in CLASSES], linewidth=0)
             ax.set_title(f"({next(panel)}) {PARTS[part]}, {KINDS[kind]}")
             ax.set_ylim(0, 100)
-            ax.set_xlim(0, max(len(steps) - 1, 1))
-            _index_axis(ax, steps)
+            _step_axis(ax, steps)
     for ax in axes[0]:
         ax.set_xlabel("")
     for ax in axes[:, 0]:
         ax.set_ylabel("Top Components (%)")
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=len(CLASSES))
+    return fig
+
+
+def fig_spectrum(run: str | Path, records: list[dict[str, Any]]) -> Figure:
+    """Singular values of W_down at fixed ranks over training, for the first, a middle and the last layer."""
+    from safetensors.torch import load_file
+
+    steps = [r["step"] for r in records]
+    layers = layers_of(records)
+    picks = sorted({0, layers // 2, layers - 1})
+    values = {layer: [] for layer in picks}
+    for step in steps:
+        saved = load_file(str(Path(run) / "steps" / f"step{step}.safetensors"))
+        for layer in picks:
+            values[layer].append(saved[f"sv/W/L{layer}.down"].numpy())
+    rank = values[picks[0]][0].shape[0]
+    ranks = [r for r in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512) if r <= rank]
+    colors = plt.get_cmap("viridis")(np.linspace(0, 0.92, len(ranks)))
+    fig, axes = plt.subplots(1, len(picks), figsize=(FULL, 2.1), layout="constrained", sharey=True, squeeze=False)
+    for ax, layer, letter in zip(axes[0], picks, "abc"):
+        curve = np.stack(values[layer])
+        for r, color in zip(ranks, colors):
+            ax.plot(_x(steps), curve[:, r - 1], color=color, linewidth=0.8, label=str(r))
+        ax.set_yscale("log")
+        ax.set_title(f"({letter}) Layer {layer}")
+        ax.grid(axis="y")
+        _step_axis(ax, steps)
+    axes[0, 0].set_ylabel("Singular Value of $W_{down}$")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=len(ranks), title="Rank of the Singular Value",
+               columnspacing=1.0, handlelength=1.2)
     return fig
 
 
@@ -222,7 +261,7 @@ def main(argv: list[str] | None = None) -> None:
     records = load(args.run)
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
-    for name, draw in FIGURES.items():
+    for name, draw in {**FIGURES, "svd_spectrum": lambda found: fig_spectrum(args.run, found)}.items():
         fig = draw(records)
         fig.savefig(out / f"{name}.pdf")
         plt.close(fig)

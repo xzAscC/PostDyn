@@ -286,4 +286,5 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     assert shares.sum(1) == pytest.approx(1.0)
     assert plots.per_layer(records[-1], "ov", "W", "overlap_final", 2) == pytest.approx([1.0, 1.0])
     plots.main([str(out), "--figs", str(figs)])
-    assert sorted(p.name for p in figs.iterdir()) == ["svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf"]
+    assert sorted(p.name for p in figs.iterdir()) == [
+        "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]

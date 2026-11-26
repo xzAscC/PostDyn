@@ -1,0 +1,200 @@
+"""Figures of the classes of the top features over training (run_svd_features.py), one PDF each.
+
+  feat_classes.pdf      share of the top features in each text class (qa, math, coding, general, not specific)
+  feat_transitions.pdf  what happens to a feature's class from one checkpoint to the next, for features whose
+                        component has a partner among the previous checkpoint's top components (the matching
+                        of run_svd_dynamics.py at threshold 0.5; a flipped partner swaps the two sides)
+`examples` prints the top tokens of one feature in their context.
+
+  uv run python scripts/plot_svd_features.py logs/svd/pythia-160m-features --svd logs/svd/pythia-160m --figs figs/svd/pythia-160m
+  uv run python scripts/plot_svd_features.py RUN --examples 143000 down 11 0 + --corpus data/svd_corpus/corpus.safetensors
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from matplotlib.figure import Figure
+from safetensors.torch import load_file
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
+
+from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, _step_axis, _style, _x  # noqa: E402
+
+LABELS = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "none": "Not Specific"}
+COLORS = {"qa": "#4C78A8", "math": "#B77544", "coding": "#3C8966", "general": "#8471AA", "none": "#C9D1D6"}
+PARTS = {"down": "MLP $W_{down}$", "ov": "Attention OV"}
+CHANGES = ("same class", "other class", "gained a class", "lost its class", "stays not specific", "no partner")
+CHANGE_COLORS = {"same class": "#007E80", "other class": "#BD596B", "gained a class": "#3C8966",
+                 "lost its class": "#B77544", "stays not specific": "#C9D1D6", "no partner": "#74818A"}
+
+
+def load(run: str | Path, key: str = "label") -> tuple[dict[str, Any], dict[int, torch.Tensor]]:
+    """(meta, step -> tensor `key`) of every finished checkpoint, in step order."""
+    run = Path(run)
+    meta = json.loads((run / "meta.json").read_text())
+    steps = sorted(int(p.stem[4:]) for p in (run / "steps").glob("step*.safetensors"))
+    return meta, {step: load_file(str(run / "steps" / f"step{step}.safetensors"))[key] for step in steps}
+
+
+def part_slice(meta: dict[str, Any], part: str) -> slice:
+    down = meta["layers"] * meta["k_down"]
+    return slice(0, down) if part == "down" else slice(down, None)
+
+
+def feature_index(meta: dict[str, Any], name: str) -> int:
+    """First feature of a matrix named as in run_svd_dynamics.py (L3.down, L3.H5.ov)."""
+    pieces = name.split(".")
+    layer = int(pieces[0][1:])
+    if pieces[-1] == "down":
+        return layer * meta["k_down"]
+    return meta["layers"] * meta["k_down"] + (layer * meta["heads"] + int(pieces[1][1:])) * meta["k_ov"]
+
+
+def class_shares(meta: dict[str, Any], labels: dict[int, torch.Tensor], part: str) -> np.ndarray:
+    """[step, class] share of the features of `part` in each class; the last column is not specific."""
+    rows = []
+    for label in labels.values():
+        block = label[part_slice(meta, part)].flatten()
+        counts = [int((block == c).sum()) for c in range(len(TEXT_CLASSES))] + [int((block == NOT_SPECIFIC).sum())]
+        rows.append(np.array(counts) / block.numel())
+    return np.array(rows)
+
+
+def transitions(meta: dict[str, Any], labels: dict[int, torch.Tensor], svd_run: str | Path) -> dict[int, dict[str, np.ndarray]]:
+    """step -> part -> counts over CHANGES of the top features, relative to the previous checkpoint."""
+    out: dict[int, dict[str, np.ndarray]] = {}
+    for line in (Path(svd_run) / "steps.jsonl").read_text().splitlines():
+        record = json.loads(line)
+        step, prev = record["step"], record.get("prev")
+        if prev is None or step not in labels or prev not in labels:
+            continue
+        match = load_file(str(Path(svd_run) / "steps" / f"step{step}.safetensors"))
+        counts = {part: np.zeros(len(CHANGES), dtype=np.int64) for part in PARTS}
+        for name, entry in record["matrices"].items():
+            part = name.rsplit(".", 1)[1]
+            if part not in PARTS or f"match/W/{name}/partner" not in match:
+                continue
+            k, first = entry["k"], feature_index(meta, name)
+            partner = match[f"match/W/{name}/partner"].long()
+            flip = match[f"match/W/{name}/flip"].long()
+            for j in range(k):
+                for side in (0, 1):
+                    now = int(labels[step][first + j, side])
+                    if not 0 <= int(partner[j]) < k:
+                        counts[part][CHANGES.index("no partner")] += 1
+                        continue
+                    before = int(labels[prev][first + int(partner[j]), side ^ int(flip[j])])
+                    if before == now:
+                        change = "stays not specific" if now == NOT_SPECIFIC else "same class"
+                    elif before == NOT_SPECIFIC:
+                        change = "gained a class"
+                    else:
+                        change = "lost its class" if now == NOT_SPECIFIC else "other class"
+                    counts[part][CHANGES.index(change)] += 1
+        out[step] = counts
+    return out
+
+
+def fig_classes(meta: dict[str, Any], labels: dict[int, torch.Tensor]) -> Figure:
+    steps = list(labels)
+    names = [*TEXT_CLASSES, "none"]
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.2), layout="constrained", sharey=True)
+    for ax, (part, title), letter in zip(axes, PARTS.items(), "ab"):
+        shares = class_shares(meta, labels, part)
+        ax.stackplot(_x(steps), 100 * shares.T, colors=[COLORS[n] for n in names],
+                     labels=[LABELS[n] for n in names], linewidth=0)
+        ax.set_title(f"({letter}) {title}")
+        ax.set_ylim(0, 100)
+        _step_axis(ax, steps)
+    axes[0].set_ylabel("Top Features (%)")
+    handles, legend = axes[0].get_legend_handles_labels()
+    fig.legend(handles, legend, loc="outside upper center", ncols=len(names))
+    return fig
+
+
+def fig_transitions(changes: dict[int, dict[str, np.ndarray]]) -> Figure:
+    steps = list(changes)
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.2), layout="constrained", sharey=True)
+    for ax, (part, title), letter in zip(axes, PARTS.items(), "ab"):
+        counts = np.array([changes[step][part] for step in steps], dtype=float).reshape(len(steps), len(CHANGES))
+        shares = counts / counts.sum(1, keepdims=True).clip(min=1)
+        ax.stackplot(_x(steps), 100 * shares.T, colors=[CHANGE_COLORS[c] for c in CHANGES],
+                     labels=[c.capitalize() for c in CHANGES], linewidth=0)
+        ax.set_title(f"({letter}) {title}")
+        ax.set_ylim(0, 100)
+        _step_axis(ax, steps)
+    axes[0].set_ylabel("Top Features (%)")
+    handles, legend = axes[0].get_legend_handles_labels()
+    fig.legend(handles, legend, loc="outside upper center", ncols=3)
+    return fig
+
+
+def examples(run: str | Path, corpus_file: str | Path, step: int, part: str, layer: int, component: int, side: int,
+             head: int = 0, count: int = 10, context: int = 12) -> list[dict[str, Any]]:
+    """The top tokens of one feature: activation, class, and the text before and at the token."""
+    from transformers import AutoTokenizer
+
+    run = Path(run)
+    meta = json.loads((run / "meta.json").read_text())
+    corpus = load_file(str(corpus_file))
+    summary = json.loads((Path(corpus_file).parent / "corpus.json").read_text())
+    tokenizer = AutoTokenizer.from_pretrained(summary["tokenizer"])
+    name = f"L{layer}.down" if part == "down" else f"L{layer}.H{head}.ov"
+    index = feature_index(meta, name) + component
+    saved = load_file(str(run / "steps" / f"step{step}.safetensors"))
+    rows = []
+    for value, position in zip(saved["top_val"][index, side, :count].tolist(), saved["top_pos"][index, side, :count].tolist()):
+        window, offset = divmod(position, meta["width"])
+        tokens = corpus["tokens"][window].tolist()
+        rows.append({"activation": round(value, 3), "class": TEXT_CLASSES[int(corpus["class"][window])],
+                     "source": summary["sources"][window],
+                     "before": tokenizer.decode(tokens[max(0, offset - context) : offset]),
+                     "token": tokenizer.decode(tokens[offset : offset + 1]),
+                     "after": tokenizer.decode(tokens[offset + 1 : min(int(corpus["length"][window]), offset + 4)])})
+    return rows
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("run", help="output directory of run_svd_features.py")
+    parser.add_argument("--svd", help="output directory of run_svd_dynamics.py (for the transitions)")
+    parser.add_argument("--figs", default="figs/svd")
+    parser.add_argument("--examples", nargs=5, metavar=("STEP", "PART", "LAYER", "COMPONENT", "SIDE"),
+                        help="print the top tokens of one feature; SIDE is + or -; PART down, or ov:<head>")
+    parser.add_argument("--corpus", default="data/svd_corpus/corpus.safetensors")
+    args = parser.parse_args(argv)
+    if args.examples:
+        step, part, layer, component, side = args.examples
+        kind, _, head = part.partition(":")
+        for row in examples(args.run, args.corpus, int(step), kind, int(layer), int(component), "+-".index(side), int(head or 0)):
+            print(json.dumps(row, ensure_ascii=False))
+        return
+    _style()
+    meta, labels = load(args.run)
+    out = Path(args.figs)
+    out.mkdir(parents=True, exist_ok=True)
+    figures = {"feat_classes": fig_classes(meta, labels)}
+    if args.svd:
+        figures["feat_transitions"] = fig_transitions(transitions(meta, labels, args.svd))
+    for name, fig in figures.items():
+        fig.savefig(out / f"{name}.pdf")
+        plt.close(fig)
+        print(out / f"{name}.pdf", flush=True)
+
+
+if __name__ == "__main__":
+    main()

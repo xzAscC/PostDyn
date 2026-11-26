@@ -142,3 +142,29 @@ def test_runner_saves_the_activation_of_each_feature_on_its_top_tokens(tmp_path:
         for sign, side in ((1.0, 0), (-1.0, 1)):
             where = int(saved["top_pos"][index, side, 0])
             assert float(saved["top_val"][index, side, 0]) == pytest.approx(sign * float(direct[where]), rel=1e-4, abs=1e-5)
+
+
+def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
+    plots = importlib.import_module("scripts.plot_svd_features")
+    root, out, feats, figs = tmp_path / "ckpt", tmp_path / "svd", tmp_path / "features", tmp_path / "figs"
+    _checkpoints(root, [0, 1, 2])
+    importlib.import_module("scripts.run_svd_dynamics").main(["--root", str(root), "--output", str(out), "--device", "cpu"])
+    _ = torch.manual_seed(1)
+    windows, width = 16, 12
+    save_file({"tokens": torch.randint(0, 50, (windows, width), dtype=torch.int32),
+               "length": torch.full((windows,), width, dtype=torch.int32),
+               "class": (torch.arange(windows) % 4).to(torch.int8), "doc": torch.arange(windows, dtype=torch.int32)},
+              str(tmp_path / "corpus.safetensors"))
+    importlib.import_module("scripts.run_svd_features").main(
+        ["--root", str(root), "--basis-dir", str(out / "basis"), "--corpus", str(tmp_path / "corpus.safetensors"),
+         "--output", str(feats), "--device", "cpu", "--top", "8", "--keep", "4"])
+    meta, labels = plots.load(feats)
+    assert list(labels) == [0, 1, 2]
+    assert plots.feature_index(meta, "L1.down") == 3 and plots.feature_index(meta, "L1.H2.ov") == 6 + 6
+    shares = plots.class_shares(meta, labels, "down")
+    assert shares.shape == (3, 5) and shares.sum(1) == pytest.approx(1.0)
+    changes = plots.transitions(meta, labels, out)
+    assert list(changes) == [1, 2]
+    assert changes[2]["down"].sum() == 2 * 3 * 2 and changes[2]["ov"].sum() == 2 * 4 * 1 * 2      # both sides of every top component
+    plots.main([str(feats), "--svd", str(out), "--figs", str(figs)])
+    assert sorted(p.name for p in figs.iterdir()) == ["feat_classes.pdf", "feat_transitions.pdf"]
