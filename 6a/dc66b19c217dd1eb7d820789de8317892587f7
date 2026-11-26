@@ -1,0 +1,29 @@
+configs/olmo2_1b_chains.json
+  s_3ef13f38fca5a0::t_1dfcbcb0073724 1-364
+configs/olmo2_1b_revisions.txt
+  s_3ef13f38fca5a0::t_d6ffc38049a182 1-54
+configs/svd_plan_osc.txt
+  s_3ef13f38fca5a0::t_2fba521daa20c3 13-15
+scripts/drive_svd_osc.sh
+  s_3ef13f38fca5a0::t_a189a86cd9cdd3 49,72
+scripts/plot_svd_features.py
+  s_3ef13f38fca5a0::t_d4a13377f97948 7-9,38-39,150-213,243,262-264
+tests/test_svd_labels.py
+  s_3ef13f38fca5a0::t_4b0f84c7026153 100-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6adc66b19c217dd1eb7d820789de8317892587f7",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
