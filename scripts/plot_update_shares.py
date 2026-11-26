@@ -70,7 +70,9 @@ def attention_share(record: dict[str, Any]) -> float:
 def step_label(step: int) -> str:
     if step >= 1_000_000:
         return f"{step / 1e6:.1f}M"
-    return f"{round(step / 1000)}k" if step >= 1000 else str(step)
+    if step >= 10_000:
+        return f"{round(step / 1000)}k"
+    return f"{step / 1000:.1f}k".replace(".0k", "k") if step >= 1000 else str(step)
 
 
 MIN_WIDTH = 4.5      # a column is at least this many cells wide, so that its title fits

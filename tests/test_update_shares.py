@@ -74,7 +74,7 @@ def test_runner_writes_the_share_of_every_segment_of_a_chain(tmp_path: Path) -> 
 
 def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path: Path) -> None:
     plot = importlib.import_module("scripts.plot_update_shares")
-    assert [plot.step_label(s) for s in (25, 1000, 47684, 1413814)] == ["25", "1k", "48k", "1.4M"]
+    assert [plot.step_label(s) for s in (25, 1000, 1375, 47684, 1413814)] == ["25", "1k", "1.4k", "48k", "1.4M"]
 
     def record(prev: int, step: int, attention: float) -> dict[str, object]:
         share = {"L0.attn": attention / 2, "L1.attn": attention / 2, "L0.mlp": (1 - attention) / 2, "L1.mlp": (1 - attention) / 2}
