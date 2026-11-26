@@ -1,0 +1,19 @@
+configs/olmo2_1b_chains.json
+  s_3ef13f38fca5a0::t_01db35815e9144 129,146,151,158-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ea3fb6f0f6ba14482fa91c4664d851336f53935",
+  "prompts": {},
+  "sessions": {
+    "s_3ef13f38fca5a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef8ed73-3745-4e61-9aec-81742273fadd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
