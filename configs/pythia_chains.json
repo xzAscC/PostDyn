@@ -5620,11 +5620,6 @@
      "revision": "step25000"
     },
     {
-     "step": 26000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step26000"
-    },
-    {
      "step": 27000,
      "repo": "EleutherAI/pythia-2.8b",
      "revision": "step27000"
@@ -6003,11 +5998,6 @@
      "step": 102000,
      "repo": "EleutherAI/pythia-2.8b",
      "revision": "step102000"
-    },
-    {
-     "step": 103000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step103000"
     },
     {
      "step": 104000,
