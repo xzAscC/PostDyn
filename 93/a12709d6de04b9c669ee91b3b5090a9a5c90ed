@@ -1,0 +1,25 @@
+scripts/plot_svd_dynamics.py
+  s_f850ea0dfea324::t_12bfa50e215406 265,267,271,275,280-281,284-289,311-317,327
+scripts/plot_svd_features.py
+  s_f850ea0dfea324::t_9bd417fe42682f 39,127,144,191,208
+scripts/plot_svd_sizes.py
+  s_f850ea0dfea324::t_df3e5face7dd7d 40-49,105,112,114,191-192,194-196
+scripts/plot_update_shares.py
+  s_f850ea0dfea324::t_119efcd70a92db 85-89,99-100,102-103,142-154,168-171,189,193,214,218-221,235,237,246,248-249,269,273,279,286-287,289-290,316,321,325,332,334-335,356,358,375-376,381-384
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93a12709d6de04b9c669ee91b3b5090a9a5c90ed",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
