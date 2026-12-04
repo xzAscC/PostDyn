@@ -1,0 +1,45 @@
+tests/test_run_spectrum.py
+  s_087733f339e254::t_7f246621c868f0 3-7,12,14
+  s_087733f339e254::t_2163d630066a2c 87-157
+scripts/run_spectrum.py
+  s_087733f339e254::t_4a0dc55b9380c6 388,391
+  s_087733f339e254::t_b71e4ebea5723a 424,426-427
+  s_087733f339e254::t_0cee6e3c70858a 417-418
+  s_4cc8f6476df7b2::t_5f4fba42e59374 47,338
+scripts/run_passk.py
+  s_4cc8f6476df7b2::t_7044d8a7b06068 25-26,113-116,119-128,143-145
+scripts/run_passk_osc.sh
+  s_4cc8f6476df7b2::t_2778b6a515886d 25-26,63-64
+src/postdyn/hybrid.py
+  s_4cc8f6476df7b2::t_58f5601cc70612 6,9-10,52-56,62-67,95-100
+src/postdyn/passk.py
+  s_4cc8f6476df7b2::t_2bfa0dbe4ad77d 86-89,92-95,98,103-109
+tests/test_hybrid.py
+  s_4cc8f6476df7b2::t_aa3492b715619c 4,139-160
+tests/test_passk.py
+  s_4cc8f6476df7b2::t_b1183bbee181b1 7,97-102,406-447
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db30083260a0a4fabe6858db74f2f4d3fdd0579c",
+  "prompts": {},
+  "sessions": {
+    "s_087733f339e254": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f493e413-6189-41cd-8597-a79bd8304d14",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    },
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
