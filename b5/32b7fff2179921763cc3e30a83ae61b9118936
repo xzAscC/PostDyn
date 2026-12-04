@@ -1,0 +1,21 @@
+configs/pass_plan.json
+  s_f850ea0dfea324::t_7499df080dcd18 450-454,479-483,509-513,520-523,529,531-532,556-560,567-570,576,578-579,603-607,632-636,643-646,652,654,680-684
+scripts/drive_pass_osc.py
+  s_f850ea0dfea324::t_9622948fac3bc5 149-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b532b7fff2179921763cc3e30a83ae61b9118936",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
