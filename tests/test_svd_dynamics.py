@@ -282,8 +282,9 @@ def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
     root, out = tmp_path / "ckpt", tmp_path / "out"
     _write_checkpoints(root, [0, 1, 2, 4])
     argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
-    main([*argv, "--limit", "3"])
-    assert len((out / "steps.jsonl").read_text().splitlines()) == 3
+    main(argv)
+    lines = (out / "steps.jsonl").read_text().splitlines(keepends=True)
+    (out / "steps.jsonl").write_text("".join(lines[:3]) + lines[3][:40])      # a job killed while it wrote step 4
     main(argv)      # the fourth step only: the first three are not computed again
     records = [json.loads(line) for line in (out / "steps.jsonl").read_text().splitlines()]
     assert [r["step"] for r in records] == [0, 1, 2, 4]
@@ -305,7 +306,36 @@ def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
     basis = load_file(str(out / "basis" / "step4.safetensors"))
     assert basis["L0.down/u"].shape == (32, 3) and basis["L0.down/v"].shape == (64, 3)
     assert basis["L0.H0.ov/u"].shape == (32, 1)
-    assert (out / "run.log").read_text().count("step 4") == 1
+    log = (out / "run.log").read_text()
+    assert log.count("step 2 (") == 1 and log.count("step 4 (") == 2
+
+
+def test_runner_makes_again_the_records_of_another_list_of_checkpoints(tmp_path: Path) -> None:
+    """A record holds the overlap with the final checkpoint and the classes relative to the previous one, so
+    it is of use only for the list of checkpoints it was made for."""
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    root, out, fresh = tmp_path / "ckpt", tmp_path / "out", tmp_path / "fresh"
+    _write_checkpoints(root, [0, 1, 2, 3, 4, 5, 6])
+    for late in (1, 5):      # checkpoints that are not in the cache yet
+        _ = (root / f"step{late}").rename(root / f"late{late}")
+    argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
+    main([*argv, "--limit", "3"])      # a smoke test: its final checkpoint is step 3
+    main(argv)
+    assert [(r["step"], r["final"], r.get("prev")) for r in _records(out)] == [
+        (0, 6, None), (2, 6, 0), (3, 6, 2), (4, 6, 3), (6, 6, 4)]
+    for late in (1, 5):
+        _ = (root / f"late{late}").rename(root / f"step{late}")
+    main(argv)      # steps 1 and 5 are new, steps 2 and 6 have another previous step; steps 0, 3 and 4 stay
+    main(["--root", str(root), "--output", str(fresh), "--device", "cpu"])
+    assert sorted(_records(out), key=lambda r: r["step"]) == _records(fresh)
+    log = (out / "run.log").read_text()
+    assert [log.count(f"step {step} (") for step in range(7)] == [2, 1, 3, 2, 1, 1, 2]
+    # blocks cut from another list: both make their records again, and steps.jsonl is put together again
+    blocks = tmp_path / "blocks"
+    for limit in (["--limit", "4"], []):
+        for shard in ("0/2", "1/2"):
+            main(["--root", str(root), "--output", str(blocks), "--device", "cpu", "--shard", shard, *limit])
+    assert _records(blocks) == _records(fresh)
 
 
 def test_runner_has_no_difference_while_the_weights_have_not_moved(tmp_path: Path) -> None:
@@ -424,6 +454,24 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     plots.main([str(out), "--figs", str(figs)])
     assert sorted(p.name for p in figs.iterdir()) == [
         "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
+
+
+def test_the_shares_map_leaves_a_gap_between_segments_empty() -> None:
+    import numpy as np
+
+    plots = importlib.import_module("scripts.plot_svd_dynamics")
+    share = {f"L{layer}.{part}": 0.25 for layer in range(2) for part in ("attn", "mlp")}
+
+    def record(prev: int, step: int) -> dict[str, object]:
+        return {"step": step, "prev": prev, "shares": {"q": share, "share": share}, "matrices": {"L0.down": {}, "L1.down": {}}}
+
+    # step 4 was excluded: the record of step 8 has no shares, and the segment 8 -> 16 starts after a gap
+    records = [record(0, 1), record(1, 2), {"step": 8, "prev": 4, "matrices": {"L0.down": {}, "L1.down": {}}}, record(8, 16)]
+    fig = plots.fig_shares(records)
+    mesh = fig.axes[0].collections[0]
+    assert mesh.get_coordinates()[0, :, 0].tolist() == [0.5, 1, 2, 8, 16]
+    assert np.ma.getmaskarray(mesh.get_array()).reshape(2, 4)[:, 2].all()      # the column 2 -> 8 is not drawn
+    assert not np.ma.getmaskarray(mesh.get_array()).reshape(2, 4)[:, [0, 1, 3]].any()
 
 
 def test_a_small_update_is_lost_in_bfloat16_and_a_large_one_is_kept() -> None:

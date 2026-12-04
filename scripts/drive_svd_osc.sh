@@ -77,9 +77,10 @@ while true; do
             blocks=$shards
             extra=
         fi
-        if [ "${ROUNDS[$stage]:-0}" -ge "$MAX" ]; then      # its last jobs may still complete the stage
+        if [ "${ROUNDS[$stage]:-0}" -ge "$MAX" ]; then
             [ -z "${GIVEN_UP[$stage]:-}" ] && say "$stage: no more submissions after $MAX rounds"
             GIVEN_UP[$stage]=1
+            idle "$stage" || open=1      # its last jobs may still complete the stage: wait for them
             continue
         fi
         open=1

@@ -9,7 +9,8 @@ Llama-style models (OLMo) have W_down and OV only, and their update shares come 
 their projection matrices do not fit on a GPU beside the decompositions.
 
 Output directory:
-  steps.jsonl                one record per checkpoint (resume: finished steps are skipped)
+  steps.jsonl                one record per checkpoint (resume: finished steps are skipped; records made for
+                             another list of checkpoints, as after --limit, are made again)
   steps/step<N>.safetensors  singular values and, at threshold 0.5, the partner of each top component
   basis/step<N>.safetensors  top-k u, s, v of W_t per matrix (for the activations of experiment b)
   run.log
@@ -27,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -42,7 +42,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from postdyn.persistence import append_jsonl
+from postdyn.persistence import append_jsonl, read_jsonl, write_jsonl
 from postdyn.svd_dynamics import (
     CLASSES,
     GRAM_FROM,
@@ -94,15 +94,23 @@ def chain_checkpoints(config: str, name: str) -> dict[int, Path]:
     return found      # type: ignore[return-value]
 
 
+def current(record: dict[str, Any], steps: list[int]) -> bool:
+    """Whether a record was made for this list of checkpoints: its overlap with the final checkpoint and its
+    classes relative to the previous one hold only for a list with the same final and previous step."""
+    step = record["step"]
+    if step not in steps or record["final"] != steps[-1]:
+        return False
+    index = steps.index(step)
+    return record.get("prev") == (steps[index - 1] if index else None)
+
+
 def merge_blocks(out: Path, steps: list[int]) -> bool:
     """Put steps.jsonl together from the block files, once they hold every step."""
-    lines = {json.loads(line)["step"]: line
-             for file in out.glob("steps.*of*.jsonl") for line in file.read_text().splitlines()}
-    if set(lines) != set(steps):
+    found = {record["step"]: record
+             for file in out.glob("steps.*of*.jsonl") for record in read_jsonl(file) if current(record, steps)}
+    if set(found) != set(steps):
         return False
-    temporary = out / f"steps.jsonl.{os.getpid()}.tmp"
-    _ = temporary.write_text("".join(lines[step] + "\n" for step in steps))
-    _ = temporary.replace(out / "steps.jsonl")
+    write_jsonl(out / "steps.jsonl", [found[step] for step in steps])
     return True
 
 
@@ -247,7 +255,16 @@ def main(argv: list[str] | None = None) -> None:
     mine = set(steps[part * size : (part + 1) * size])
     whole = out / "steps.jsonl"
     records = whole if parts == 1 else out / f"steps.{part}of{parts}.jsonl"
-    done = {json.loads(line)["step"] for file in (whole, records) if file.is_file() for line in file.read_text().splitlines()}
+    done: set[int] = set()
+    for file in {whole, records}:
+        found = read_jsonl(file, repair=file == records)      # only this job writes its records file
+        kept = [record for record in found if current(record, steps)]
+        if len(kept) < len(found) and file == records:
+            write_jsonl(file, kept)
+        elif len(kept) < len(found):      # the blocks put it together again
+            file.unlink(missing_ok=True)
+            continue
+        done |= {record["step"] for record in kept}
     source = args.model or args.root or " ".join(args.chain)
     log(f"{source}: {len(steps)} checkpoints, steps {steps[0]}..{steps[-1]}, block {args.shard}, "
         f"{len(mine & done)} of {len(mine)} done, {args.device} {args.dtype}")
@@ -260,8 +277,8 @@ def main(argv: list[str] | None = None) -> None:
     for index, step in enumerate(steps):
         if step in done or step not in mine:
             continue
-        if prev is None and index > 0:      # the previous checkpoint is needed again, not written again
-            *_, prev = run.analyse(steps[index - 1], None)
+        if index > 0 and (prev is None or prev["step"] != steps[index - 1]):
+            *_, prev = run.analyse(steps[index - 1], None)      # the previous checkpoint is needed again, not written again
         start = time.time()
         record, tensors, basis, prev = run.analyse(step, prev)
         save_file(tensors, str(out / "steps" / f"step{step}.safetensors"))

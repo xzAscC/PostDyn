@@ -9,7 +9,8 @@ spacing between neighbouring values, which matters in the short segments of an R
 The config lists chains; a chain is an ordered list of points {"step", "repo", "revision"} (read from the
 Hugging Face cache, nothing is downloaded) or {"step", "path"}; a checkpoint is a folder with model.safetensors,
 or with model.safetensors.index.json and the shards it names. Segments join neighbouring points; a segment
-whose record exists is skipped, and a point that is not in the cache yet ends its chain for this run.
+whose record exists is skipped, a record of a pair that is no longer a segment is dropped, and a point that
+is not in the cache yet ends its chain for this run.
 Output: <output>/<chain>.jsonl, one record per segment.
 
   python scripts/run_update_shares.py --config configs/olmo3_7b_chains.json --output OUT [--chains stage1 sft]
@@ -31,7 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 from safetensors import safe_open
 
-from postdyn.persistence import append_jsonl
+from postdyn.persistence import append_jsonl, read_jsonl, write_jsonl
 from postdyn.svd_dynamics import projection_groups
 
 
@@ -84,6 +85,17 @@ def segment(prev: dict[str, torch.Tensor], cur: dict[str, torch.Tensor], device:
     return {"shares": {"q": q, "share": {g: v / whole if whole else 0.0 for g, v in q.items()}}, "changed": changed}
 
 
+def keep_neighbours(records: Path, steps: list[int]) -> set[tuple[int, int]]:
+    """The segments of the chain already in the records file. Records of pairs that are no longer neighbours
+    (a point was added to or removed from the chain) are dropped from the file, the rest kept in chain order."""
+    pairs = list(zip(steps, steps[1:]))
+    found = read_jsonl(records, repair=True)
+    kept = sorted((r for r in found if (r["prev"], r["step"]) in pairs), key=lambda r: pairs.index((r["prev"], r["step"])))
+    if kept != found:
+        write_jsonl(records, kept)
+    return {(r["prev"], r["step"]) for r in kept}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", required=True)
@@ -103,8 +115,7 @@ def main(argv: list[str] | None = None) -> None:
         if args.chains and chain["name"] not in args.chains:
             continue
         records = out / f"{chain['name']}.jsonl"
-        done = ({(r["prev"], r["step"]) for r in map(json.loads, records.read_text().splitlines())}
-                if records.is_file() else set())
+        done = keep_neighbours(records, [point["step"] for point in chain["points"]])
         held: tuple[int, dict[str, torch.Tensor]] | None = None      # the last checkpoint loaded, for the next segment
         for before, after in zip(chain["points"], chain["points"][1:]):
             if (before["step"], after["step"]) in done:

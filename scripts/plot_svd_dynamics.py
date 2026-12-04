@@ -144,16 +144,24 @@ def _step_axis(ax: Any, steps: list[int]) -> None:
 def fig_shares(records: list[dict[str, Any]]) -> Figure:
     layers = layers_of(records)
     segments = [r for r in records if "shares" in r and sum(r["shares"]["q"].values()) > 0]
-    steps = [r["step"] for r in segments]
+    # Each segment spans its own prev to its step; where a segment is missing, a column of nan stays empty.
+    edges, columns = [segments[0]["prev"]], []
+    for record in segments:
+        if record["prev"] != edges[-1]:
+            edges.append(record["prev"])
+            columns.append(None)
+        edges.append(record["step"])
+        columns.append(record)
     groups = 2 * layers
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.2), layout="constrained", sharey=True)
     image = None
     for ax, (part, title) in zip(axes, {"attn": "(a) Attention", "mlp": "(b) MLP"}.items()):
-        grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] * groups for r in segments] for layer in range(layers)])
-        edges = _x([segments[0]["prev"], *steps])
-        image = ax.pcolormesh(edges, np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r", norm=LogNorm(0.25, 4), rasterized=True)
+        grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] * groups if r else np.nan for r in columns]
+                         for layer in range(layers)])
+        image = ax.pcolormesh(_x(edges), np.arange(layers + 1) - 0.5, np.ma.masked_invalid(grid), cmap="RdBu_r",
+                              norm=LogNorm(0.25, 4), rasterized=True)
         ax.set_title(title)
-        _step_axis(ax, [segments[0]["prev"], *steps])
+        _step_axis(ax, edges)
         ax.set_yticks(range(0, layers, 2))
     axes[0].set_ylabel("Layer")
     bar = fig.colorbar(image, ax=axes, shrink=0.9, pad=0.02, ticks=[0.25, 0.5, 1, 2, 4], format="%g")
