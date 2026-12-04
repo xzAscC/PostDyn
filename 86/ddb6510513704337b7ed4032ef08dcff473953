@@ -1,0 +1,29 @@
+scripts/run_passk.py
+  s_4cc8f6476df7b2::t_e7db0ed254dd2a 117-125,130-131,187-202
+scripts/run_spectrum.py
+  s_4cc8f6476df7b2::t_7b9c7434bd5786 358-359,429,443-452
+src/postdyn/hybrid.py
+  s_4cc8f6476df7b2::t_4018b3fb980f66 12,65-67
+tests/test_hybrid.py
+  s_4cc8f6476df7b2::t_18eec143660a27 148-149,162
+tests/test_passk.py
+  s_4cc8f6476df7b2::t_b19b9eb1037372 406-407,410,413,424,428-431
+tests/test_run_spectrum.py
+  s_4cc8f6476df7b2::t_1f223e96ad73f8 115,138,153-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86ddb6510513704337b7ed4032ef08dcff473953",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
