@@ -1,0 +1,25 @@
+scripts/run_spectrum.py
+  s_4cc8f6476df7b2::t_30298f09189da0 338-339
+scripts/run_svd_dynamics.py
+  s_4cc8f6476df7b2::t_d4c538da7a44cd 97-104,108,110,119,271
+tests/test_run_spectrum.py
+  s_4cc8f6476df7b2::t_0cf606506dc5fd 156
+tests/test_svd_dynamics.py
+  s_4cc8f6476df7b2::t_b67f9c45f64d43 347-350,357-359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9302d25708c6a91bbad2ac7f2a76232cb967f327",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
