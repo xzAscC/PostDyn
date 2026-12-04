@@ -15,9 +15,13 @@ merge_pass_parts.py) gets one column per chain, its checkpoints equally spaced; 
                    random direction, (k/m)(k/n), dotted
   pass_sizes       (--sizes) loss, effective rank of W_down, cos(D_t, D_{t-1}) without weight decay and the share
                    inside dW_{t-1} for W_down, one line per size
+  <size>-pass_erank, <size>-pass_loss
+                   (--sizes) per size, as pass_erank and pass_loss of a chain family: every kind of matrix, relative
+                   to step 0; the loss on the pretraining data
   pass_families_loss, pass_families_erank
                    (--sizes with --olmo) the first two of these on one axis of tokens for the Pythia sizes and the
-                   first stage of each OLMo family (its own pretraining data; effective rank relative to step 0)
+                   first stage of each OLMo family (its own pretraining data; effective rank relative to step 0);
+                   pass_families_loss_split, pass_families_erank_split: the same, Pythia and OLMo in panels apart
 
   python scripts/plot_pass_metrics.py logs/pass olmo3-32b- --config configs/olmo3_32b_chains.json \\
       --figs figs/pass/olmo3-32b
@@ -213,6 +217,33 @@ def fig_increments(columns: list[dict[str, Any]]) -> Any:
     return fig
 
 
+def fig_size(run: Path, what: str) -> Any:
+    """One Pythia size on a log axis of tokens, as the chain figures draw an OLMo family: `what` erank, the effective
+    rank of each kind of matrix (mean over the layers) relative to step 0; or loss, on the pretraining data."""
+    weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
+    steps = [r["step"] for r in weights]
+    fig, ax = plt.subplots(figsize=(FULL, 2.4 if what == "erank" else 2.0), layout="constrained")
+    if what == "erank":
+        values = [by_kind(r, lambda e: e["erank"]) for r in weights]
+        kinds = [k for k in COLORS if k in values[0]]
+        for kind in kinds:
+            ax.plot(dynamics._x(steps), [v[kind] / values[0][kind] for v in values], color=COLORS[kind], linewidth=1,
+                    label=kind)
+        ax.set_ylabel("Effective Rank of $W_t$\n/ Step 0", fontsize=7)
+        fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=len(kinds), frameon=False,
+                   fontsize=7)
+    else:
+        loss = losses(run)
+        ax.plot(dynamics._x(steps), [loss.get(s, {}).get("pre", {}).get("loss", math.nan) for s in steps],
+                color="#203342", linewidth=1)
+        ax.set_ylabel(f"Loss, {SETS['pre']}", fontsize=7)
+    dynamics._step_axis(ax, steps, tokens=PYTHIA_TOKENS)      # before the log y axis: it turns minor ticks off
+    if what == "loss":
+        _log_y(ax)
+    ax.grid(axis="y")
+    return fig
+
+
 def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
     runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
     runs = [(size, run) for size, run in runs if records(run / "weights.jsonl")]      # sizes not yet measured are left out
@@ -248,38 +279,53 @@ def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
 
 
 def fig_families(results: Path, prefix: str, sizes: list[str], suffix: str,
-                 olmo: list[tuple[str, list[dict[str, Any]]]], what: str) -> Any:
+                 olmo: list[tuple[str, list[dict[str, Any]]]], what: str, split: bool = False) -> Any:
     """One panel of pass_sizes (`what`: loss or erank) for the Pythia sizes and, on the same axis of tokens, the
-    first stage of each OLMo family in `olmo` (title, family columns): one line per model."""
+    first stage of each OLMo family in `olmo` (title, family columns): one line per model. With `split`, Pythia
+    and OLMo get a panel each, side by side, each with its own axes."""
     runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
     lines = [(f"Pythia-{size}", PYTHIA_TOKENS, sorted(records(run / "weights.jsonl"), key=lambda r: r["step"]),
               losses(run)) for size, run in runs if records(run / "weights.jsonl")]
     colors = list(plt.get_cmap("viridis")(np.linspace(0, 0.9, len(lines))))
     lines += [(title, columns[0]["tokens"], columns[0]["weights"], columns[0]["loss"]) for title, columns in olmo]
     colors += OLMO_COLORS[:len(olmo)]
-    fig, ax = plt.subplots(figsize=(FULL, 2.6), layout="constrained")
-    xs: list[float] = []
-    for (label, tokens, weights, loss), color in zip(lines, colors):
+    if split:
+        fig, panels = plt.subplots(1, 2, figsize=(FULL, 2.6), layout="constrained")
+        where = [panels[0]] * (len(lines) - len(olmo)) + [panels[1]] * len(olmo)
+    else:
+        fig, ax = plt.subplots(figsize=(FULL, 2.6), layout="constrained")
+        panels, where = [ax], [ax] * len(lines)
+    xs: dict[Any, list[float]] = {panel: [] for panel in panels}
+    for (label, tokens, weights, loss), color, ax in zip(lines, colors, where):
         steps = [r["step"] for r in weights]
         x = [max(s * tokens / PYTHIA_TOKENS, 0.5) for s in steps]      # in Pythia steps: the axis names tokens
-        xs += x
         if what == "loss":
             y = [loss.get(s, {}).get("pre", {}).get("loss", math.nan) for s in steps]
         else:
             base = by_kind(weights[0], lambda e: e["erank"])["Down"]
             y = [by_kind(r, lambda e: e["erank"])["Down"] / base for r in weights]
         if len(x) > 1 and x[0] == 0.5 and x[1] > 2:      # OLMo: no checkpoint for billions of tokens after step 0,
-            ax.plot(x[:1], y[:1], color=color, marker="o", markersize=2.5, linestyle="none")      # so no line to it
+            if not split:                                   # so no line to it; on OLMo's own panel no point either
+                ax.plot(x[:1], y[:1], color=color, marker="o", markersize=2.5, linestyle="none")
+                xs[ax] += x[:1]
             x, y = x[1:], y[1:]
+        xs[ax] += x
         olmo_line = tokens != PYTHIA_TOKENS      # sparser checkpoints: each one marked
         ax.plot(x, y, color=color, linewidth=1.2 if olmo_line else 0.9, marker="o" if olmo_line else None, markersize=1.3,
                 label=label)
-    dynamics._step_axis(ax, sorted(xs), tokens=PYTHIA_TOKENS)
-    ax.set_title(FAMILY_PANELS[what], fontsize=7)
-    ax.grid(axis="y")
-    if what == "loss":
-        _log_y(ax)
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside right center", frameon=False, fontsize=7)
+    for ax in panels:      # the dotted line marks Pythia's change of checkpoint spacing: not on OLMo's own panel
+        dynamics._step_axis(ax, sorted(xs[ax]), spacing=not split or ax is panels[0], tokens=PYTHIA_TOKENS)
+        ax.grid(axis="y")
+        if what == "loss":
+            _log_y(ax)
+    if split:
+        panels[0].set_title("Pythia", fontsize=7)
+        panels[1].set_title("OLMo, Pre 1", fontsize=7)
+        panels[0].set_ylabel(FAMILY_PANELS[what].replace("\n", " "), fontsize=7)
+    else:
+        panels[0].set_title(FAMILY_PANELS[what], fontsize=7)
+    handles = [h for ax in panels for h in zip(*ax.get_legend_handles_labels())]
+    fig.legend(*zip(*handles), loc="outside right center", frameon=False, fontsize=7)
     return fig
 
 
@@ -299,11 +345,17 @@ def main(argv: list[str] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     if args.sizes:
         dynamics.save(fig_sizes(Path(args.results), args.prefix, args.sizes, args.suffix), out, "pass_sizes")
+        for size in args.sizes:
+            run = Path(args.results) / f"{args.prefix}{size}{args.suffix}"
+            for what in ("erank", "loss") if records(run / "weights.jsonl") else ():
+                dynamics.save(fig_size(run, what), out, f"{size}-pass_{what}")
         olmo = [(title, family(Path(args.results), prefix, json.loads(Path(config).read_text())))
                 for title, prefix, config in (spec.split("=") for spec in args.olmo)]
         for what in FAMILY_PANELS if olmo else []:
             dynamics.save(fig_families(Path(args.results), args.prefix, args.sizes, args.suffix, olmo, what), out,
                           f"pass_families_{what}")
+            dynamics.save(fig_families(Path(args.results), args.prefix, args.sizes, args.suffix, olmo, what, split=True),
+                          out, f"pass_families_{what}_split")
         return
     columns = family(Path(args.results), args.prefix, json.loads(Path(args.config).read_text()))
     for name, draw in (("pass_loss", fig_loss), ("pass_erank", fig_erank), ("pass_increments", fig_increments)):

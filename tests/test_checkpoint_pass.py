@@ -295,3 +295,29 @@ def test_family_figures_put_pythia_and_olmo_on_one_axis_of_tokens(tmp_path: Path
     assert list(lines["OLMo"].get_ydata()) == [0.95, 0.9]      # relative to step 0, which is a lone point
     assert list(lines["Pythia-small"].get_xdata()) == [0.5, 1, 1000]      # Pythia keeps its line from step 0
     assert pm.fig_families(tmp_path, "pythia-", ["small"], "", olmo, "loss").axes[0].get_yscale() == "log"
+    # split: Pythia on the left panel, OLMo on the right, each with its own axes and no Pythia spacing line on OLMo's
+    fig = pm.fig_families(tmp_path, "pythia-", ["small"], "", olmo, "erank", split=True)
+    left, right = fig.axes[:2]
+    named = lambda ax: [line.get_label() for line in ax.get_lines() if not line.get_label().startswith("_")]
+    assert named(left) == ["Pythia-small"] and named(right) == ["OLMo"]
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == ["Pythia-small", "OLMo"]
+    assert right.get_xlim() == (4000, 8000) and left.get_xlim() == (0.5, 1000)      # OLMo's lone step 0 left out
+    assert pm.fig_families(tmp_path, "pythia-", ["small"], "", olmo, "loss", split=True).axes[1].get_yscale() == "log"
+
+
+def test_size_figures_draw_every_kind_and_the_loss_of_one_pythia_size(tmp_path: Path) -> None:
+    from scripts import plot_pass_metrics as pm
+    run = tmp_path / "pythia-small"
+    run.mkdir()
+    matrices = lambda e: {"layers.0.attention.q": {"erank": 4 * e}, "layers.0.mlp.dense_4h_to_h.weight": {"erank": e}}
+    (run / "weights.jsonl").write_text("".join(json.dumps({"step": s, "matrices": matrices(e)}) + "\n"
+                                               for s, e in [(0, 10.0), (1000, 9.0)]))
+    (run / "loss.jsonl").write_text("".join(json.dumps({"step": s, "pre": {"loss": v}}) + "\n"
+                                            for s, v in [(0, 11.0), (1000, 3.0)]))
+    ax = pm.fig_size(run, "erank").axes[0]
+    assert {line.get_label(): list(line.get_ydata()) for line in ax.get_lines() if not line.get_label().startswith("_")} \
+        == {"Q": [1.0, 0.9], "Down": [1.0, 0.9]}      # every kind, relative to step 0
+    ax = pm.fig_size(run, "loss").axes[0]
+    assert list(ax.get_lines()[0].get_ydata()) == [11.0, 3.0] and ax.get_yscale() == "log"
+    pm.main([str(tmp_path), "pythia-", "--sizes", "small", "--figs", str(tmp_path / "figs")])
+    assert {p.name for p in (tmp_path / "figs").iterdir()} >= {"small-pass_erank.pdf", "small-pass_loss.pdf"}
