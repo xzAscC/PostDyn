@@ -435,7 +435,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "parts": 4,
    "stop": 2.5,
@@ -459,7 +461,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -483,7 +487,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -506,7 +512,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -529,7 +537,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -552,7 +562,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -575,7 +587,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -598,7 +612,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -621,7 +637,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
@@ -645,7 +663,9 @@
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
-    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
+    "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
+    "--wait",
+    "2700"
    ],
    "stop": 2.5,
    "nice": 0,
