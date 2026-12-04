@@ -166,8 +166,14 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     changes = plots.transitions(meta, labels, out)
     assert list(changes) == [1, 2]
     assert changes[2]["down"].sum() == 2 * 3 * 2 and changes[2]["ov"].sum() == 2 * 4 * 1 * 2      # both sides of every top component
+    # another threshold on the class share: 0.5 gives the saved labels back; a higher one keeps a subset of them
+    assert all(torch.equal(plots.relabel(feats, 0.5)[step], labels[step].long()) for step in labels)
+    for step, high in plots.relabel(feats, 0.9).items():
+        kept = high != NOT_SPECIFIC
+        assert torch.equal(high[kept], labels[step].long()[kept])
     plots.main([str(feats), "--svd", str(out), "--figs", str(figs)])
-    assert sorted(p.name for p in figs.iterdir()) == ["feat_classes.pdf", "feat_transitions.pdf"]
+    assert sorted(p.name for p in figs.iterdir()) == ["feat_classes-s0.7.pdf", "feat_classes-s0.9.pdf", "feat_classes.pdf",
+                                                      "feat_transitions.pdf"]
     # several models side by side: this run twice, once with its features (the folder <run>-features) and once without
     sizes = importlib.import_module("scripts.plot_svd_sizes")
     _ = feats.rename(tmp_path / "svd-features")
