@@ -447,7 +447,11 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {
@@ -472,7 +476,11 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    },
    "parts": 2
   },
@@ -498,33 +506,30 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {
    "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "stage3",
    "run": "olmo3-32b-stage3",
-   "cluster": "pitzer",
-   "partition": "gpubackfill,gpu",
-   "mem": "200G",
-   "hours": 3.0,
+   "cluster": "cardinal",
+   "partition": "debug,gpu",
+   "mem": "400G",
+   "hours": 1.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
     "--wait",
-    "2700"
+    "600"
    ],
-   "stop": 2.5,
-   "nice": 0,
-   "loss_on": {
-    "cluster": "cardinal",
-    "partition": "debug,gpu",
-    "mem": "128G",
-    "hours": 1.0,
-    "stop": 0.75
-   }
+   "stop": 0.85,
+   "nice": 0
   },
   {
    "config": "configs/olmo3_32b_dense_chains.json",
@@ -548,33 +553,30 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {
    "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "sft",
    "run": "olmo3-32b-sft",
-   "cluster": "pitzer",
-   "partition": "gpubackfill,gpu",
-   "mem": "200G",
-   "hours": 3.0,
+   "cluster": "cardinal",
+   "partition": "debug,gpu",
+   "mem": "400G",
+   "hours": 1.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
     "--wait",
-    "2700"
+    "600"
    ],
-   "stop": 2.5,
-   "nice": 0,
-   "loss_on": {
-    "cluster": "cardinal",
-    "partition": "debug,gpu",
-    "mem": "128G",
-    "hours": 1.0,
-    "stop": 0.75
-   }
+   "stop": 0.85,
+   "nice": 0
   },
   {
    "config": "configs/olmo3_32b_dense_chains.json",
@@ -598,7 +600,11 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {
@@ -623,33 +629,30 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {
    "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "rlvr",
    "run": "olmo3-32b-dense-rlvr",
-   "cluster": "pitzer",
-   "partition": "gpubackfill,gpu",
-   "mem": "200G",
-   "hours": 3.0,
+   "cluster": "cardinal",
+   "partition": "debug,gpu",
+   "mem": "400G",
+   "hours": 1.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors",
     "--wait",
-    "2700"
+    "600"
    ],
-   "stop": 2.5,
+   "stop": 0.85,
    "nice": 0,
-   "loss_on": {
-    "cluster": "cardinal",
-    "partition": "debug,gpu",
-    "mem": "128G",
-    "hours": 1.0,
-    "stop": 0.75
-   },
    "parts": 2
   },
   {
@@ -674,7 +677,11 @@
     "partition": "debug,gpu",
     "mem": "128G",
     "hours": 1.0,
-    "stop": 0.75
+    "stop": 0.75,
+    "args": [
+     "--wait",
+     "300"
+    ]
    }
   },
   {

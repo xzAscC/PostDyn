@@ -146,8 +146,9 @@ def main() -> None:
                 continue
             # "loss_on": the loss of each point in a job of its own, on a GPU with more memory
             runs.append({**block, "only": "svd,shares,weights", "args": [*block["args"], "--only", "svd,shares,weights"]})
-            runs.append({**block, **run["loss_on"], "job": block["run"] + "-loss", "only": "loss",
-                         "args": [*block["args"], "--only", "loss"]})
+            loss = {k: v for k, v in run["loss_on"].items() if k != "args"}      # its own "args" come last and win
+            runs.append({**block, **loss, "job": block["run"] + "-loss", "only": "loss",
+                         "args": [*block["args"], "--only", "loss", *run["loss_on"].get("args", [])]})
     submitted: dict[str, int] = {}
     tries: dict[str, int] = {}      # download jobs per list
     stopped: set[str] = set()
