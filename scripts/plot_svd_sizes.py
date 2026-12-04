@@ -144,6 +144,11 @@ def aligned_r(a: Series, b: Series) -> float:
     return float(np.corrcoef(ya, yb)[0, 1])
 
 
+def mean_aligned_r(curves: list[Series]) -> float:
+    """aligned_r averaged over all pairs of `curves` (one pair: its r)."""
+    return float(np.mean([aligned_r(a, b) for a, b in itertools.combinations(curves, 2)]))
+
+
 # The columns of the OLMo panel, in training order; a stage title of a chains file goes to the column of its name,
 # or to the one SAME_COLUMN gives (OLMo 2's first round of RL sits under the RL of OLMo 3).
 STAGES = ["Pre 1", "Pre 2", "Pre 3", "SFT", "DPO", "RL", "RL 2", "RL-Zero"]
@@ -168,8 +173,8 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
     """The attention's part of the update per weight over training, one line per model and one point per segment
     (at its later step). Left: runs of run_svd_dynamics.py (the Pythia sizes); right: models whose training is a
     list of stages (title, records of run_update_shares.py), one column per stage, by progress through the stage
-    (step / last step of the stage), so that models with different stage lengths line up; where two models both
-    have three segments or more in a stage, their aligned_r is written in it. The top row has log x axes, the
+    (step / last step of the stage), so that models with different stage lengths line up; where two models or more
+    have three segments or more in a stage, their aligned_r (mean_aligned_r for more than two) is written in it. The top row has log x axes, the
     bottom row linear ones; all panels share the y axis. A stage of one segment without a step count (checkpoints
     0 and 1 only) is a line across its column."""
     # one grid, so that the rows line up: the Pythia column, an empty gap, one column per stage
@@ -234,9 +239,10 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
         else:
             for ax in (top, bottom):
                 ax.set_xticks([])
-        if len(curves) == 2:
-            top.text(0.5, 0.03, f"r = {aligned_r(*curves):.2f}", transform=top.transAxes, ha="center", va="bottom",
-                     fontsize=5.5, color=MUTED)
+        if len(curves) >= 2:      # r of two models; with more, r̄ over their pairs
+            label = "r" if len(curves) == 2 else r"$\bar{r}$"
+            top.text(0.5, 0.97, f"{label} = {mean_aligned_r(curves):.2f}", transform=top.transAxes, ha="center",
+                     va="top", fontsize=5.5, color=MUTED)      # at the top: the curves of the stages stay low
         for ax in (top, bottom):
             ax.tick_params(axis="x", labelsize=6, labelrotation=90)
     olmo[1, 0].set_xlabel("OLMo: Progress within Stage", loc="left")      # step / last step of the stage
@@ -249,7 +255,9 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
         if ax not in pythia:
             ax.tick_params(labelleft=False)
     seen = {label: handle for ax in every for handle, label in zip(*ax.get_legend_handles_labels())}
-    fig.legend(seen.values(), seen.keys(), loc="outside upper center", ncols=len(seen), handlelength=1.2, columnspacing=0.9)
+    rows = -(-len(seen) // 10)      # at most ten entries a row
+    fig.legend(seen.values(), seen.keys(), loc="outside upper center", ncols=-(-len(seen) // rows), handlelength=1.2,
+               columnspacing=0.9)
     return fig
 
 
@@ -261,7 +269,8 @@ def main(argv: list[str] | None = None) -> None:
                         help="a model trained in stages: the output of run_update_shares.py and its chains file")
     args = parser.parse_args(argv)
     _style()
-    runs = {Path(run).name.removeprefix("pythia-"): Path(run) for run in args.runs}
+    # a size is named by its folder: logs/svd/pythia-1b and logs/pass/pythia-12b-pass give 1b and 12b
+    runs = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): Path(run) for run in args.runs}
     figures = {"svd_sizes": fig_sizes(runs)}
     if args.chains:
         models = {}

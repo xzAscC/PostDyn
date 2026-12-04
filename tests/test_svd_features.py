@@ -206,6 +206,8 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert sizes.aligned_r(same, same) == pytest.approx(1)
     assert sizes.aligned_r(same, mirrored) == pytest.approx(-1)
     assert sizes.aligned_r(same, shifted) == pytest.approx(1)      # both read 0.3, 0.2, 0.4 at x = 2, 3, 4
+    assert sizes.mean_aligned_r([same, mirrored]) == pytest.approx(-1)      # one pair: its r
+    assert sizes.mean_aligned_r([same, same, mirrored]) == pytest.approx(-1 / 3)      # pairs: 1, -1, -1
     sizes.main([str(out), "--figs", str(figs), "--chains", f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
     assert (figs / "svd_families.pdf").is_file()
     # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
