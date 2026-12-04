@@ -1,0 +1,27 @@
+configs/olmo2_1b_chains.json
+  s_f850ea0dfea324::t_a1d6cb4c575899 6,99
+configs/olmo3_7b_chains.json
+  s_f850ea0dfea324::t_8da676c129ddca 6,104,137
+scripts/plot_svd_dynamics.py
+  s_f850ea0dfea324::t_8354814ca6b089 53,238-247,249-250,253-254,262,265-267,270-277,308,322-323
+scripts/plot_update_shares.py
+  s_f850ea0dfea324::t_40ed6fdc95ca16 92,94,97,100,114-116,118,121,123,180-181,184-186,193,195-200,360-361,368
+tests/test_svd_dynamics.py
+  s_f850ea0dfea324::t_cce49e910e8c49 406-407,451-453
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e25a880937f242401709dff83fed41240dd618a5",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
