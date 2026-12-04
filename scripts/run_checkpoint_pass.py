@@ -202,7 +202,13 @@ def effective_rank(w: torch.Tensor) -> tuple[float, float]:
     """(effective rank, largest singular value): exp of the entropy of s / sum(s) (Roy and Vetterli, 2007)."""
     w = w.double() if min(w.shape) <= 2048 else w.float()      # float32 above: the small values barely count
     gram = w @ w.T if w.shape[0] <= w.shape[1] else w.T @ w
-    s = torch.linalg.eigvalsh(gram).double().clamp_min(0).sqrt()
+    try:
+        s = torch.linalg.eigvalsh(gram).double().clamp_min(0).sqrt()
+    except torch.linalg.LinAlgError:      # eigh in float32 can fail to converge (a 7B Pre 2 matrix did on a V100)
+        try:
+            s = torch.linalg.eigvalsh(gram.double()).clamp_min(0).sqrt()
+        except torch.linalg.LinAlgError:
+            s = torch.linalg.svdvals(w.double().cpu())
     total = float(s.sum())
     if total == 0:
         return 0.0, 0.0

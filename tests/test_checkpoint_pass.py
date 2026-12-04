@@ -228,3 +228,24 @@ def test_delete_revision_keeps_shared_blobs(tmp_path: Path, monkeypatch: pytest.
     assert not (cache / "refs" / "step1").exists() and not (cache / "snapshots" / "c1").exists()
     assert cp.delete_revision("org/m", "step2") == 0      # "alias" points at the same commit
     assert (cache / "blobs" / "weights-b").exists()
+
+
+def test_effective_rank_survives_a_failing_eigh(monkeypatch: pytest.MonkeyPatch) -> None:
+    w = torch.randn(3000, 2100)
+    expected = cp.effective_rank(w)
+    eigvalsh = torch.linalg.eigvalsh
+
+    def fails_in_float32(a: torch.Tensor) -> torch.Tensor:
+        if a.dtype == torch.float32:
+            raise torch.linalg.LinAlgError("did not converge")
+        return eigvalsh(a)
+
+    monkeypatch.setattr(torch.linalg, "eigvalsh", fails_in_float32)
+    got = cp.effective_rank(w)
+    assert got == pytest.approx(expected, rel=1e-5)
+
+    def always_fails(a: torch.Tensor) -> torch.Tensor:
+        raise torch.linalg.LinAlgError("did not converge")
+
+    monkeypatch.setattr(torch.linalg, "eigvalsh", always_fails)
+    assert cp.effective_rank(w) == pytest.approx(expected, rel=1e-5)
