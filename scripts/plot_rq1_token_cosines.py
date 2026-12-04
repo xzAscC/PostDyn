@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-DOMAINS = {
-    "math": "Math\nvs. WikiText",
-    "code": "Code\nvs. WikiText",
-    "instruction_following": "Instruction following\nvs. WikiText",
-    "safety": "Harmful\nvs. benign",
-}
+sys.path.insert(0, str(ROOT))
+
+from scripts.plot_rq1_mean_variance import RC, TITLES, finish  # noqa: E402
+
 LAYERS = (6, 17, 28)
 TARGET, REFERENCE = "#2E5E96", "#B03A2E"
 
@@ -55,15 +54,10 @@ def main() -> None:
     p.add_argument("--min-count", type=int, default=50)
     args = p.parse_args()
 
-    plt.rcParams.update({
-        "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
-        "xtick.labelsize": 6.5, "ytick.labelsize": 6.5,
-        "axes.spines.top": False, "axes.spines.right": False,
-        "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-    })
+    plt.rcParams.update(RC)
     edges = sorted({0, *np.unique(np.round(np.logspace(0, np.log10(2048), 45)).astype(int)).tolist()})
-    fig, axes = plt.subplots(len(LAYERS), len(DOMAINS), figsize=(7.0, 4.8), sharex="col", sharey="row")
-    for col, (dom, title) in enumerate(DOMAINS.items()):
+    fig, axes = plt.subplots(len(LAYERS), len(TITLES), figsize=(7.0, 4.8), sharex="col", sharey="row")
+    for col, (dom, title) in enumerate(TITLES.items()):
         data = load_file(str(Path(args.run) / f"token_cosines_{dom}.safetensors"))
         x_max = 1.0
         for row, layer in enumerate(LAYERS):
@@ -87,14 +81,8 @@ def main() -> None:
                 ax.set_title(title)
             if col == 0:
                 ax.set_ylabel(f"Layer {layer}")
-    fig.supxlabel("Token position", fontsize=7.5)
-    fig.supylabel("Cosine with DiM", fontsize=7.5)
     handles = [Line2D([], [], color=TARGET, lw=1.3), Line2D([], [], color=REFERENCE, lw=1.3)]
-    fig.legend(handles, ["Target domain", "Reference domain"], loc="upper center",
-               ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0))
-    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.6, w_pad=0.4)
-    fig.savefig(args.out)
-    print(args.out)
+    finish(fig, "Token position", "Cosine with DiM", handles, ["Target domain", "Reference domain"], args.out)
 
 
 if __name__ == "__main__":

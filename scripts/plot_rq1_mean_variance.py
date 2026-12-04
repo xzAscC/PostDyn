@@ -15,6 +15,22 @@ TITLES = {
     "safety": "Harmful\nvs. benign",
 }
 W1, OTHER = "#B03A2E", "#2E5E96"
+RC = {
+    "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
+    "xtick.labelsize": 6.5, "ytick.labelsize": 6.5,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
+}
+
+
+def finish(fig, xlabel: str, ylabel: str, handles: list, labels: list[str], out: str) -> None:
+    """Axis labels and legend of the whole figure; then save it and print where."""
+    fig.supxlabel(xlabel, fontsize=7.5)
+    fig.supylabel(ylabel, fontsize=7.5)
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.6, w_pad=0.4)
+    fig.savefig(out)
+    print(out)
 
 
 def w1_stats(row: dict) -> tuple[float, float]:
@@ -34,12 +50,7 @@ def main() -> None:
     p.add_argument("--out", default=str(ROOT / "figs" / "rq1_mean_contribution.pdf"))
     args = p.parse_args()
 
-    plt.rcParams.update({
-        "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
-        "xtick.labelsize": 6.5, "ytick.labelsize": 6.5,
-        "axes.spines.top": False, "axes.spines.right": False,
-        "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-    })
+    plt.rcParams.update(RC)
     rows = [json.loads(l) for l in open(Path(args.run) / "metrics.jsonl")]
     layers = sorted({r["layer"] for r in rows})
     fig, axes = plt.subplots(len(layers), len(TITLES), figsize=(7.0, 4.8), sharex=True, sharey=True, squeeze=False)
@@ -67,13 +78,9 @@ def main() -> None:
             ax.set_title(TITLES[r["domain"]])
         if col == 0:
             ax.set_ylabel(f"Layer {r['layer']}")
-    fig.supxlabel(r"Eigenvalue rank $i$ of $M_+$ (1 = largest)", fontsize=7.5)
-    fig.supylabel(r"Mean contribution $\rho_i=b_i/\eta_i$", fontsize=7.5)
     handles = [Line2D([], [], marker="*", ls="", color=W1, ms=8), Line2D([], [], marker="o", ls="", color=OTHER, ms=3)]
-    fig.legend(handles, [r"$w_1$", r"$w_2,\dots,w_K$"], loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0))
-    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.6, w_pad=0.4)
-    fig.savefig(args.out)
-    print(args.out)
+    finish(fig, r"Eigenvalue rank $i$ of $M_+$ (1 = largest)", r"Mean contribution $\rho_i=b_i/\eta_i$",
+           handles, [r"$w_1$", r"$w_2,\dots,w_K$"], args.out)
 
 
 if __name__ == "__main__":

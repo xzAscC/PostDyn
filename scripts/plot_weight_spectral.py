@@ -23,10 +23,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.plot_weight_diff import FAMILIES, INK, MUTED, ROW_TITLES, RULE, STYLE, _style, load_rows  # noqa: E402
+from scripts.plot_weight_diff import (  # noqa: E402
+    FAMILIES, INK, MATRICES, MUTED, ROW_TITLES, RULE, STYLE, _style, load_rows,
+)
 from scripts.plot_weight_dynamics import final_x  # noqa: E402
-
-MATRICES = [c for c in STYLE if c.endswith("_proj.weight")]
 METRICS = {
     "pa_u_max": "Max Principal Angle, Top-10% U (°)",
     "nss": "Spectrum Drift (NSS)",
