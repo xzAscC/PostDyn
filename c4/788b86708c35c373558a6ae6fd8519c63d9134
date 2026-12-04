@@ -1,0 +1,37 @@
+pyproject.toml
+  s_4cc8f6476df7b2::t_9e964c01b584d2 29
+scripts/rq1_common.py
+  s_4cc8f6476df7b2::t_0d7f13a666fb41 1-161
+scripts/run_rq1_dim_projection.py
+  s_4cc8f6476df7b2::t_b86422ebbeceae 25-35,60,67,97,104,108,113,117-119,135,146,159
+scripts/run_rq1_measurements.py
+  s_4cc8f6476df7b2::t_cd883fd837261b 25,36-45,120,128,149,152,156,164
+scripts/run_rq1_spectral.py
+  s_4cc8f6476df7b2::t_2a38a5a96ed88a 31-42,51,65,100,105,110,124,137,146
+scripts/run_rq1_spectral_safety.py
+  s_4cc8f6476df7b2::t_a62af64c6401da 24-35,42,50,63,68,94,107,112,121
+tests/test_rq1_dim_projection.py
+  s_4cc8f6476df7b2::t_eec675ca6e7443 5-6,8,10-12,71-114
+tests/test_rq1_measurements.py
+  s_4cc8f6476df7b2::t_434c88228b7762 30,36-37,48
+tests/test_rq1_spectral.py
+  s_4cc8f6476df7b2::t_8d3684ace91cd6 1,6-7,9,12-95
+tests/test_rq1_spectral_safety.py
+  s_4cc8f6476df7b2::t_8691fd9ac33138 7,36-37,39,41-43,45-66,82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c4788b86708c35c373558a6ae6fd8519c63d9134",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
