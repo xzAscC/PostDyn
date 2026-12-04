@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import sys
 from pathlib import Path
@@ -19,6 +20,91 @@ from postdyn.spectra import (
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+@pytest.fixture
+def mocked_runner(monkeypatch, tmp_path):
+    import transformers
+
+    from postdyn import models
+    from scripts import run_rq1_measurements as runner
+
+    monkeypatch.setattr(models, "load_model", lambda *args: object())
+    monkeypatch.setattr(models, "release_model", lambda model: None)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *args: object())
+    monkeypatch.setattr(runner, "_load_domain_prompts", lambda dom, n: [dom] * n)
+    monkeypatch.setattr(runner, "_load_wikitext", lambda n: ["wikitext"] * n)
+
+    def hiddens(model, tok, texts, layers, *args, **kwargs):
+        states = torch.randn(len(texts), 6, generator=torch.Generator().manual_seed(0))
+        if texts[0] == "math":
+            states += 1
+        return {layer: states for layer in layers}
+
+    def cosines(model, tok, texts, dims, **kwargs):
+        return {layer: [torch.tensor([layer / 100, -layer / 100]) for _ in texts] for layer in dims}
+
+    monkeypatch.setattr(runner, "extract_layer_hiddens", hiddens)
+    monkeypatch.setattr(runner, "extract_token_cosines", cosines)
+    args = ["--output", str(tmp_path), "--domains", "math", "--device", "cpu",
+            "--n-est", "4", "--n-eval", "2", "--min-eval", "2"]
+    return runner, args
+
+
+def test_runner_preserves_token_cosines_across_layer_invocations(mocked_runner, tmp_path):
+    from safetensors.torch import load_file
+
+    runner, args = mocked_runner
+    path = tmp_path / "token_cosines_math.safetensors"
+    assert runner.main([*args, "--layers", "6"]) == 0
+    previous = load_file(str(path))
+    assert runner.main([*args, "--layers", "17"]) == 0
+    saved = load_file(str(path))
+    assert set(saved) == {
+        f"L{layer}_{side}_{kind}"
+        for layer in (6, 17) for side in ("pos", "neg") for kind in ("cos", "len")
+    }
+    for key, value in previous.items():
+        torch.testing.assert_close(saved[key], value)
+    torch.testing.assert_close(saved["L17_pos_cos"], torch.tensor([0.17, -0.17] * 2))
+    assert saved["L17_pos_len"].tolist() == [2, 2]
+
+
+def test_runner_failed_cosine_write_preserves_previous_file(mocked_runner, tmp_path, monkeypatch):
+    from postdyn import persistence
+
+    runner, args = mocked_runner
+    assert runner.main([*args, "--layers", "6"]) == 0
+    path = tmp_path / "token_cosines_math.safetensors"
+    previous = path.read_bytes()
+    metrics = (tmp_path / "metrics.jsonl").read_bytes()
+
+    def failed_save(tensors, filename):
+        Path(filename).write_bytes(b"partial")
+        raise OSError("interrupted write")
+
+    monkeypatch.setattr(persistence, "save_file", failed_save)
+    with pytest.raises(OSError, match="interrupted write"):
+        runner.main([*args, "--layers", "17"])
+    assert path.read_bytes() == previous
+    assert (tmp_path / "metrics.jsonl").read_bytes() == metrics
+
+
+@pytest.mark.parametrize("stale_summary", [False, True])
+def test_runner_rebuilds_summary_when_complete(mocked_runner, tmp_path, monkeypatch, stale_summary):
+    from postdyn import models
+
+    runner, args = mocked_runner
+    records = [{"domain": "math", "layer": layer} for layer in (6, 17)]
+    (tmp_path / "metrics.jsonl").write_text("\n".join(map(json.dumps, records)) + "\n")
+    summary = tmp_path / "summary.json"
+    if stale_summary:
+        summary.write_text(json.dumps({"results": records[:1]}))
+    monkeypatch.setattr(models, "load_model", lambda *args: pytest.fail("completed run loaded model"))
+    assert runner.main([*args, "--layers", "6,17"]) == 0
+    result = json.loads(summary.read_text())
+    assert result["results"] == records
+    assert result["manifest"]["layers"] == "6,17"
 
 
 def _random_spd(d: int, seed: int) -> torch.Tensor:

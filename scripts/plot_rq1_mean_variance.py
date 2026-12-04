@@ -30,7 +30,7 @@ def main() -> None:
     from matplotlib.ticker import NullLocator
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--run", default=str(ROOT / "logs" / "rq1_measurements_v2"))
+    p.add_argument("--run", default=str(ROOT / "logs" / "rq1_measurements"))
     p.add_argument("--out", default=str(ROOT / "figs" / "rq1_mean_contribution.pdf"))
     args = p.parse_args()
 
@@ -42,7 +42,7 @@ def main() -> None:
     })
     rows = [json.loads(l) for l in open(Path(args.run) / "metrics.jsonl")]
     layers = sorted({r["layer"] for r in rows})
-    fig, axes = plt.subplots(len(layers), len(TITLES), figsize=(7.0, 4.8), sharex=True, sharey=True)
+    fig, axes = plt.subplots(len(layers), len(TITLES), figsize=(7.0, 4.8), sharex=True, sharey=True, squeeze=False)
     for r in rows:
         row, col = layers.index(r["layer"]), list(TITLES).index(r["domain"])
         ax = axes[row, col]

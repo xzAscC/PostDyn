@@ -10,7 +10,6 @@ final-token states; Measurement 4 uses every token of the evaluation prompts.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -21,10 +20,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 import torch
-from safetensors.torch import save_file
+from safetensors.torch import load_file
 
 from postdyn.extract import OnlineCovariance, extract_layer_hiddens, extract_token_cosines
-from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, tee_log
+from postdyn.persistence import RunDir, append_jsonl, atomic_safetensors, atomic_write_json, read_jsonl, tee_log
 from postdyn.spectra import (
     cosine_summary,
     eigensystem,
@@ -137,17 +136,16 @@ def run(args: argparse.Namespace) -> int:
     domains = args.domains.split(",")
     run_dir = RunDir(args.output)
     metrics_path = run_dir.path("metrics.jsonl")
-    done: set[tuple[str, int]] = set()
-    if metrics_path.is_file():
-        for line in metrics_path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                r = json.loads(line)
-                done.add((r["domain"], r["layer"]))
+    done = {(r["domain"], r["layer"]) for r in read_jsonl(metrics_path, repair=True)}
     todo = [dom for dom in domains if any((dom, l) not in done for l in layers)]
     atomic_write_json(run_dir.path("manifest.json"), {**vars(args), "model": MODEL_REPO})
 
+    def write_summary() -> None:
+        atomic_write_json(run_dir.path("summary.json"), {"manifest": vars(args), "results": read_jsonl(metrics_path)})
+
     with tee_log(run_dir):
         if not todo:
+            write_summary()      # a job killed after its last unit has left none
             print("All units complete.")
             return 0
         texts: dict[str, list[str]] = {}
@@ -190,7 +188,9 @@ def run(args: argparse.Namespace) -> int:
                     row, dims[l] = layer_measurements(hp[l][pe], hn[l][ne], hp[l][pv], hn[l][nv])
                     rows[l] = row
                 t0 = time.monotonic()
-                tensors: dict[str, torch.Tensor] = {}
+                cosine_path = run_dir.path(f"token_cosines_{dom}.safetensors")
+                # an earlier call with other layers has written its cosines to the same file: keep them
+                tensors = load_file(str(cosine_path)) if cosine_path.is_file() else {}
                 cos_summary: dict[int, dict[str, Any]] = {l: {} for l in layers}
                 for side, name, idx in (("pos", dom, pv), ("neg", ref, nv)):
                     cos = extract_token_cosines(
@@ -201,7 +201,7 @@ def run(args: argparse.Namespace) -> int:
                         cos_summary[l][side] = cosine_summary(cos[l])
                         tensors[f"L{l}_{side}_cos"] = torch.cat(cos[l])
                         tensors[f"L{l}_{side}_len"] = torch.tensor([len(c) for c in cos[l]])
-                save_file(tensors, str(run_dir.path(f"token_cosines_{dom}.safetensors")))
+                atomic_safetensors(cosine_path, tensors)
                 print(f"[tokens] {dom}: {time.monotonic() - t0:.1f}s")
                 for l in layers:
                     if (dom, l) in done:
@@ -223,8 +223,7 @@ def run(args: argparse.Namespace) -> int:
         finally:
             release_model(model)
 
-        results = [json.loads(x) for x in metrics_path.read_text(encoding="utf-8").splitlines() if x.strip()]
-        atomic_write_json(run_dir.path("summary.json"), {"manifest": vars(args), "results": results})
+        write_summary()
         print(f"Done. {run_dir.path('summary.json')}")
     return 0
 
