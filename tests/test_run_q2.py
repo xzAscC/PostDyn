@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -10,16 +9,7 @@ import sys
 import pytest
 import torch
 
-
-ROOT = Path(__file__).parents[1]
-
-
-def load_script(name: str):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from helpers import ROOT, load_script
 
 
 def test_exp1_missing_final_bases_fails_clearly(tmp_path: Path) -> None:
@@ -460,7 +450,6 @@ def test_exp3_uses_aligned_replacement_conditions(tmp_path: Path) -> None:
 
 def test_exp3_replacement_formula_matches_slide_spec() -> None:
     exp3 = load_script("run_q2_exp3")
-    exp1 = load_script("run_q2_exp1")
     from postdyn.intervention import procrustes_align, replace_basis
 
     torch.manual_seed(2)

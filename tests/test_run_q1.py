@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import importlib
 import json
-import sys
 from pathlib import Path
 from typing import cast
 
 import pytest
 import torch
 from postdyn.data import DomainPool
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 q1 = importlib.import_module("scripts.run_q1")
 robustness = importlib.import_module("scripts.run_q1_robustness")

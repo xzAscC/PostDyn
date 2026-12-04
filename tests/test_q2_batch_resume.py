@@ -1,23 +1,13 @@
 from __future__ import annotations
 
 import json
-import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 
+from helpers import load_script
 from postdyn.persistence import close_all_jsonl_handles
-
-ROOT = Path(__file__).parents[1]
-
-
-def load_script(name: str):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _fake_runtime(monkeypatch, tmp_path: Path, item_count: int = 5):
