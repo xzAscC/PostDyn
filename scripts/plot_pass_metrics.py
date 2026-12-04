@@ -202,7 +202,7 @@ def fig_increments(columns: list[dict[str, Any]]) -> Any:
 
 def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
     runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
-    runs = [(size, run) for size, run in runs if (run / "weights.jsonl").is_file()]
+    runs = [(size, run) for size, run in runs if records(run / "weights.jsonl")]      # sizes not yet measured are left out
     colors = plt.get_cmap("viridis")(np.linspace(0, 0.9, len(runs)))
     fig, axes = plt.subplots(2, 2, figsize=(FULL, 4.2), layout="constrained")
     panels = ["Loss, Pretraining Data", "Effective Rank of $W_{down}$\n/ Step 0",
