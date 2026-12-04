@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from itertools import pairwise
 from pathlib import Path
@@ -88,18 +89,29 @@ def _label(step: int, tokens: int | None = None) -> str:
 
 
 MIN_WIDTH = 4.5      # a column is at least this many cells wide, so that its title fits
+SPACED = 65          # cells across a figure in which the default step labels fit (OLMo 3 7B's chains)
 
 
 def _widths(counts: list[int]) -> dict[str, list[float]]:
     return {"width_ratios": [max(count, MIN_WIDTH) for count in counts]}
 
 
-def _cells(axes: Any, steps: list[int], tokens: int | None = None) -> None:
-    """One cell per segment on the x axis of a column; the bottom axis names every fourth step, counted from
-    the last one (none in a column of one segment), or every fifth count of tokens seen by then (wider labels),
-    given `tokens` per step."""
+def _every(chains: list[Any], tokens: int | None = None) -> int:
+    """How often the bottom axis of a column names a checkpoint: every fourth step, or every fifth count of tokens
+    (wider labels); in a figure wider than SPACED cells (the chains as given to _grid; OLMo 3 32B's dense ones)
+    proportionally more seldom, so that the labels stay as far apart as in a figure of SPACED cells."""
+    base = 5 if tokens else 4
+    cells = sum(max(len(chain[1]) - 1, MIN_WIDTH) for chain in chains)
+    return max(base, math.ceil(base * cells / SPACED))
+
+
+def _cells(axes: Any, steps: list[int], tokens: int | None = None, every: int | None = None) -> None:
+    """One cell per segment on the x axis of a column; the bottom axis names every `every`-th step (by default
+    every fourth, or every fifth count of tokens seen by then, given `tokens` per step), counted from the last
+    one (none in a column of one segment)."""
     count = len(steps)
-    marks = list(range(count - 1, -1, -5 if tokens else -4))[::-1] if count > 1 else []
+    every = every or (5 if tokens else 4)
+    marks = list(range(count - 1, -1, -every))[::-1] if count > 1 else []
     labels = [_label(steps[m], tokens) for m in marks]
     for ax in axes:
         ax.set_xlim(0, count)
@@ -117,11 +129,13 @@ def _ends(steps: list[int], log: bool) -> np.ndarray:
     return dynamics._x(steps[1:]) if log else np.arange(len(steps) - 1) + 0.5
 
 
-def _segment_axis(axes: Any, steps: list[int], log: bool, linear: bool = False, tokens: int | None = None) -> None:
+def _segment_axis(axes: Any, steps: list[int], log: bool, linear: bool = False, tokens: int | None = None,
+                  every: int | None = None) -> None:
     """The x axis of a column whose segments join the checkpoints `steps`, linear in the steps with `linear`,
-    labelled with the tokens seen given `tokens` per step; tick labels on the bottom axis only."""
+    labelled with the tokens seen given `tokens` per step (on equal cells: every `every`-th, see _cells); tick
+    labels on the bottom axis only."""
     if not log:
-        return _cells(axes, steps[1:], tokens)
+        return _cells(axes, steps[1:], tokens, every)
     for ax in axes:
         if linear:
             dynamics._linear_step_axis(ax, steps, tokens)
@@ -186,7 +200,8 @@ def fig_shares(chains: Chains, log: bool = False, tokens: dict[str, int] | None 
             image = ax.pcolormesh(_edges(steps, log), np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r",
                                   norm=share_norm(2 * layers), rasterized=True)
             ax.set_yticks(range(0, layers, 8 if layers > 16 else 2))
-        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
+        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title),
+                      every=_every(checkpoints, tokens.get(title)))
     axes[0, 0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
     axes[1, 0].set_ylabel("Attention Layer")
     axes[2, 0].set_ylabel("MLP Layer")
@@ -197,20 +212,22 @@ def fig_shares(chains: Chains, log: bool = False, tokens: dict[str, int] | None 
 
 
 def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False, linear: bool = False,
-                tokens: dict[str, int] | None = None) -> Figure:
+                tokens: dict[str, int] | None = None, rows: list[tuple[str, str]] | None = None) -> Figure:
     """Stacked shares of the five classes, one block per segment, one row per matrix and W_t or dW_t; a cell
     stays empty where there is nothing to compare (the first difference of a chain has no earlier one). With
     `log` and `linear`, the steps are on a linear axis. `tokens`: tokens per step of the columns, by title,
-    for an axis of tokens; the other columns keep steps (post-training, whose steps have no fixed size)."""
+    for an axis of tokens; the other columns keep steps (post-training, whose steps have no fixed size).
+    `rows`: the (matrix, W or dW) pairs drawn, all four of dynamics.CLASS_ROWS by default."""
     tokens = tokens or {}
-    fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
+    rows = rows or dynamics.CLASS_ROWS
+    fig, axes = _grid(len(rows), chains, 0.9 + 0.875 * len(rows), log)      # 4.4 inches for four rows
     for column, (title, records) in enumerate(chains):
         steps = [r["step"] for r in records]
-        for ax, (part, kind) in zip(axes[:, column], dynamics.CLASS_ROWS):
+        for ax, (part, kind) in zip(axes[:, column], rows):
             dynamics.class_blocks(ax, _edges(steps, log), dynamics.class_segments(records, part, kind, tau))
         axes[0, column].set_title(title, fontsize=7)
-        _segment_axis(axes[:, column], steps, log, linear, tokens.get(title))
-    dynamics.class_labels(fig, axes[:, 0])
+        _segment_axis(axes[:, column], steps, log, linear, tokens.get(title), _every(chains, tokens.get(title)))
+    dynamics.class_labels(fig, axes[:, 0], rows)
     _xlabel(fig, log, tokens, [title for title, _ in chains])
     return fig
 
@@ -232,7 +249,7 @@ def fig_overlap_prev(chains: Chains, log: bool = False, tokens: dict[str, int] |
             ax.set_ylim(0, 1.02)
             ax.grid(axis="y")
         axes[0, column].set_title(title, fontsize=7)
-        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
+        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title), every=_every(chains, tokens.get(title)))
     dynamics.row_labels(axes[:, 0], "Overlap with Previous")
     _xlabel(fig, log, tokens, [title for title, _ in chains])
     scalar = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(0, (layers - 1) / 0.92))
@@ -315,7 +332,8 @@ def fig_spectrum(columns: list[tuple[str, list[dict[str, Any]], Path]], log: boo
         if log:
             _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
         else:      # values at the checkpoints, the edges of the cells
-            marks = list(range(len(steps) - 1, -1, -4))[::-1]
+            # every fourth checkpoint (also in token columns), or fewer in a wide figure
+            marks = list(range(len(steps) - 1, -1, -_every([(t, r) for t, r, _ in columns])))[::-1]
             for ax in axes[:, column]:
                 ax.set_xlim(0, len(steps) - 1)
                 ax.set_xticks(marks, [_label(steps[m], tokens.get(title)) for m in marks] if ax is axes[-1, column] else [])
@@ -353,7 +371,7 @@ def fig_overlap(chains: Chains, log: bool = False, tokens: dict[str, int] | None
         ax.set_title(title, fontsize=7)
         ax.set_ylim(0, 1.02)
         ax.grid(axis="y")
-        _segment_axis([ax], steps, log, tokens=tokens.get(title))
+        _segment_axis([ax], steps, log, tokens=tokens.get(title), every=_every(chains, tokens.get(title)))
     axes[0, 0].set_ylabel("Overlap of $\\Delta W_t$ with\nthe Last $\\Delta W$", linespacing=0.9)
     _xlabel(fig, log, tokens, [title for title, _ in chains])
     handles, labels = axes[0, 0].get_legend_handles_labels()
@@ -379,6 +397,7 @@ def main(argv: list[str] | None = None) -> None:
         runs = [column for column in runs if len(column[1]) > 1]
         chains = [(title, records) for title, records, _ in runs]
         figures |= {"chain_classes": fig_classes(chains, tokens=tokens),
+                    "chain_classes-wt": fig_classes(chains, tokens=tokens, rows=dynamics.W_ROWS),
                     "chain_overlap_prev": fig_overlap_prev(chains, tokens=tokens),
                     "chain_halfstep": fig_halfstep(chains, tokens=tokens), "chain_spectrum": fig_spectrum(runs, tokens=tokens),
                     "chain_overlap": fig_overlap(chains, tokens=tokens)}
@@ -386,7 +405,8 @@ def main(argv: list[str] | None = None) -> None:
             redone = [(title, dynamics.rethreshold(records, run, inside)) for title, records, run in runs]
             for tau in dynamics.TAUS:
                 if variant := dynamics.class_variant(str(tau), inside):
-                    dynamics.save(fig_classes(redone, str(tau), tokens=tokens), out, "chain_classes" + variant)
+                    for name, rows in (("chain_classes", dynamics.CLASS_ROWS), ("chain_classes-wt", dynamics.W_ROWS)):
+                        dynamics.save(fig_classes(redone, str(tau), tokens=tokens, rows=rows), out, name + variant)
     for name, fig in figures.items():
         dynamics.save(fig, out, name)
 

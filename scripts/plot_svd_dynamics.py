@@ -191,8 +191,10 @@ def class_variant(tau: str, inside: float, linear: bool = False) -> str:
     return ("-lin" if linear else "") + thresholds
 
 
-# The rows of a five-class figure, the same for Pythia (one column) and for chains (one column per stage)
+# The rows of a five-class figure, the same for Pythia (one column) and for chains (one column per stage); the
+# W_t rows alone make the "-wt" figures (what the classes of dW_t mean is not settled yet)
 CLASS_ROWS = [(part, kind) for part in PARTS for kind in KINDS]
+W_ROWS = [(part, kind) for part, kind in CLASS_ROWS if kind == "W"]
 
 
 def class_segments(records: list[dict[str, Any]], part: str, kind: str, tau: str = "0.5") -> np.ndarray:
@@ -217,15 +219,15 @@ def class_blocks(ax: Any, edges: np.ndarray, shares: np.ndarray) -> None:
     ax.set_ylim(0, 100)
 
 
-def row_labels(axes: Any, what: str) -> None:
-    """The y label of each row of CLASS_ROWS: which matrix, W_t or dW_t, and what is drawn."""
-    for ax, (part, kind) in zip(axes, CLASS_ROWS):
+def row_labels(axes: Any, what: str, rows: list[tuple[str, str]] = CLASS_ROWS) -> None:
+    """The y label of each row of `rows`: which matrix, W_t or dW_t, and what is drawn."""
+    for ax, (part, kind) in zip(axes, rows):
         ax.set_ylabel(f"{PARTS[part]}, {KINDS[kind]}\n{what}", linespacing=0.9, fontsize=7)
 
 
-def class_labels(fig: Figure, axes: Any) -> None:
+def class_labels(fig: Figure, axes: Any, rows: list[tuple[str, str]] = CLASS_ROWS) -> None:
     """The y label of each row and the legend of the five classes on top."""
-    row_labels(axes, "Top Components (%)")
+    row_labels(axes, "Top Components (%)", rows)
     handles = [Patch(color=CLASS_COLORS[name], label=name.capitalize()) for name in CLASSES]
     fig.legend(handles=handles, loc="outside upper center", ncols=len(CLASSES))
 
@@ -311,6 +313,7 @@ def main(argv: list[str] | None = None) -> None:
     tokens = {"": PYTHIA_TOKENS}
     figures = {"svd_shares": chains.fig_shares([("", chains.segments_of(records))], log=True, tokens=tokens),
                "svd_classes": chains.fig_classes(column, log=True, tokens=tokens),
+               "svd_classes-wt": chains.fig_classes(column, log=True, tokens=tokens, rows=W_ROWS),
                "svd_overlap": chains.fig_overlap_prev(column, log=True, tokens=tokens),
                "svd_halfstep": chains.fig_halfstep(column, log=True, tokens=tokens),
                "svd_spectrum": chains.fig_spectrum([("", records, Path(args.run))], log=True, tokens=tokens),
@@ -324,7 +327,9 @@ def main(argv: list[str] | None = None) -> None:
         for tau in TAUS:
             for linear in (False, True):
                 if variant := class_variant(str(tau), inside, linear):
-                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear, tokens=tokens), out, "svd_classes" + variant)
+                    for name, rows in (("svd_classes", CLASS_ROWS), ("svd_classes-wt", W_ROWS)):
+                        save(chains.fig_classes(redone, str(tau), log=True, linear=linear, tokens=tokens, rows=rows),
+                             out, name + variant)
 
 
 if __name__ == "__main__":

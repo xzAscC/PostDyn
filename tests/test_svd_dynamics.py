@@ -397,6 +397,10 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     classes, overlap = plot.fig_classes(found), plot.fig_overlap(found)
     assert len(classes.axes) == 4 and all(ax.get_xlim() == (0.0, 2.0) for ax in classes.axes)      # W, dW of down, OV
     assert all(len(ax.collections) == 5 for ax in classes.axes)      # one shape per class in every row
+    rows = importlib.import_module("scripts.plot_svd_dynamics").W_ROWS
+    only_w = plot.fig_classes(found, rows=rows)      # the "-wt" figures: the rows of W_t alone
+    assert [ax.get_ylabel().split("\n")[0] for ax in only_w.axes] == ["MLP $W_{down}$, $W_t$", "Attention OV, $W_t$"]
+    assert only_w.get_figheight() < classes.get_figheight() == pytest.approx(4.4)
     dynamics = importlib.import_module("scripts.plot_svd_dynamics")
     blocks = {kind: dynamics.class_segments(found[0][1], "down", kind) for kind in ("W", "dW")}
     assert np.isnan(blocks["W"]).any(1).tolist() == [False, False]
@@ -455,8 +459,9 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     variants = {f"svd_classes{plots.class_variant(str(tau), inside, linear)}.pdf"
                 for tau in plots.TAUS for inside in plots.INSIDES for linear in (False, True)}
     assert len(variants) == 18 and "svd_classes.pdf" in variants
-    assert sorted(p.name for p in figs.iterdir()) == sorted(
-        variants | {"svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"})
+    only_w = {name.replace("svd_classes", "svd_classes-wt") for name in variants}      # e.g. svd_classes-wt-lin.pdf
+    assert sorted(p.name for p in figs.iterdir()) == sorted(variants | only_w | {
+        "svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"})
 
 
 def test_a_small_update_is_lost_in_bfloat16_and_a_large_one_is_kept() -> None:
