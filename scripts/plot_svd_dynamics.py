@@ -3,7 +3,8 @@
   svd_shares.pdf     where the update lands: layer x segment, attention and MLP, the share s (white: even split)
   svd_overlap.pdf    overlap of the top write subspace with the previous checkpoint, per layer
   svd_halfstep.pdf   first step at which the overlap with the final subspace reaches one half, per layer
-  svd_classes.pdf    the five classes of the top components relative to the previous checkpoint, over training
+  svd_classes.pdf    the five classes of the top components relative to the previous checkpoint, one block per
+                     segment
   svd_spectrum.pdf   singular values of W_down at fixed ranks over training, in three layers
 Each matrix kind (W_down, OV) is drawn for the weight W_t and for the difference dW_t = W_t - W_0.
 A segment is the stretch between two neighbouring checkpoints, drawn at its later step on a log axis. The gaps
@@ -30,6 +31,7 @@ import numpy as np
 from matplotlib import font_manager
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
+from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -146,6 +148,40 @@ def class_shares(records: list[dict[str, Any]], part: str, kind: str, tau: str =
     return steps, np.array(rows).reshape(len(rows), len(CLASSES))
 
 
+# The rows of a five-class figure, the same for Pythia (one column) and for chains (one column per stage)
+CLASS_ROWS = [(part, kind) for part in PARTS for kind in KINDS]
+
+
+def class_segments(records: list[dict[str, Any]], part: str, kind: str, tau: str = "0.5") -> np.ndarray:
+    """Array [segment, class] for the segments between neighbouring records: the class shares of the later
+    record, or nan where it has nothing to compare (no match for this part and kind)."""
+    steps, shares = class_shares(records, part, kind, tau)
+    segment = {record["step"]: index for index, record in enumerate(records[1:])}
+    out = np.full((len(records) - 1, len(CLASSES)), np.nan)
+    for step, row in zip(steps, shares):
+        out[segment[step]] = row
+    return out
+
+
+def class_blocks(ax: Any, edges: np.ndarray, shares: np.ndarray) -> None:
+    """Stacked class shares, one block per segment between neighbouring `edges`; a nan row leaves its segment
+    empty. Each class is one filled shape, so no seams show between the blocks."""
+    x = np.repeat(edges, 2)[1:-1]      # left and right edge of every segment
+    top = np.zeros(len(shares))
+    for index, name in enumerate(CLASSES):
+        bottom, top = top, top + 100 * shares[:, index]
+        ax.fill_between(x, np.repeat(bottom, 2), np.repeat(top, 2), color=CLASS_COLORS[name], linewidth=0)
+    ax.set_ylim(0, 100)
+
+
+def class_labels(fig: Figure, axes: Any) -> None:
+    """The y label of each row (which matrix, W_t or dW_t) and the legend of the five classes on top."""
+    for ax, (part, kind) in zip(axes, CLASS_ROWS):
+        ax.set_ylabel(f"{PARTS[part]}, {KINDS[kind]}\nTop Components (%)", linespacing=0.9, fontsize=7)
+    handles = [Patch(color=CLASS_COLORS[name], label=name.capitalize()) for name in CLASSES]
+    fig.legend(handles=handles, loc="outside upper center", ncols=len(CLASSES))
+
+
 def _x(steps: list[int]) -> np.ndarray:
     """Steps on a log axis; step 0 sits at one half."""
     return np.array([max(step, 0.5) for step in steps], dtype=float)
@@ -248,22 +284,17 @@ def fig_halfstep(records: list[dict[str, Any]]) -> Figure:
 
 
 def fig_classes(records: list[dict[str, Any]], tau: str = "0.5") -> Figure:
-    fig, axes = plt.subplots(2, 2, figsize=(FULL, 3.6), layout="constrained", sharey=True)
-    panel = iter("abcd")
-    for row, part in zip(axes, PARTS):
-        for ax, kind in zip(row, KINDS):
-            steps, shares = class_shares(records, part, kind, tau)
-            ax.stackplot(_x(steps), 100 * shares.T, colors=[CLASS_COLORS[c] for c in CLASSES],
-                         labels=[c.capitalize() for c in CLASSES], linewidth=0)
-            ax.set_title(f"({next(panel)}) {PARTS[part]}, {KINDS[kind]}")
-            ax.set_ylim(0, 100)
-            _step_axis(ax, steps)
-    for ax in axes[0]:
+    """The five classes per segment, one row per matrix and W_t or dW_t, as plot_update_shares.fig_classes
+    draws the stages of a chain; here one column on a log axis of steps."""
+    steps = [r["step"] for r in records]
+    fig, axes = plt.subplots(len(CLASS_ROWS), 1, figsize=(FULL, 4.4), layout="constrained")
+    for ax, (part, kind) in zip(axes, CLASS_ROWS):
+        class_blocks(ax, _x(steps), class_segments(records, part, kind, tau))
+        _step_axis(ax, steps)
+    for ax in axes[:-1]:
         ax.set_xlabel("")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Top Components (%)")
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside upper center", ncols=len(CLASSES))
+        ax.tick_params(labelbottom=False)
+    class_labels(fig, axes)
     return fig
 
 

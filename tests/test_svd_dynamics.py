@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 from safetensors.torch import load_file, save_file
@@ -395,7 +396,12 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert [(title, len(run)) for title, run in found] == [("Toy", 3)]
     classes, overlap = plot.fig_classes(found), plot.fig_overlap(found)
     assert len(classes.axes) == 4 and all(ax.get_xlim() == (0.0, 2.0) for ax in classes.axes)      # W, dW of down, OV
-    assert len(classes.axes[0].patches) == 2 * 5 and len(classes.axes[2].patches) == 1 * 5      # dW: one segment less
+    assert all(len(ax.collections) == 5 for ax in classes.axes)      # one shape per class in every row
+    dynamics = importlib.import_module("scripts.plot_svd_dynamics")
+    blocks = {kind: dynamics.class_segments(found[0][1], "down", kind) for kind in ("W", "dW")}
+    assert np.isnan(blocks["W"]).any(1).tolist() == [False, False]
+    assert np.isnan(blocks["dW"]).any(1).tolist() == [True, False]      # dW: the first segment stays empty
+    assert blocks["W"].sum(1) == pytest.approx([1.0, 1.0])
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
     # the rounding check reads the first segment of the same chain
     check = importlib.import_module("scripts.check_bf16_rounding")

@@ -33,9 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-from postdyn.svd_dynamics import CLASSES  # noqa: E402
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
-from scripts.plot_svd_dynamics import CLASS_COLORS, FULL, KINDS, MUTED, PARTS, _style, share_colorbar, share_norm  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, MUTED, PARTS, _style, share_colorbar, share_norm  # noqa: E402
 
 Chains = list[tuple[str, list[dict[str, Any]]]]
 
@@ -120,29 +119,19 @@ def fig_shares(chains: Chains) -> Figure:
 
 
 def fig_classes(chains: Chains, tau: str = "0.5") -> Figure:
-    """Stacked shares of the five classes per segment; a cell stays empty where there is nothing to compare
-    (the first difference of a chain has no earlier difference)."""
-    rows = [(part, kind) for kind in KINDS for part in PARTS]
+    """Stacked shares of the five classes, one block per segment, in the rows of plot_svd_dynamics.fig_classes;
+    a cell stays empty where there is nothing to compare (the first difference of a chain has no earlier
+    difference)."""
+    rows = dynamics.CLASS_ROWS
     fig, axes = plt.subplots(len(rows), len(chains), figsize=(FULL, 4.4), layout="constrained", sharey=True, squeeze=False,
                              gridspec_kw=_widths([len(records) - 1 for _, records in chains]))
     for column, (title, records) in enumerate(chains):
-        ends = [r["step"] for r in records[1:]]
         for ax, (part, kind) in zip(axes[:, column], rows):
-            steps, shares = dynamics.class_shares(records, part, kind, tau)
-            at = np.array([ends.index(step) + 0.5 for step in steps])
-            bottom = np.zeros(len(steps))
-            for index, name in enumerate(CLASSES):
-                ax.bar(at, 100 * shares[:, index], bottom=bottom, width=1.0, color=CLASS_COLORS[name], linewidth=0,
-                       label=name.capitalize())
-                bottom = bottom + 100 * shares[:, index]
-            ax.set_ylim(0, 100)
+            dynamics.class_blocks(ax, np.arange(len(records)), dynamics.class_segments(records, part, kind, tau))
         axes[0, column].set_title(title, fontsize=7)
-        _cells(axes[:, column], ends)
-    for ax, (part, kind) in zip(axes[:, 0], rows):
-        ax.set_ylabel(f"{PARTS[part]}, {KINDS[kind]}\nTop Components (%)", linespacing=0.9, fontsize=7)
+        _cells(axes[:, column], [r["step"] for r in records[1:]])
+    dynamics.class_labels(fig, axes[:, 0])
     fig.supxlabel("Step at the End of the Segment, within Its Stage", fontsize=8)
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside upper center", ncols=len(CLASSES))
     return fig
 
 
