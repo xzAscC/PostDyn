@@ -108,9 +108,9 @@ def loss_sets(loss: list[dict[str, Any]]) -> list[str]:
     return [name for name in SETS if any(name in record for record in loss)]
 
 
-def _index_axis(axes: Any, steps: list[int], tokens: int | None) -> None:
-    """Checkpoints equally spaced; every fifth one named from the last, by the tokens (or steps) within the stage."""
-    marks = list(range(len(steps) - 1, -1, -5))[::-1]
+def _index_axis(axes: Any, steps: list[int], tokens: int | None, every: int = 5) -> None:
+    """Checkpoints equally spaced; every `every`-th one named from the last, by the tokens (or steps) within the stage."""
+    marks = list(range(len(steps) - 1, -1, -every))[::-1]
     for ax in axes:
         ax.set_xlim(-0.5, len(steps) - 0.5)
         ax.set_xticks(marks, [dynamics.token_label(steps[m] * tokens) if tokens and steps[m] else
@@ -139,9 +139,11 @@ def _grid(rows: int, columns: list[Any], height: float) -> tuple[Any, Any]:
 
 
 def _finish(fig: Any, axes: Any, columns: list[Any], rows: list[str], kinds: list[str] | None) -> None:
+    # about a dozen names across the figure: columns are as wide as their number of checkpoints
+    every = max(5, math.ceil(sum(max(len(c["weights"]), 4.5) for c in columns) / 12))
     for column, c in enumerate(columns):
         axes[0, column].set_title(c["title"], fontsize=7)
-        _index_axis(axes[:, column], [r["step"] for r in c["weights"]], c["tokens"])
+        _index_axis(axes[:, column], [r["step"] for r in c["weights"]], c["tokens"], every)
     for ax, label in zip(axes[:, 0], rows):
         ax.set_ylabel(label, fontsize=7)
     for ax in axes.flat:
