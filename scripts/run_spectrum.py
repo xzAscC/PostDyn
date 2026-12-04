@@ -44,6 +44,7 @@ from scripts.run_passk import (  # noqa: E402
     check_settings,
     check_transformers,
     claim,
+    exit_on_sigterm,
     load_items,
     log,
     read_chunks,
@@ -334,6 +335,7 @@ def ablate(args: argparse.Namespace) -> None:
 
     from vllm import LLM, SamplingParams  # noqa: I001
 
+    exit_on_sigterm()
     out = Path(args.out)
     root = Path(args.pass_root)
     # Forward: base gets post's statistics. Reverse: post gets base's, to test necessity.
@@ -383,10 +385,10 @@ def ablate(args: argparse.Namespace) -> None:
     )
     stop = [tokenizer.convert_tokens_to_ids(token) for token in STOP_TOKENS]
 
-    def params(samples: int) -> Any:
+    def params(samples: int, tokens: int = args.max_new_tokens) -> Any:
         return SamplingParams(
             n=samples, temperature=args.temperature, top_p=args.top_p,
-            max_tokens=args.max_new_tokens, stop_token_ids=stop, skip_special_tokens=False,
+            max_tokens=tokens, stop_token_ids=stop, skip_special_tokens=False,
         )
 
     fit, steering = None, None
@@ -412,13 +414,17 @@ def ablate(args: argparse.Namespace) -> None:
             rendered = render(tokenizer, KINDS[TASK], items[problem].prompt, prompt_format)
             prompt = tokenizer(rendered)["input_ids"]
             if steering is None:
+                if not correct:
+                    raise SystemExit(f"{problem}: the donor has no correct or finished answer to continue")
                 leads = [
                     tokenizer(text, add_special_tokens=False)["input_ids"]
                     for text in (correct * args.samples)[: args.samples]
                 ]
                 leads = [a[:steps] for a in leads]
+                # The lead counts against the token budget, as in the runs this one is compared with.
                 requests = llm.generate(
-                    [{"prompt_token_ids": prompt + lead} for lead in leads], params(1)
+                    [{"prompt_token_ids": prompt + lead} for lead in leads],
+                    [params(1, max(args.max_new_tokens - len(lead), 1)) for lead in leads],
                 )
                 made = [
                     (tokenizer.decode(lead, skip_special_tokens=False), len(lead), output)

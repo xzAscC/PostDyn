@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 import torch
@@ -135,3 +136,25 @@ def test_build_leaves_nothing_half_written(tmp_path):
         hybrid.build(trained, base, out, "mlp-back")
     assert not out.exists()
     assert list(tmp_path.glob("mlp-back*")) == []
+
+
+def test_two_jobs_can_build_the_same_model_at_once(tmp_path, monkeypatch):
+    trained, base, out = tmp_path / "trained", tmp_path / "base", tmp_path / "mlp-back"
+    _write_model(trained, 9, 1.0)
+    _write_model(base, 9, 2.0)
+    killed = tmp_path / "mlp-back.killed.tmp"      # what a killed build left hours ago
+    killed.mkdir()
+    os.utime(killed, (0, 0))
+    save = hybrid.save_file
+
+    def meanwhile(tensors, path, metadata):
+        """While this job writes its first shard, another job builds the whole model."""
+        monkeypatch.setattr(hybrid, "save_file", save)
+        monkeypatch.setattr(os, "getpid", lambda: 1)
+        hybrid.build(trained, base, out, "mlp-back")
+        save(tensors, path, metadata=metadata)
+
+    monkeypatch.setattr(hybrid, "save_file", meanwhile)
+    hybrid.build(trained, base, out, "mlp-back")
+    assert set(_weights(out)) == set(_names(9)) and (out / "hybrid.json").exists()
+    assert list(tmp_path.glob("mlp-back*")) == [out]

@@ -22,6 +22,8 @@ import importlib.metadata
 import json
 import multiprocessing
 import os
+import signal
+import socket
 import sys
 import time
 from pathlib import Path
@@ -108,11 +110,22 @@ def claim(path: Path) -> bool:
 
 
 def write_chunk(path: Path, rows: list[dict[str, Any]]) -> None:
-    """Atomic, so a file that exists is a finished chunk."""
-    temporary = path.with_suffix(".tmp")
+    """Atomic, so a file that exists is a finished chunk; it is never replaced."""
+    # Two jobs can hold one chunk (a claim older than CLAIM_HOURS is taken over): each writes a
+    # file of its own, and the samples of the first to finish stay, as scores may already use them.
+    temporary = path.with_name(f"{path.name}.{socket.gethostname()}.{os.getpid()}.tmp")
     with gzip.open(temporary, "wt") as f:
         f.writelines(json.dumps(row) + "\n" for row in rows)
-    os.replace(temporary, path)
+    if path.exists():
+        temporary.unlink()
+    else:
+        os.replace(temporary, path)
+
+
+def exit_on_sigterm() -> None:
+    """SLURM ends a job at its time limit with SIGTERM, which stops Python without cleanup and
+    would leave the claim of the chunk in work for CLAIM_HOURS. Leave through SystemExit instead."""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 
 
 def read_chunks(directory: Path) -> list[dict[str, Any]]:
@@ -127,6 +140,9 @@ def generate(args: argparse.Namespace) -> None:
     check_transformers(importlib.metadata.version("transformers"))
     from vllm import LLM, SamplingParams
 
+    if args.prompt_format == "answer" and any(KINDS[task] != "math" for task in args.tasks):
+        raise ValueError("the answer prompt is for math only: pass --tasks math500")
+    exit_on_sigterm()
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     check_settings(out_dir, args)

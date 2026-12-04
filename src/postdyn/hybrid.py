@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import socket
+import time
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -46,15 +49,22 @@ def reverted_names(names: Iterable[str], condition: str, n_layers: int) -> set[s
 
 
 def build(trained: Path, base: Path, out: Path, condition: str) -> None:
-    """Write the model to ``out``; a folder that exists is complete, so a killed job redoes it."""
+    """Write the model to ``out``; a folder that exists is complete, so a killed job redoes it.
+
+    Jobs that start together may build the same model: each writes a folder of its own, and the
+    first to finish gives ``out``.
+    """
     trained, base, out = Path(trained), Path(base), Path(out)
     n_layers = json.loads((trained / "config.json").read_text())["num_hidden_layers"]
     weight_map = json.loads((trained / INDEX).read_text())["weight_map"]
     base_map = json.loads((base / INDEX).read_text())["weight_map"]
     reverted = reverted_names(weight_map, condition, n_layers)
-    temporary = out.with_name(out.name + ".tmp")
-    shutil.rmtree(temporary, ignore_errors=True)
-    temporary.mkdir(parents=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for left in out.parent.glob(f"{out.name}.*.tmp"):  # by a killed build: nothing written for an hour
+        if time.time() - left.stat().st_mtime > 3600:
+            shutil.rmtree(left, ignore_errors=True)
+    temporary = out.with_name(f"{out.name}.{socket.gethostname()}.{os.getpid()}.tmp")
+    temporary.mkdir()
     try:
         for path in trained.iterdir():
             if path.suffix != ".safetensors":
@@ -82,7 +92,12 @@ def build(trained: Path, base: Path, out: Path, condition: str) -> None:
             "reverted": sorted(reverted),
         }
         (temporary / "hybrid.json").write_text(json.dumps(manifest, indent=2))
-        temporary.rename(out)
+        try:
+            temporary.rename(out)
+        except OSError:
+            if not out.is_dir():
+                raise
+            shutil.rmtree(temporary)  # another job has built it meanwhile
     except BaseException:
         shutil.rmtree(temporary, ignore_errors=True)
         raise

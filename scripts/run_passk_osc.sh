@@ -22,7 +22,8 @@
 # replacements with RLZERO_FORMAT=answer, use RL-Zero's own template instead: the bare question,
 # answered on a last line "Answer: ...".
 # CONDITION=auto picks when the job starts, for jobs that queue for hours, from AUTO_CONDITIONS
-# (default: the SFT conditions).
+# (default: the SFT conditions): the one furthest behind in chunks of AUTO_TASK (math500 or
+# livecodebench), among those with fewer than AUTO_TARGET chunks. Both must be set.
 # Usage: CONDITION=sft-chat RUN=passk64 SCORE=1 sbatch scripts/run_passk_osc.sh --limit 4 --samples 16
 set -euo pipefail
 
@@ -59,6 +60,8 @@ TOKENIZER="$(snapshot Olmo-3-7B-Think-SFT)"
 BASE="$(snapshot Olmo-3-1025-7B)"
 RLZERO="$(snapshot Olmo-3-7B-RL-Zero-Math)"
 if [ "$CONDITION" = auto ]; then
+    # Unset, they would fail inside pick_condition's pipes, which count that as no chunk done.
+    : "${AUTO_TASK:?set AUTO_TASK}" "${AUTO_TARGET:?set AUTO_TARGET}"
     CONDITION=$(pick_condition)
     [ -n "$CONDITION" ] || { echo "nothing left to do"; exit 0; }
 fi

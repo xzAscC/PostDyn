@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import json
+import sys
+from argparse import Namespace
+from types import SimpleNamespace
+
 import pytest
 import torch
 
 from postdyn import spectrum
+from postdyn.bench import BenchItem
 from scripts import run_spectrum
+from scripts.run_passk import read_chunks, write_chunk
 
 
 def test_complete_texts_drop_truncated_answers():
@@ -77,3 +84,74 @@ def test_a_map_is_fit_without_the_fold_it_is_used_on():
     assert maps[0].shift.item() == 0.0
     assert folds[0].stats(0, leave_out=1).sigma.item() == 1.0
     assert folds[0].stats(0, only=(1,)).sigma.item() == 9.0
+
+
+class _Tokenizer:
+    """One token per character."""
+
+    def __call__(self, text, add_special_tokens=True):
+        return {"input_ids": [ord(c) for c in text]}
+
+    def decode(self, ids, skip_special_tokens=False):
+        return "".join(map(chr, ids))
+
+    def convert_tokens_to_ids(self, token):
+        return 7
+
+
+class _LLM:
+    calls: list = []
+
+    def __init__(self, **kwargs):
+        pass
+
+    def generate(self, prompts, params):
+        _LLM.calls.append((prompts, params))
+        output = SimpleNamespace(text="!", finish_reason="stop", token_ids=[33])
+        each = params if isinstance(params, list) else [params] * len(prompts)
+        return [SimpleNamespace(outputs=[output] * p.n) for p in each]
+
+
+def _continue_run(tmp_path, monkeypatch, donor_samples, outcomes):
+    """An ablate --kind continue run on one problem, with fakes for vLLM and the tokenizer."""
+    monkeypatch.setattr(run_spectrum, "check_transformers", lambda version: None)
+    tokenizers = SimpleNamespace(from_pretrained=lambda path: _Tokenizer())
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(__version__="4.57.1", AutoTokenizer=tokenizers))
+    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=_LLM, SamplingParams=lambda **kw: Namespace(**kw)))
+    monkeypatch.setattr(run_spectrum, "load_items", lambda task, limit, source: [BenchItem("p0", "q", {"answer": "5"})])
+    _LLM.calls = []
+    root, out = tmp_path / "pass", tmp_path / "out"
+    (root / "sft-chat" / "math500").mkdir(parents=True)
+    (root / "sft-chat" / "scores").mkdir()
+    write_chunk(root / "sft-chat" / "math500" / "chunk_000000.jsonl.gz", [{"id": "p0", "samples": donor_samples}])
+    (root / "sft-chat" / "scores" / "math500.jsonl").write_text(json.dumps({"id": "p0", "outcomes": outcomes}) + "\n")
+    for fold in range(run_spectrum.FOLDS):
+        path = run_spectrum.moment_path(out, "base", "base", fold)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({"scatter": {}, "weight": 0.0, "problem_means": {}, "problem_fold": {}}, path)
+    (out / "report.json").write_text(json.dumps([{"layer": 0, "k": 1}]))
+    (out / "knobs.json").write_text(json.dumps({"samples": 2, "prefix_tokens": 4}))
+    (out / "selected.json").write_text(json.dumps(["p0"]))
+    args = Namespace(
+        pass_root=str(root), base_model="b", post_model="p", kind="continue", reverse=False, samples=2,
+        prefix_tokens=4, site="residual", k=None, layers=None, max_num_seqs=1, gpu_memory_utilization=0.5,
+        temperature=1.0, top_p=1.0, max_new_tokens=10, seed=0, out=str(out),
+    )
+    run_spectrum.ablate(args)
+    return out / "ablate" / "continue" / "math500"
+
+
+def test_a_continued_sample_has_the_token_budget_of_the_runs_it_is_compared_with(tmp_path, monkeypatch):
+    donors = [{"text": "abcdef", "finish_reason": "stop"}, {"text": "xy", "finish_reason": "stop"}]
+    chunks = _continue_run(tmp_path, monkeypatch, donors, ["correct", "correct"])
+    ((_, params),) = _LLM.calls
+    # The leads are "abcd" and "xy": prefix and generated tokens together stay within the 10 of the other runs.
+    assert [p.max_tokens for p in params] == [6, 8]
+    assert [s["tokens"] for s in read_chunks(chunks)[0]["samples"]] == [5, 3]
+
+
+def test_a_problem_without_a_donor_answer_stops_the_run_before_a_chunk_is_written(tmp_path, monkeypatch):
+    donors = [{"text": "abcdef", "finish_reason": "length"}]
+    with pytest.raises(SystemExit, match="p0"):
+        _continue_run(tmp_path, monkeypatch, donors, ["wrong"])
+    assert list((tmp_path / "out" / "ablate" / "continue" / "math500").iterdir()) == [] and _LLM.calls == []

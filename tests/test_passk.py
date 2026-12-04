@@ -4,6 +4,7 @@ import gzip
 import json
 import math
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -93,6 +94,12 @@ def test_only_the_last_closed_box_counts(text, gold, outcome):
         ("\\boxed{3}\nno.\nAnswer: 5", "3", "wrong"),
         ("Answer:", "5", "no_answer"),
         ("so x = 5", "5", "no_answer"),
+        # only a line that starts with "Answer:" and holds an answer takes the place of a box
+        ("\\boxed{7}.\nAnswer:", "7", "correct"),
+        ("\\boxed{5}.\n\nLet me double-check the answer: substituting gives 10 = 10.", "5", "correct"),
+        ("We get \\boxed{7}.\n\nAnswer: $7$\n\nNote: this answer: is final", "7", "correct"),
+        # and only a box that holds an answer takes the place of the line
+        ("Answer: 7\nPut your final answer within \\boxed{}.", "7", "correct"),
     ],
 )
 def test_the_answer_prompt_reads_the_last_final_answer(text, gold, outcome):
@@ -394,6 +401,48 @@ def test_a_failed_chunk_is_released(tmp_path, monkeypatch, fake_vllm):
     with pytest.raises(RuntimeError):
         run_passk.generate(_args(tmp_path))
     assert not list((tmp_path / "math500").glob("*.claim"))
+
+
+def test_a_job_ended_by_slurm_releases_its_chunk(tmp_path, monkeypatch, fake_vllm):
+    _items(monkeypatch)
+
+    def at_the_time_limit(self, prompts, params):
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    monkeypatch.setattr(_FakeLLM, "generate", at_the_time_limit)
+    # Python's own action for SIGTERM would end the test run here, as it ends a job without cleanup.
+    before = signal.signal(signal.SIGTERM, lambda *_: pytest.fail("generate does not handle SIGTERM"))
+    try:
+        with pytest.raises(SystemExit):
+            run_passk.generate(_args(tmp_path))
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert not list((tmp_path / "math500").glob("*.claim"))
+
+
+def test_a_finished_chunk_is_never_replaced(tmp_path):
+    chunk = tmp_path / "chunk_000000.jsonl.gz"
+    run_passk.write_chunk(chunk, [{"id": "first"}])
+    # A second job on the same chunk (it took over a claim older than CLAIM_HOURS) leaves the
+    # samples that scores may already use.
+    run_passk.write_chunk(chunk, [{"id": "second"}])
+    assert run_passk.read_chunks(tmp_path) == [{"id": "first"}]
+    assert [path.name for path in tmp_path.iterdir()] == [chunk.name]
+
+
+def test_two_jobs_write_a_chunk_through_files_of_their_own(tmp_path, monkeypatch):
+    opened, real = [], gzip.open
+    monkeypatch.setattr(gzip, "open", lambda path, mode: opened.append(path) or real(path, mode))
+    for pid in (1, 2):
+        monkeypatch.setattr(os, "getpid", lambda pid=pid: pid)
+        run_passk.write_chunk(tmp_path / "chunk_000000.jsonl.gz", [])
+    assert len(set(opened)) == 2
+
+
+def test_the_answer_prompt_refuses_a_code_task_before_the_model_loads(tmp_path, fake_vllm):
+    with pytest.raises(ValueError, match="math only"):
+        run_passk.generate(_args(tmp_path, prompt_format="answer", tasks=["math500", "livecodebench"]))
+    assert not (tmp_path / "settings.json").exists()
 
 
 def test_partial_score_marks_the_run_unfinished(tmp_path, monkeypatch, fake_vllm):

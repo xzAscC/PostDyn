@@ -83,30 +83,30 @@ def _last_box(text: str) -> str | None:
     return None
 
 
-ANSWER_LINE = re.compile(r"\banswer[ \t]*:[ \t]*(.*)$", re.I | re.M)
+# A line that starts with "Answer:", as RL-Zero's template asks; markdown marks and "Final" may come before
+# it. "answer:" inside a sentence is not one: of 13,784 RL-Zero samples it was read as the answer twice, both
+# times from text that held no answer.
+ANSWER_LINE = re.compile(r"^[ \t>#*_]*(?:final[ \t]+)?answer[ \t*]*:[ \t]*(.*)$", re.I | re.M)
 
 
-def _answer_line(text: str) -> str | None:
-    """What the last ``Answer:`` line holds, for RL-Zero's own template, which asks for the
-    answer on the last line in the form ``Answer: $Answer``. Dollar signs, bold markers and a
-    final period around it are dropped; a box inside it counts as its content."""
-    lines = ANSWER_LINE.findall(text)
-    if not lines:
-        return None
-    content = lines[-1].strip().strip("*").strip()
+def _line_answer(line: str) -> str | None:
+    """What an ``Answer:`` line holds. Dollar signs, bold markers and a final period around it are
+    dropped; a box inside it counts as its content."""
+    content = line.strip().strip("*").strip()
     if "\\boxed{" in content:
         return _last_box(content)
-    content = content.rstrip(".").strip().strip("$").strip()
-    return content or None
+    return content.rstrip(".").strip().strip("$").strip() or None
 
 
 def _final_answer(text: str) -> str | None:
     """Under RL-Zero's own template, whichever comes last: the last ``Answer:`` line or the last
-    box. The template asks for the line, but RL-Zero-Math boxed 56 of 64 smoke samples and wrote
-    the line once. Still one answer per sample, as with the box alone."""
-    lines = list(ANSWER_LINE.finditer(text))
-    if lines and lines[-1].start() > text.rfind("\\boxed{"):
-        return _answer_line(text)
+    box, of those that hold an answer. The template asks for the line (``Answer: $Answer`` on the
+    last line), but RL-Zero-Math boxed 56 of 64 smoke samples and wrote the line once. Still one
+    answer per sample, as with the box alone."""
+    for line in reversed(list(ANSWER_LINE.finditer(text))):
+        if (content := _line_answer(line.group(1))) is not None:
+            later = _last_box(text[line.end() :])
+            return content if later is None else later
     return _last_box(text)
 
 
