@@ -1,0 +1,23 @@
+configs/dl_pythia_redo.txt
+  s_f850ea0dfea324::t_a6aa555abdc565 1-4
+scripts/plot_pass_metrics.py
+  s_f850ea0dfea324::t_400049933d2015 107-111,133,220
+tests/test_checkpoint_pass.py
+  s_f850ea0dfea324::t_881276c3f33c77 266-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b9fc4bd53d4bc124d38209dcea78e5d546de0b3",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
