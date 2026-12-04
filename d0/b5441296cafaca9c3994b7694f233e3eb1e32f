@@ -1,0 +1,43 @@
+scripts/q2_common.py
+  s_4cc8f6476df7b2::t_9f079fe48e50b3 9,17,72-80,85-87,95-103,105,115,133-145
+scripts/run_q1.py
+  s_4cc8f6476df7b2::t_f372a17aab572d 30,261-275,489-507,511-516,532,534,565-567,581-583,649
+scripts/run_q1_robustness.py
+  s_4cc8f6476df7b2::t_b7492e44e88f76 21,115,299
+scripts/run_q2_exp1.py
+  s_4cc8f6476df7b2::t_e44baaa1c96ed9 204-271,281,289,314,391,427
+scripts/run_q2_exp2.py
+  s_4cc8f6476df7b2::t_f018ce83bbfe69 212-233,273,318,321,342-343,346,354,396,419,447-454,457,460
+scripts/run_q2_exp3.py
+  s_4cc8f6476df7b2::t_fa615708e82057 80,94,113,183,213
+scripts/upload_artifacts.py
+  s_4cc8f6476df7b2::t_bd920e59981135 42-43
+src/postdyn/uploader.py
+  s_4cc8f6476df7b2::t_a88354796a5327 21,188-208
+tests/test_q2_batch_resume.py
+  s_4cc8f6476df7b2::t_104f8f70f4a0a2 141-232
+tests/test_q2_common.py
+  s_4cc8f6476df7b2::t_e6cb6882b273f1 3,7-8,64-91
+tests/test_run_q1.py
+  s_4cc8f6476df7b2::t_e347705ce64271 132-230,698-730
+tests/test_run_q2.py
+  s_4cc8f6476df7b2::t_fbcdef7d382929 583-628
+tests/test_upload_artifacts.py
+  s_4cc8f6476df7b2::t_7ff057c99c341f 69-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0b5441296cafaca9c3994b7694f233e3eb1e32f",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
