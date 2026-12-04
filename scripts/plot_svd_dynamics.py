@@ -262,27 +262,31 @@ def _step_axis(ax: Any, steps: list[int], spacing: bool = True, tokens: int | No
     ax.set_xlabel("Training Tokens" if tokens else "Training Step")
 
 
-def _linear_step_axis(ax: Any, steps: list[int], tokens: int | None = None) -> None:
+def _linear_step_axis(ax: Any, steps: list[int], tokens: int | None = None, bins: int = 8) -> None:
     """A linear axis of training steps: Pythia's checkpoints every 1000 steps take nearly all of the width.
-    With `tokens` (per step), the ticks name the tokens seen."""
+    With `tokens` (per step), the ticks name the tokens seen; at most `bins` intervals between ticks."""
     ax.set_xscale("linear")
     ax.set_xlim(0, max(steps))
     if tokens:
-        marks = [m for m in MaxNLocator(nbins=8, steps=[1, 2, 5, 10]).tick_values(0, max(steps) * tokens)
+        marks = [m for m in MaxNLocator(nbins=bins, steps=[1, 2, 5, 10]).tick_values(0, max(steps) * tokens)
                  if m <= max(steps) * tokens]
         ax.set_xticks([m / tokens for m in marks], [token_label(m) if m else "0" for m in marks])
     else:
-        ax.xaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=bins, steps=[1, 2, 5, 10]))
         ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x / 1000:g}k" if x else "0"))
     ax.set_xlabel("Training Tokens" if tokens else "Training Step")
 
 
-def _log_steps_y(ax: Any) -> None:
-    """A log y axis of training steps, labelled in thousands."""
+def _log_steps_y(ax: Any, tokens: int | None = None) -> None:
+    """A log y axis of training steps, labelled in thousands, or in the tokens seen given `tokens` per step."""
     ax.set_yscale("log")
     low, high = ax.get_ylim()
-    marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
-    ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
+    if tokens:
+        seen = [m for m in (1e9, 2e9, 5e9, 1e10, 2e10, 5e10, 1e11, 2e11, 5e11) if low <= m / tokens <= high]
+        ax.set_yticks([m / tokens for m in seen], [token_label(m) for m in seen])
+    else:
+        marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
+        ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
     ax.minorticks_off()
 
 
@@ -304,12 +308,13 @@ def main(argv: list[str] | None = None) -> None:
     _style()
     records = load(args.run)
     column = [("", records)]
-    figures = {"svd_shares": chains.fig_shares([("", chains.segments_of(records))], log=True),
-               "svd_classes": chains.fig_classes(column, log=True, tokens={"": PYTHIA_TOKENS}),
-               "svd_overlap": chains.fig_overlap_prev(column, log=True),
-               "svd_halfstep": chains.fig_halfstep(column, log=True),
-               "svd_spectrum": chains.fig_spectrum([("", records, Path(args.run))], log=True),
-               "svd_overlap_final": chains.fig_overlap(column, log=True)}
+    tokens = {"": PYTHIA_TOKENS}
+    figures = {"svd_shares": chains.fig_shares([("", chains.segments_of(records))], log=True, tokens=tokens),
+               "svd_classes": chains.fig_classes(column, log=True, tokens=tokens),
+               "svd_overlap": chains.fig_overlap_prev(column, log=True, tokens=tokens),
+               "svd_halfstep": chains.fig_halfstep(column, log=True, tokens=tokens),
+               "svd_spectrum": chains.fig_spectrum([("", records, Path(args.run))], log=True, tokens=tokens),
+               "svd_overlap_final": chains.fig_overlap(column, log=True, tokens=tokens)}
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     for name, fig in figures.items():
@@ -319,8 +324,7 @@ def main(argv: list[str] | None = None) -> None:
         for tau in TAUS:
             for linear in (False, True):
                 if variant := class_variant(str(tau), inside, linear):
-                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear, tokens={"": PYTHIA_TOKENS}),
-                         out, "svd_classes" + variant)
+                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear, tokens=tokens), out, "svd_classes" + variant)
 
 
 if __name__ == "__main__":

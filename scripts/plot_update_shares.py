@@ -82,6 +82,11 @@ def step_label(step: int) -> str:
     return f"{step / 1000:.1f}k".replace(".0k", "k") if step >= 1000 else str(step)
 
 
+def _label(step: int, tokens: int | None = None) -> str:
+    """A step, or the tokens seen by then given `tokens` per step."""
+    return dynamics.token_label(step * tokens) if tokens else step_label(step)
+
+
 MIN_WIDTH = 4.5      # a column is at least this many cells wide, so that its title fits
 
 
@@ -91,10 +96,11 @@ def _widths(counts: list[int]) -> dict[str, list[float]]:
 
 def _cells(axes: Any, steps: list[int], tokens: int | None = None) -> None:
     """One cell per segment on the x axis of a column; the bottom axis names every fourth step, counted from
-    the last one (none in a column of one segment), or the tokens seen by then, given `tokens` per step."""
+    the last one (none in a column of one segment), or every fifth count of tokens seen by then (wider labels),
+    given `tokens` per step."""
     count = len(steps)
-    marks = list(range(count - 1, -1, -4))[::-1] if count > 1 else []
-    labels = [dynamics.token_label(steps[m] * tokens) if tokens else step_label(steps[m]) for m in marks]
+    marks = list(range(count - 1, -1, -5 if tokens else -4))[::-1] if count > 1 else []
+    labels = [_label(steps[m], tokens) for m in marks]
     for ax in axes:
         ax.set_xlim(0, count)
         ax.set_xticks([m + 0.5 for m in marks], labels if ax is axes[-1] else [])
@@ -133,8 +139,19 @@ def _grid(rows: int, chains: list[Any], height: float, log: bool, sharey: Any = 
                         sharey=sharey, gridspec_kw=widths | kwargs)
 
 
-def _xlabel(fig: Figure, log: bool) -> None:
-    fig.supxlabel("Training Step" if log else "Step at the End of the Segment, within Its Stage", fontsize=8)
+def _xlabel(fig: Figure, log: bool, tokens: dict[str, int] | None = None, titles: list[str] | None = None,
+            segment: bool = True) -> None:
+    """Steps, or tokens where `tokens` gives the tokens per step of a column (by title); in a figure of stages
+    whose post-training columns have none, both. `segment`: the values belong to the segments' ends."""
+    if log:
+        text = "Training Tokens" if tokens else "Training Step"
+    elif not tokens:
+        text = "Step at the End of the Segment, within Its Stage" if segment else "Step within Its Stage"
+    elif all(title in tokens for title in titles or []):
+        text = "Tokens at the End of the Segment, within Its Stage" if segment else "Tokens within Its Stage"
+    else:
+        text = "Tokens (Pretraining) or Steps (Post-Training) within the Stage"
+    fig.supxlabel(text, fontsize=8)
 
 
 def segments_of(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -148,8 +165,10 @@ def segments_of(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def fig_shares(chains: Chains, log: bool = False) -> Figure:
-    """`chains` hold records of run_update_shares.py (segments, in order, each starting where the last ended)."""
+def fig_shares(chains: Chains, log: bool = False, tokens: dict[str, int] | None = None) -> Figure:
+    """`chains` hold records of run_update_shares.py (segments, in order, each starting where the last ended);
+    `tokens`: tokens per step of the columns, by title (as in fig_classes)."""
+    tokens = tokens or {}
     layers = next(len(r["shares"]["share"]) for _, records in chains for r in records if r["shares"]) // 2
     checkpoints = [(title, [records[0]["prev"], *[r["step"] for r in records]]) for title, records in chains]
     fig, axes = _grid(3, checkpoints, 3.7, log, height_ratios=[0.7, 1, 1])
@@ -167,11 +186,11 @@ def fig_shares(chains: Chains, log: bool = False) -> Figure:
             image = ax.pcolormesh(_edges(steps, log), np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r",
                                   norm=share_norm(2 * layers), rasterized=True)
             ax.set_yticks(range(0, layers, 8 if layers > 16 else 2))
-        _segment_axis(axes[:, column], steps, log)
+        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
     axes[0, 0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
     axes[1, 0].set_ylabel("Attention Layer")
     axes[2, 0].set_ylabel("MLP Layer")
-    _xlabel(fig, log)
+    _xlabel(fig, log, tokens, [title for title, _ in chains])
     drawn = np.array([value for _, records in chains for r in records if r["shares"] for value in r["shares"]["share"].values()])
     share_colorbar(fig, image, axes[1:, :], 2 * layers, drawn, shrink=0.9, pad=0.015)
     return fig
@@ -192,17 +211,14 @@ def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False, linear: boo
         axes[0, column].set_title(title, fontsize=7)
         _segment_axis(axes[:, column], steps, log, linear, tokens.get(title))
     dynamics.class_labels(fig, axes[:, 0])
-    if not tokens:
-        _xlabel(fig, log)
-    elif log or len(tokens) == len(chains):
-        fig.supxlabel("Training Tokens" if log else "Tokens within the Stage", fontsize=8)
-    else:
-        fig.supxlabel("Tokens (Pretraining) or Steps (Post-Training) within the Stage", fontsize=8)
+    _xlabel(fig, log, tokens, [title for title, _ in chains])
     return fig
 
 
-def fig_overlap_prev(chains: Chains, log: bool = False) -> Figure:
-    """Overlap of the top subspace with the previous checkpoint, one line per layer (dark: first layer)."""
+def fig_overlap_prev(chains: Chains, log: bool = False, tokens: dict[str, int] | None = None) -> Figure:
+    """Overlap of the top subspace with the previous checkpoint, one line per layer (dark: first layer);
+    `tokens` as in fig_classes."""
+    tokens = tokens or {}
     layers = dynamics.layers_of(chains[0][1])
     colors = plt.get_cmap("viridis")(np.linspace(0, 0.92, layers))
     fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
@@ -216,9 +232,9 @@ def fig_overlap_prev(chains: Chains, log: bool = False) -> Figure:
             ax.set_ylim(0, 1.02)
             ax.grid(axis="y")
         axes[0, column].set_title(title, fontsize=7)
-        _segment_axis(axes[:, column], steps, log)
+        _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
     dynamics.row_labels(axes[:, 0], "Overlap with Previous")
-    _xlabel(fig, log)
+    _xlabel(fig, log, tokens, [title for title, _ in chains])
     scalar = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(0, (layers - 1) / 0.92))
     bar = fig.colorbar(scalar, ax=axes, shrink=0.6, pad=0.015, ticks=range(0, layers, 2 if layers <= 16 else 8),
                        boundaries=np.arange(-0.5, layers))
@@ -227,9 +243,10 @@ def fig_overlap_prev(chains: Chains, log: bool = False) -> Figure:
     return fig
 
 
-def fig_halfstep(chains: Chains, log: bool = False) -> Figure:
+def fig_halfstep(chains: Chains, log: bool = False, tokens: dict[str, int] | None = None) -> Figure:
     """Per layer, the first checkpoint from which the overlap with the column's last checkpoint stays at or above
-    one half; rows W_t and dW_t, a line for W_down and one for OV."""
+    one half; rows W_t and dW_t, a line for W_down and one for OV; `tokens` as in fig_classes."""
+    tokens = tokens or {}
     styles = {"down": ("#007E80", "o"), "ov": ("#B77544", "s")}
     layers = dynamics.layers_of(chains[0][1])
     fig, axes = plt.subplots(len(dynamics.KINDS), len(chains), figsize=(FULL, 2.9), layout="constrained", squeeze=False)
@@ -249,26 +266,28 @@ def fig_halfstep(chains: Chains, log: bool = False) -> Figure:
             ax.grid(axis="y")
             if log:
                 ax.set_yscale("log")
-                dynamics._log_steps_y(ax)
+                dynamics._log_steps_y(ax, tokens.get(title))
             else:
                 marks = list(range(len(steps) - 1, -1, -4))[::-1]
                 ax.set_ylim(-0.5, len(steps) - 0.5)
-                ax.set_yticks(marks, [step_label(steps[m]) for m in marks])
+                ax.set_yticks(marks, [_label(steps[m], tokens.get(title)) for m in marks])
             if ax is not axes[-1, column]:
                 ax.tick_params(labelbottom=False)
         axes[0, column].set_title(title, fontsize=7)
     for ax, kind in zip(axes[:, 0], dynamics.KINDS):
         ax.set_ylabel(dynamics.KINDS[kind])
-    fig.supylabel("First Step with Overlap ≥ 0.5 with the Last Checkpoint", fontsize=8)
+    fig.supylabel(f"{'Tokens' if tokens else 'Steps'} until Overlap ≥ 0.5 with the Last Checkpoint", fontsize=8)
     fig.supxlabel("Layer", fontsize=8)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=2)
     return fig
 
 
-def fig_spectrum(columns: list[tuple[str, list[dict[str, Any]], Path]], log: bool = False) -> Figure:
+def fig_spectrum(columns: list[tuple[str, list[dict[str, Any]], Path]], log: bool = False,
+                 tokens: dict[str, int] | None = None) -> Figure:
     """Singular values of W_down at fixed ranks at each checkpoint, in the first, a middle and the last layer;
-    `columns` hold (title, records, run folder with steps/step<N>.safetensors)."""
+    `columns` hold (title, records, run folder with steps/step<N>.safetensors); `tokens` as in fig_classes."""
+    tokens = tokens or {}
     from safetensors import safe_open
 
     layers = dynamics.layers_of(columns[0][1])
@@ -294,25 +313,26 @@ def fig_spectrum(columns: list[tuple[str, list[dict[str, Any]], Path]], log: boo
             ax.grid(axis="y")
         axes[0, column].set_title(title, fontsize=7)
         if log:
-            _segment_axis(axes[:, column], steps, log)
+            _segment_axis(axes[:, column], steps, log, tokens=tokens.get(title))
         else:      # values at the checkpoints, the edges of the cells
             marks = list(range(len(steps) - 1, -1, -4))[::-1]
             for ax in axes[:, column]:
                 ax.set_xlim(0, len(steps) - 1)
-                ax.set_xticks(marks, [step_label(steps[m]) for m in marks] if ax is axes[-1, column] else [])
+                ax.set_xticks(marks, [_label(steps[m], tokens.get(title)) for m in marks] if ax is axes[-1, column] else [])
     for ax, layer in zip(axes[:, 0], picks):
         ax.set_ylabel(f"Layer {layer}")
     fig.supylabel("Singular Value of $W_{down}$", fontsize=8)
-    fig.supxlabel("Training Step" if log else "Step within Its Stage", fontsize=8)
+    _xlabel(fig, log, tokens, [title for title, _, _ in columns], segment=False)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=len(ranks), title="Rank of the Singular Value",
                columnspacing=1.0, handlelength=1.2)
     return fig
 
 
-def fig_overlap(chains: Chains, log: bool = False) -> Figure:
+def fig_overlap(chains: Chains, log: bool = False, tokens: dict[str, int] | None = None) -> Figure:
     """Overlap of the top write subspace of dW_t with that of the column's last checkpoint: mean over the
-    layers (line) and the range between them (band)."""
+    layers (line) and the range between them (band); `tokens` as in fig_classes."""
+    tokens = tokens or {}
     colors = {"down": "#007E80", "ov": "#B77544"}
     fig, axes = _grid(1, chains, 1.9, log)
     for column, (title, records) in enumerate(chains):
@@ -333,9 +353,9 @@ def fig_overlap(chains: Chains, log: bool = False) -> Figure:
         ax.set_title(title, fontsize=7)
         ax.set_ylim(0, 1.02)
         ax.grid(axis="y")
-        _segment_axis([ax], steps, log)
+        _segment_axis([ax], steps, log, tokens=tokens.get(title))
     axes[0, 0].set_ylabel("Overlap of $\\Delta W_t$ with\nthe Last $\\Delta W$", linespacing=0.9)
-    fig.supxlabel("Training Step" if log else "Step within Its Stage", fontsize=8)
+    _xlabel(fig, log, tokens, [title for title, _ in chains])
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=2)
     return fig
@@ -352,15 +372,16 @@ def main(argv: list[str] | None = None) -> None:
     config = json.loads(Path(args.config).read_text())
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
-    figures = {"update_shares": fig_shares(load(args.run, config))}
+    tokens = {chain["short"]: chain["tokens_per_step"] for chain in config["chains"] if "tokens_per_step" in chain}
+    figures = {"update_shares": fig_shares(load(args.run, config), tokens=tokens)}
     if args.dynamics:
         runs = [(title, dynamics.load(run), run) for title, run in dynamics_runs(args.dynamics, config)]
         runs = [column for column in runs if len(column[1]) > 1]
         chains = [(title, records) for title, records, _ in runs]
-        tokens = {chain["short"]: chain["tokens_per_step"] for chain in config["chains"] if "tokens_per_step" in chain}
-        figures |= {"chain_classes": fig_classes(chains, tokens=tokens), "chain_overlap_prev": fig_overlap_prev(chains),
-                    "chain_halfstep": fig_halfstep(chains), "chain_spectrum": fig_spectrum(runs),
-                    "chain_overlap": fig_overlap(chains)}
+        figures |= {"chain_classes": fig_classes(chains, tokens=tokens),
+                    "chain_overlap_prev": fig_overlap_prev(chains, tokens=tokens),
+                    "chain_halfstep": fig_halfstep(chains, tokens=tokens), "chain_spectrum": fig_spectrum(runs, tokens=tokens),
+                    "chain_overlap": fig_overlap(chains, tokens=tokens)}
         for inside in dynamics.INSIDES:      # the five classes with other thresholds
             redone = [(title, dynamics.rethreshold(records, run, inside)) for title, records, run in runs]
             for tau in dynamics.TAUS:

@@ -37,7 +37,16 @@ sys.path.insert(0, str(ROOT / "src"))
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts import plot_svd_features as features  # noqa: E402
 from scripts import plot_update_shares as chains_plot  # noqa: E402
-from scripts.plot_svd_dynamics import FULL, MUTED, _log_steps_y, _step_axis, _style, _x  # noqa: E402
+from scripts.plot_svd_dynamics import (  # noqa: E402
+    FULL,
+    MUTED,
+    PYTHIA_TOKENS,
+    _linear_step_axis,
+    _log_steps_y,
+    _step_axis,
+    _style,
+    _x,
+)
 
 Series = tuple[list[int], list[float]]
 
@@ -93,16 +102,16 @@ def fig_sizes(runs: dict[str, Path]) -> Figure:
         ax.set_ylabel(label)
         ax.grid(axis="y")
         if ax.lines:
-            _step_axis(ax, [1, int(max(line.get_xdata().max() for line in ax.lines))])
+            _step_axis(ax, [1, int(max(line.get_xdata().max() for line in ax.lines))], tokens=PYTHIA_TOKENS)
     share.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
     for ax in (down, ov):
         ax.set_ylim(0, 102)
     for ax in (share, down, ov):
         ax.set_xlabel("")
     half.set_title("(f) $W_{down}$ Subspace")
-    half.set_ylabel("First Step with Overlap\n≥ 0.5 with Final", linespacing=0.9)
+    half.set_ylabel("Tokens until Overlap\n≥ 0.5 with Final", linespacing=0.9)
     half.set_xlabel("Relative Depth of the Layer")
-    _log_steps_y(half)
+    _log_steps_y(half, PYTHIA_TOKENS)
     half.grid(axis="y")
     handles, labels = share.get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=len(runs))
@@ -139,15 +148,6 @@ def aligned_r(a: Series, b: Series) -> float:
 # or to the one SAME_COLUMN gives (OLMo 2's first round of RL sits under the RL of OLMo 3).
 STAGES = ["Pre 1", "Pre 2", "Pre 3", "SFT", "DPO", "RL", "RL 2", "RL-Zero"]
 SAME_COLUMN = {"RL 1": "RL"}
-
-
-def _step_ticks(ax: Any, log: bool, count: int = 2) -> None:
-    """Few ticks on a narrow axis of steps, labelled 1k, 48k, 1.4M."""
-    from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullLocator
-
-    ax.xaxis.set_major_locator(LogLocator(numticks=3) if log else MaxNLocator(count, integer=True))
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: chains_plot.step_label(round(x))))
 
 
 def _progress_ticks(ax: Any, log: bool) -> None:
@@ -188,13 +188,12 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
         series.append((steps, part))
         for ax in pythia:
             ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, label=name)
-    _step_axis(pythia[0], [int(min(pythia[0].lines[0].get_xdata())), int(max(pythia[0].lines[0].get_xdata()))], spacing=False)
+    first, last = (int(f(pythia[0].lines[0].get_xdata())) for f in (min, max))
+    _step_axis(pythia[0], [first, last], spacing=False, tokens=PYTHIA_TOKENS)
     pythia[0].set_xlabel("")
-    pythia[1].set_xlim(0, max(pythia[1].lines[0].get_xdata()))
-    _step_ticks(pythia[1], log=False, count=4)
-    pythia[1].set_xlabel("Training Step")
-    pythia[0].set_ylabel("Log Step Axis\nAttention's Part (%)", linespacing=0.9)
-    pythia[1].set_ylabel("Linear Step Axis\nAttention's Part (%)", linespacing=0.9)
+    _linear_step_axis(pythia[1], [0, last], tokens=PYTHIA_TOKENS, bins=4)
+    pythia[0].set_ylabel("Log Token Axis\nAttention's Part (%)", linespacing=0.9)
+    pythia[1].set_ylabel("Linear Token Axis\nAttention's Part (%)", linespacing=0.9)
     if len(series) > 1:      # the two phases, each with the mean correlation between the sizes above it
         early, late = size_similarity(series, PHASE_SPLIT)
         low, high = pythia[0].get_xlim()

@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES  # noqa: E402
 from postdyn.svd_labels import CATEGORIES  # noqa: E402
-from scripts.plot_svd_dynamics import FULL, MUTED, _step_axis, _style, _x, excluded_steps  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _step_axis, _style, _x, excluded_steps  # noqa: E402
 
 LABELS = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "none": "Not Specific"}
 COLORS = {"qa": "#4C78A8", "math": "#B77544", "coding": "#3C8966", "general": "#8471AA", "none": "#C9D1D6"}
@@ -124,7 +124,7 @@ def fig_classes(meta: dict[str, Any], labels: dict[int, torch.Tensor]) -> Figure
                      labels=[LABELS[n] for n in names], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Top Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=len(names))
@@ -141,7 +141,7 @@ def fig_transitions(changes: dict[int, dict[str, np.ndarray]]) -> Figure:
                      labels=[c.capitalize() for c in CHANGES], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Top Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=3)
@@ -188,7 +188,7 @@ def fig_label_scores(labels: Labels) -> Figure:
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # chance: half of the examples are active
         ax.set_title(f"({letter}) {title}")
         ax.grid(axis="y")
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Detection Accuracy (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=2)
@@ -205,7 +205,7 @@ def fig_label_categories(labels: Labels) -> Figure:
                      labels=[names[c] for c in CATEGORIES], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Labelled Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=len(CATEGORIES))
