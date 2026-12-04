@@ -122,16 +122,22 @@ def fig_sizes(runs: dict[str, Path]) -> Figure:
 PHASE_SPLIT = 10000
 
 
-def size_similarity(series: list[Series], split: int) -> tuple[float, float]:
-    """Mean Pearson r over all pairs of models, of the attention's part at the segments every model has, for the
-    segments ending at or before `split` and for those after it."""
-    common = sorted(set.intersection(*(set(steps) for steps, _ in series)))
+def pair_r(series: list[Series], steps: list[int]) -> float:
+    """Mean Pearson r over all pairs of models, of the attention's part at the segments ending at `steps`."""
     values = [dict(zip(*one)) for one in series]
-    means = []
-    for phase in ([s for s in common if s <= split], [s for s in common if s > split]):
-        pairs = itertools.combinations(values, 2)
-        means.append(float(np.mean([np.corrcoef([a[s] for s in phase], [b[s] for s in phase])[0, 1] for a, b in pairs])))
-    return means[0], means[1]
+    pairs = itertools.combinations(values, 2)
+    return float(np.mean([np.corrcoef([a[s] for s in steps], [b[s] for s in steps])[0, 1] for a, b in pairs]))
+
+
+def common_steps(series: list[Series]) -> list[int]:
+    """The segments (by their later step) that every model has."""
+    return sorted(set.intersection(*(set(steps) for steps, _ in series)))
+
+
+def size_similarity(series: list[Series], split: int) -> tuple[float, float]:
+    """pair_r at the segments every model has, for the segments ending at or before `split` and for those after it."""
+    common = common_steps(series)
+    return pair_r(series, [s for s in common if s <= split]), pair_r(series, [s for s in common if s > split])
 
 
 def aligned_r(a: Series, b: Series) -> float:
@@ -169,17 +175,21 @@ def _progress_ticks(ax: Any, log: bool) -> None:
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{100 * x:g}%" if x else "0"))
 
 
-def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[dict[str, Any]]]]]) -> Figure:
+def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[dict[str, Any]]]]],
+                 rows: tuple[str, ...] = ("log", "linear"), split: int | None = PHASE_SPLIT) -> Figure:
     """The attention's part of the update per weight over training, one line per model and one point per segment
     (at its later step). Left: runs of run_svd_dynamics.py (the Pythia sizes); right: models whose training is a
     list of stages (title, records of run_update_shares.py), one column per stage, by progress through the stage
     (step / last step of the stage), so that models with different stage lengths line up; where two models or more
-    have three segments or more in a stage, their aligned_r (mean_aligned_r for more than two) is written in it. The top row has log x axes, the
-    bottom row linear ones; all panels share the y axis. A stage of one segment without a step count (checkpoints
-    0 and 1 only) is a line across its column."""
+    have three segments or more in a stage, their aligned_r (mean_aligned_r for more than two) is written in it.
+    `rows`: one row per kind of x axis, "log" or "linear"; all panels share the y axis. Pythia's sizes are compared
+    (size_similarity) before and after `split`, the first phase shaded, or with split None over the whole run. A
+    stage of one segment without a step count (checkpoints 0 and 1 only) is a line across its column."""
     # one grid, so that the rows line up: the Pythia column, an empty gap, one column per stage
-    fig, axes = plt.subplots(2, 2 + len(STAGES), figsize=(FULL, 3.9), layout="constrained", sharey=True,
+    fig, axes = plt.subplots(len(rows), 2 + len(STAGES), figsize=(FULL, 0.9 + 1.5 * len(rows)), layout="constrained",
+                             sharey=True, squeeze=False,
                              gridspec_kw={"width_ratios": [5, 0.2, 2.5] + [1] * (len(STAGES) - 2) + [1.2]})
+    row = {kind: axes[index] for index, kind in enumerate(rows)}
     pythia, olmo = axes[:, 0], axes[:, 2:]
     for ax in axes[:, 1]:
         ax.set_axis_off()
@@ -194,22 +204,33 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
         for ax in pythia:
             ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, label=name)
     first, last = (int(f(pythia[0].lines[0].get_xdata())) for f in (min, max))
-    _step_axis(pythia[0], [first, last], spacing=False, tokens=PYTHIA_TOKENS)
-    pythia[0].set_xlabel("")
-    _linear_step_axis(pythia[1], [0, last], tokens=PYTHIA_TOKENS, bins=4)
-    pythia[0].set_ylabel("Log Token Axis\nAttention's Part (%)", linespacing=0.9)
-    pythia[1].set_ylabel("Linear Token Axis\nAttention's Part (%)", linespacing=0.9)
-    if len(series) > 1:      # the two phases, each with the mean correlation between the sizes above it
-        early, late = size_similarity(series, PHASE_SPLIT)
-        low, high = pythia[0].get_xlim()
-        for ax in pythia:      # the first phase shaded
-            ax.axvspan(0, PHASE_SPLIT, color=MUTED, alpha=0.12, linewidth=0, zorder=0)
-        for (start, end), r in (((low, PHASE_SPLIT), early), ((PHASE_SPLIT, high), late)):
-            pythia[0].text(np.sqrt(start * end), 1.02, rf"$\bar{{r}}$ = {r:.2f}", transform=pythia[0].get_xaxis_transform(),
-                           ha="center", va="bottom", fontsize=6.5, color=MUTED)
+    if "log" in row:
+        _step_axis(row["log"][0], [first, last], spacing=False, tokens=PYTHIA_TOKENS)
+        if len(rows) > 1:      # the token label once, under the lowest row
+            row["log"][0].set_xlabel("")
+        row["log"][0].set_ylabel("Log Token Axis\nAttention's Part (%)", linespacing=0.9)
+    if "linear" in row:
+        _linear_step_axis(row["linear"][0], [0, last], tokens=PYTHIA_TOKENS, bins=4)
+        row["linear"][0].set_ylabel("Linear Token Axis\nAttention's Part (%)", linespacing=0.9)
+    top = pythia[0]
+    if len(series) > 1 and split is None:      # one mean correlation between the sizes, over the whole run
+        top.text(0.98, 1.02, rf"$\bar{{r}}$ = {pair_r(series, common_steps(series)):.2f}", transform=top.transAxes,
+                 ha="right", va="bottom", fontsize=6.5, color=MUTED)
+    elif len(series) > 1:      # the two phases, the first shaded, each with the mean correlation between the sizes
+        early, late = size_similarity(series, split)
+        for ax in pythia:
+            ax.axvspan(0, split, color=MUTED, alpha=0.12, linewidth=0, zorder=0)
+        if rows[0] == "log":      # each r over its phase
+            low, high = top.get_xlim()
+            for (start, end), r in (((low, split), early), ((split, high), late)):
+                top.text(np.sqrt(start * end), 1.02, rf"$\bar{{r}}$ = {r:.2f}", transform=top.get_xaxis_transform(),
+                         ha="center", va="bottom", fontsize=6.5, color=MUTED)
+        else:      # the shaded phase is too narrow on a linear axis to write in: both in the empty lower right
+            top.text(0.98, 0.04, rf"$\bar{{r}}$: shaded {early:.2f}, after {late:.2f}", transform=top.transAxes,
+                     ha="right", va="bottom", fontsize=6.5, color=MUTED)
     colors = ["#007E80", "#B77544", "#7A5CA3"]
     for column, stage in enumerate(STAGES):
-        top, bottom = olmo[:, column]
+        stage_axes = olmo[:, column]
         ends: list[float] = []
         curves = []      # (progress, part) of each model with three segments or more
         for (name, chains), color in zip(models.items(), colors):
@@ -218,7 +239,7 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
                     continue
                 steps, part = attention_part(sorted(records, key=lambda r: r["step"]))
                 drawn += part
-                for ax in (top, bottom):
+                for ax in stage_axes:
                     if steps == [1]:      # the whole stage is one segment: no steps to place it at
                         ax.plot([0, 1], [100 * part[0]] * 2, color=color, linewidth=0.9, transform=ax.get_yaxis_transform())
                         ax.plot([0.5], [100 * part[0]], color=color, marker="o", markersize=2, transform=ax.get_yaxis_transform())
@@ -229,23 +250,23 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
                     ends += list(np.array(steps) / max(steps))
                 if len(steps) >= 3:
                     curves.append((np.array(steps) / max(steps), part))
-        top.set_title(stage, fontsize=6.5)
-        if ends:
-            top.set_xscale("log")
-            top.set_xlim(min(ends) / 1.4, 1.4)
-            _progress_ticks(top, log=True)
-            bottom.set_xlim(0, 1.05)
-            _progress_ticks(bottom, log=False)
-        else:
-            for ax in (top, bottom):
+        stage_axes[0].set_title(stage, fontsize=6.5)
+        for ax, kind in zip(stage_axes, rows):
+            if not ends:
                 ax.set_xticks([])
+            elif kind == "log":
+                ax.set_xscale("log")
+                ax.set_xlim(min(ends) / 1.4, 1.4)
+                _progress_ticks(ax, log=True)
+            else:
+                ax.set_xlim(0, 1.05)
+                _progress_ticks(ax, log=False)
+            ax.tick_params(axis="x", labelsize=6, labelrotation=90)
         if len(curves) >= 2:      # r of two models; with more, r̄ over their pairs
             label = "r" if len(curves) == 2 else r"$\bar{r}$"
-            top.text(0.5, 0.97, f"{label} = {mean_aligned_r(curves):.2f}", transform=top.transAxes, ha="center",
-                     va="top", fontsize=5.5, color=MUTED)      # at the top: the curves of the stages stay low
-        for ax in (top, bottom):
-            ax.tick_params(axis="x", labelsize=6, labelrotation=90)
-    olmo[1, 0].set_xlabel("OLMo: Progress within Stage", loc="left")      # step / last step of the stage
+            stage_axes[0].text(0.5, 0.97, f"{label} = {mean_aligned_r(curves):.2f}", transform=stage_axes[0].transAxes,
+                               ha="center", va="top", fontsize=5.5, color=MUTED)      # at the top: the curves stay low
+    olmo[-1, 0].set_xlabel("OLMo: Progress within Stage", loc="left")      # step / last step of the stage
     every = [*pythia, *olmo.ravel()]
     values = 100 * np.array(drawn)
     for ax in every:
@@ -267,6 +288,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--figs", default="figs/svd/sizes")
     parser.add_argument("--chains", action="append", default=[], metavar="NAME=RUN:CONFIG",
                         help="a model trained in stages: the output of run_update_shares.py and its chains file")
+    parser.add_argument("--whole", action="store_true",
+                        help="svd_families compares the sizes over the whole run, not in two phases")
     args = parser.parse_args(argv)
     _style()
     # a size is named by its folder: logs/svd/pythia-1b and logs/pass/pythia-12b-pass give 1b and 12b
@@ -278,7 +301,10 @@ def main(argv: list[str] | None = None) -> None:
             name, run_config = item.split("=", 1)
             run, config = run_config.rsplit(":", 1)
             models[name] = chains_plot.load(run, json.loads(Path(config).read_text()))
-        figures["svd_families"] = fig_families(runs, models)
+        split = None if args.whole else PHASE_SPLIT
+        figures["svd_families"] = fig_families(runs, models, split=split)
+        for kind, suffix in (("log", "log"), ("linear", "lin")):      # one row each, for a page with axis buttons
+            figures[f"svd_families-{suffix}"] = fig_families(runs, models, rows=(kind,), split=split)
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     for name, fig in figures.items():

@@ -199,9 +199,15 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert len(fig.axes) == 2 * (2 + len(sizes.STAGES))      # rows log and linear: Pythia, a gap, one per stage
     assert list(pre.lines[0].get_xdata()) == [0.5, 1] and list(pre.lines[0].get_ydata()) == pytest.approx([30, 30])      # by progress
     assert list(dpo.lines[0].get_xdata()) == [0, 1]      # one segment without steps: across the column
+    staged = sizes.chains_plot.load(tmp_path / "staged", config)
+    one = sizes.fig_families({"small": out, "large": out}, {"Other 1B": staged}, rows=("linear",), split=None)
+    assert len(one.axes) == 2 + len(sizes.STAGES)      # one row: the linear axis only
+    assert one.axes[2].get_xscale() == "linear" and list(one.axes[2].lines[0].get_xdata()) == [0.5, 1]
+    assert any("r}$ = 1.00" in t.get_text() for t in one.axes[0].texts)      # one r over the whole run
     same, mirrored = ([1, 2, 3, 4], [0.1, 0.3, 0.2, 0.4]), ([1, 2, 3, 4], [0.4, 0.2, 0.3, 0.1])
     assert sizes.size_similarity([same, same], 2) == pytest.approx((1, 1))      # r of the phases before and after
     assert sizes.size_similarity([same, mirrored], 2)[1] == pytest.approx(-1)
+    assert sizes.pair_r([same, mirrored], sizes.common_steps([same, mirrored])) == pytest.approx(-1)
     shifted = ([2, 3, 4, 5], [0.3, 0.2, 0.4, 0.5])      # x of one curve at other places: compared where both are
     assert sizes.aligned_r(same, same) == pytest.approx(1)
     assert sizes.aligned_r(same, mirrored) == pytest.approx(-1)
@@ -209,7 +215,10 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert sizes.mean_aligned_r([same, mirrored]) == pytest.approx(-1)      # one pair: its r
     assert sizes.mean_aligned_r([same, same, mirrored]) == pytest.approx(-1 / 3)      # pairs: 1, -1, -1
     sizes.main([str(out), "--figs", str(figs), "--chains", f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
-    assert (figs / "svd_families.pdf").is_file()
+    assert all((figs / f"svd_families{suffix}.pdf").is_file() for suffix in ("", "-log", "-lin"))
+    sizes.main([str(out), "--figs", str(tmp_path / "whole"), "--whole", "--chains",
+                f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
+    assert (tmp_path / "whole" / "svd_families-lin.pdf").is_file()
     # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
     for run in (out, tmp_path / "svd-features"):
         (run / "excluded.json").write_text("[1]")
