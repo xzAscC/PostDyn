@@ -50,19 +50,24 @@ def join(parts: list[Path], target: Path) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", help="folder that holds the run folders")
-    parser.add_argument("prefix", help="run folders are <prefix><chain name>[-p<i>]")
+    parser.add_argument("prefix", help="run folders are <prefix><chain name><suffix>[-p<i>]")
+    parser.add_argument("--suffix", default="")
     parser.add_argument("--config", required=True)
+    parser.add_argument("--no-shares", action="store_true", help="no <prefix>shares folder (Pythia)")
     args = parser.parse_args(argv)
     root = Path(args.results)
     shares = root / f"{args.prefix}shares"
-    shares.mkdir(exist_ok=True)
+    if not args.no_shares:
+        shares.mkdir(exist_ok=True)
     for chain in json.loads(Path(args.config).read_text())["chains"]:
-        whole = root / f"{args.prefix}{chain['name']}"
-        parts = sorted(root.glob(f"{args.prefix}{chain['name']}-p[0-9]*"), key=lambda p: int(p.name.rsplit("-p", 1)[1]))
+        whole = root / f"{args.prefix}{chain['name']}{args.suffix}"
+        parts = sorted(root.glob(f"{whole.name}-p[0-9]*"), key=lambda p: int(p.name.rsplit("-p", 1)[1]))
+        if not parts and not whole.is_dir():
+            continue
         if parts:
             join(parts, whole)
         found = [r for r in records(whole / "shares.jsonl") if "shares" in r]
-        if found:
+        if found and not args.no_shares:
             (shares / f"{chain['name']}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in found))
         print(f"{whole.name}: {len(records(whole / 'steps.jsonl'))} of {len(chain['points'])} points"
               + (f" from {len(parts)} parts" if parts else ""))

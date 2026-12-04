@@ -28,195 +28,272 @@
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "stage1",
    "run": "olmo3-7b-dense-stage1",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
    "parts": 3,
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "stage2",
    "run": "olmo3-7b-dense-stage2",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
    "parts": 2,
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "stage3",
    "run": "olmo3-7b-dense-stage3",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "joins",
    "run": "olmo3-7b-dense-joins",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "sft",
    "run": "olmo3-7b-dense-sft",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "sft-end",
    "run": "olmo3-7b-dense-sft-end",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "dpo",
    "run": "olmo3-7b-dense-dpo",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "rlvr",
    "run": "olmo3-7b-dense-rlvr",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "rlvr-end",
    "run": "olmo3-7b-dense-rlvr-end",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "rlzero",
    "run": "olmo3-7b-dense-rlzero",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo3_7b_dense_chains.json",
    "chain": "rlzero-end",
    "run": "olmo3-7b-dense-rlzero-end",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "128G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-sft.safetensors"
    ],
-   "stop": 0.7,
-   "nice": 0
+   "stop": 1.6,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G"
+   }
   },
   {
    "config": "configs/olmo2_1b_dense_chains.json",
    "chain": "stage1",
    "run": "olmo2-1b-dense-stage1",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
    "parts": 6,
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -224,15 +301,15 @@
    "chain": "stage2",
    "run": "olmo2-1b-dense-stage2",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -240,15 +317,15 @@
    "chain": "joins",
    "run": "olmo2-1b-dense-joins",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -256,15 +333,15 @@
    "chain": "sft",
    "run": "olmo2-1b-dense-sft",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -272,15 +349,15 @@
    "chain": "dpo",
    "run": "olmo2-1b-dense-dpo",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -288,15 +365,15 @@
    "chain": "rlvr1",
    "run": "olmo2-1b-dense-rlvr1",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -304,15 +381,15 @@
    "chain": "rlvr1-end",
    "run": "olmo2-1b-dense-rlvr1-end",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -320,15 +397,15 @@
    "chain": "rlvr2",
    "run": "olmo2-1b-dense-rlvr2",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -336,191 +413,261 @@
    "chain": "rlvr2-end",
    "run": "olmo2-1b-dense-rlvr2-end",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo2-sft.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "stage1",
    "run": "olmo3-32b-stage1",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
    "parts": 2,
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "stage2",
    "run": "olmo3-32b-stage2",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "join2",
    "run": "olmo3-32b-join2",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "stage3",
    "run": "olmo3-32b-stage3",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "joins",
    "run": "olmo3-32b-joins",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "sft",
    "run": "olmo3-32b-sft",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "sft-end",
    "run": "olmo3-32b-sft-end",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "dpo",
    "run": "olmo3-32b-dpo",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "rlvr",
    "run": "olmo3-32b-rlvr",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/olmo3_32b_chains.json",
    "chain": "rlvr-end",
    "run": "olmo3-32b-rlvr-end",
-   "cluster": "cardinal",
-   "partition": "debug,gpu",
-   "mem": "400G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 3.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "stop": 0.55,
-   "nice": 0
+   "stop": 2.5,
+   "nice": 0,
+   "loss_on": {
+    "cluster": "cardinal",
+    "partition": "debug,gpu",
+    "mem": "128G",
+    "hours": 1.0,
+    "stop": 0.75
+   }
   },
   {
    "config": "configs/pythia_chains.json",
    "chain": "pythia-14m",
    "run": "pythia-14m-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "32G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -528,14 +675,14 @@
    "chain": "pythia-31m",
    "run": "pythia-31m-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "32G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -543,14 +690,14 @@
    "chain": "pythia-70m",
    "run": "pythia-70m-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "32G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -558,14 +705,14 @@
    "chain": "pythia-160m",
    "run": "pythia-160m-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "32G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -573,14 +720,14 @@
    "chain": "pythia-410m",
    "run": "pythia-410m-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "48G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -588,15 +735,15 @@
    "chain": "pythia-1b",
    "run": "pythia-1b-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
    "parts": 2,
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -604,15 +751,15 @@
    "chain": "pythia-1.4b",
    "run": "pythia-1.4b-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "64G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
    "parts": 2,
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 0
   },
   {
@@ -620,48 +767,64 @@
    "chain": "pythia-2.8b",
    "run": "pythia-2.8b-pass",
    "cluster": "pitzer",
-   "partition": "gpudebug,gpu",
+   "partition": "gpu",
    "mem": "96G",
-   "hours": 1.0,
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
    "parts": 4,
-   "stop": 0.7,
+   "stop": 1.6,
    "nice": 500
   },
   {
    "config": "configs/pythia_chains.json",
    "chain": "pythia-6.9b",
    "run": "pythia-6.9b-pass",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "200G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "120G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
    "parts": 4,
-   "stop": 0.7,
-   "nice": 1000
+   "stop": 1.6,
+   "nice": 1000,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G",
+    "nice": 1000
+   }
   },
   {
    "config": "configs/pythia_chains.json",
    "chain": "pythia-12b",
    "run": "pythia-12b-pass",
-   "cluster": "ascend",
-   "partition": "debug-nextgen,nextgen,preemptible-nextgen",
-   "mem": "300G",
-   "hours": 1.0,
+   "cluster": "pitzer",
+   "partition": "gpu",
+   "mem": "200G",
+   "hours": 2.0,
    "args": [
     "--loss-data",
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/pythia-pre.safetensors"
    ],
    "parts": 6,
-   "stop": 0.6,
-   "nice": 1000
+   "stop": 1.5,
+   "nice": 1000,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "80G",
+    "nice": 1000
+   }
   }
  ]
 }

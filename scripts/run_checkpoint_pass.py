@@ -13,7 +13,8 @@ A chain is one entry of a chains file (see run_update_shares.py): an ordered lis
            weight-decay direction follow; for W_down also the share of D_t (and of D_t without its part along
            W_{t-1}) inside the top-k subspaces of W_{t-1} and dW_{t-1}: weights.jsonl
   loss     mean next-token loss on fixed token sets from the training data (make_loss_data.py): loss.jsonl
-A long chain can be split over n jobs with --part i/n (each in its own output folder).
+A long chain can be split over n jobs with --part i/n (each in its own output folder), and the parts of a run
+over two jobs with --only (the same output folder), so that the loss can run on a GPU with more memory.
 Matrices are read one layer at a time, so memory does not grow with the model beyond the previous step's
 decompositions. A point that is not in the cache yet is waited for (--wait seconds), then the run stops; it
 continues when started again. With --delete, a point the chain has passed is removed from the Hugging Face
@@ -83,7 +84,7 @@ def convert_bin(folder: Path) -> bool:
     state: dict[str, torch.Tensor] = {}
     for shard in shards:
         state.update(torch.load(folder / shard, map_location="cpu", weights_only=True))
-    temporary = folder / "model.safetensors.tmp"
+    temporary = folder / f"model.safetensors.tmp{os.getpid()}"      # two jobs may convert the same point
     save_file({name: tensor.contiguous() for name, tensor in state.items()}, str(temporary))
     _ = temporary.replace(target)
     return True
@@ -291,8 +292,22 @@ class Pass:
         return all(step in done for part, done in self.done.items() if part in self.parts())
 
     def parts(self) -> list[str]:
-        parts = ["svd", "shares", "weights"]
-        return parts + (["loss"] if self.loss_sets else [])
+        """The parts this job does: --only, or all of them (loss given token sets)."""
+        if self.args.only:
+            return self.args.only.split(",")
+        return ["svd", "shares", "weights"] + (["loss"] if self.loss_sets else [])
+
+    def everything_done(self, index: int) -> bool:
+        """Whether every part of the run, this job's or another's (--only), is done for this point, read again
+        from the files: a point may leave the cache only then."""
+        files = ["steps.jsonl", "shares.jsonl", "weights.jsonl"] + (["loss.jsonl"] if self.loss_sets or self.args.only else [])
+        step = self.points[index]["step"]
+        for file in files:
+            path = self.out / file
+            lines = path.read_text().splitlines() if path.is_file() else []
+            if not any(f'"step": {step},' in line for line in lines) and not (file == "shares.jsonl" and index == 0):
+                return False
+        return True
 
     # -- svd ----------------------------------------------------------------------------------------------------
 
@@ -361,6 +376,12 @@ class Pass:
                                 tensors[f"{key}/flip"] = torch.tensor(matched["flip"], dtype=torch.int8)
                                 tensors[f"{key}/class"] = torch.tensor(
                                     [CLASSES.index(c) for c in matched["class"]], dtype=torch.int8)
+                        # matched: of the previous decomposition only the top k of W_down is used again (the
+                        # inside shares of the weights part), so the held memory does not double (OLMo 3 32B)
+                        old = self.prev_svds.pop((kind, name))
+                        if name.endswith(".down"):
+                            self.prev_svds[kind, name] = Svd(old.u[:, :k].clone(), old.s[:k].clone(), old.v[:, :k].clone())
+                        del old, before
                     entry[kind] = result
                 record["matrices"][name] = entry
             del mats, bases
@@ -497,7 +518,8 @@ class Pass:
         self.layout = Layout(base, json.loads((first / "config.json").read_text()))
         self.pending_shares: dict[str, Any] | None = None
         start_all = time.time()
-        self.final = self.final_bases(final, base)
+        heavy = bool({"svd", "weights"} & set(self.parts()))      # a job for the loss alone decomposes nothing
+        self.final = self.final_bases(final, base) if heavy else {}
         for index in todo:
             if args.hours and time.time() - start_all > args.hours * 3600:
                 self.log("time is up; stopping")
@@ -522,24 +544,25 @@ class Pass:
                 neighbours.append(Checkpoint(f))
             p1, p2 = neighbours
             # the decompositions of the previous point, for the matching and the inside shares
-            if index > 0 and self.prev_index != index - 1:
+            if heavy and index > 0 and self.prev_index != index - 1:
                 self.prev_svds = self.svd_point(steps[index - 1], p1, base, None, write=False)      # type: ignore[arg-type]
             self.pending_shares = None
-            if p1 is not None and (step not in self.done["shares"] or (self.layout.neox and step not in self.done["svd"])):
+            if p1 is not None and "shares" in self.parts() and (
+                    step not in self.done["shares"] or (self.layout.neox and step not in self.done["svd"])):
                 self.pending_shares = {"chain": args.chain, "prev": steps[index - 1], "step": step, **self.shares(cur, p1)}
                 if step not in self.done["shares"]:
                     append_jsonl(self.out / "shares.jsonl", self.pending_shares)
                     self.done["shares"].add(step)
-            write = step not in self.done["svd"]
-            svds = self.svd_point(step, cur, base, steps[index - 1] if index else None, write=write)
-            if step not in self.done["weights"]:
+            write = "svd" in self.parts() and step not in self.done["svd"]
+            svds = self.svd_point(step, cur, base, steps[index - 1] if index else None, write=write) if heavy else {}
+            if "weights" in self.parts() and step not in self.done["weights"]:
                 record = {"step": step, "revision": self.points[index].get("revision"),
                           "prev": steps[index - 1] if index else None,
                           "matrices": self.weights(step, [cur, p1, p2, base], self.prev_svds)}
                 append_jsonl(self.out / "weights.jsonl", record)
                 self.done["weights"].add(step)
             self.prev_svds, self.prev_index = svds, index
-            if self.loss_sets and step not in self.done["loss"]:
+            if "loss" in self.parts() and step not in self.done["loss"]:
                 append_jsonl(self.out / "loss.jsonl", {"step": step, "revision": self.points[index].get("revision"),
                                                         **self.loss(folder)})
                 self.done["loss"].add(step)
@@ -550,6 +573,9 @@ class Pass:
 
     def drop(self, index: int) -> None:
         if index <= 0 or index < self.lo or index >= len(self.points) - 1:
+            return
+        # the point and the two after it (which read it as W_{t-1}, W_{t-2}) must be done in every part
+        if not all(self.everything_done(j) for j in range(index, min(index + 3, len(self.points)))):
             return
         point = self.points[index]
         key = (point.get("repo"), point.get("revision"))
@@ -577,6 +603,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--delete", action="store_true", help="remove passed points from the cache")
     parser.add_argument("--keep", help="file of '<repo> <revision>' lines that are never removed")
     parser.add_argument("--part", default="0/1", help="i/n: only the i-th of n consecutive blocks of points")
+    parser.add_argument("--only", help="comma list of the parts this job does (svd, shares, weights, loss): "
+                        "the rest is another job's, and a point leaves the cache once both are done")
     Pass(parser.parse_args(argv)).run()
 
 

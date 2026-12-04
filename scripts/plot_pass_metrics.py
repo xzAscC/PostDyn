@@ -19,7 +19,7 @@ merge_pass_parts.py) gets one column per chain, its checkpoints equally spaced; 
   python scripts/plot_pass_metrics.py logs/pass olmo3-32b- --config configs/olmo3_32b_chains.json \\
       --figs figs/pass/olmo3-32b
   python scripts/plot_pass_metrics.py logs/pass pythia- --sizes 14m 31m 70m 160m 410m 1b 1.4b 2.8b 6.9b 12b \\
-      --suffix -pass --figs figs/pass/pythia
+      --suffix=-pass --figs figs/pass/pythia
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -50,6 +51,15 @@ KINDS = {"q_proj": "Q", "q": "Q", "k_proj": "K", "k": "K", "v_proj": "V", "v": "
 COLORS = {"Q": "#9CC3E6", "K": "#5B9BD5", "V": "#2E6DA4", "O": "#1B3F66", "Gate": "#F2B880", "Up": "#D9822B",
           "Down": "#8C4A12"}
 SETS = {"pre": "Pretraining Data", "sft": "SFT Data (Assistant Tokens)"}
+
+
+def _log_y(ax: object) -> None:
+    """A log y axis, if the axis holds a positive value (a family with one checkpoint per chain has none)."""
+    values = np.concatenate([np.asarray(line.get_ydata(), float) for line in ax.get_lines()] or [np.array([])])
+    if np.any(np.isfinite(values) & (values > 0)):
+        ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+        ax.yaxis.set_minor_formatter(FuncFormatter(lambda y, _: f"{y:g}" if str(f"{y:g}")[0] in "1235" else ""))
 
 
 def kind_of(name: str) -> str | None:
@@ -139,7 +149,7 @@ def _finish(fig: Any, axes: Any, columns: list[Any], rows: list[str], kinds: lis
     fig.supxlabel("Tokens (Pretraining) or Steps (Post-Training) within the Stage", fontsize=8)
     if kinds:
         handles = [plt.Line2D([], [], color=COLORS[k], linewidth=1.2) for k in kinds]
-        fig.legend(handles, kinds, loc="outside lower center", ncol=len(kinds), frameon=False, fontsize=7)
+        fig.legend(handles, kinds, loc="outside upper center", ncol=len(kinds), frameon=False, fontsize=7)
 
 
 def fig_loss(columns: list[dict[str, Any]]) -> Any:
@@ -151,7 +161,7 @@ def fig_loss(columns: list[dict[str, Any]]) -> Any:
             y = [c["loss"].get(s, {}).get(name, {}).get("loss", math.nan) for s in steps]
             ax.plot(range(len(steps)), y, color="#203342", linewidth=1, marker="o", markersize=1.5)
     for ax in axes[0]:
-        ax.set_yscale("log")
+        _log_y(ax)
     _finish(fig, axes, columns, [f"Loss, {SETS[n]}" for n in names], None)
     return fig
 
@@ -183,7 +193,7 @@ def fig_increments(columns: list[dict[str, Any]]) -> Any:
         shares = [by_kind(r, inside).get("Down", math.nan) for r in c["weights"]]
         axes[2, column].plot(x, shares, color=COLORS["Down"], linewidth=1, marker="o", markersize=1.2)
         axes[2, column].axhline(random_share(c["weights"]), color=MUTED, linewidth=0.7, linestyle=":")
-        axes[2, column].set_yscale("log")
+        _log_y(axes[2, column])
     for ax in axes[:2].flat:
         ax.axhline(0, color=MUTED, linewidth=0.5)
     _finish(fig, axes, columns, rows, kinds)
@@ -217,8 +227,8 @@ def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
         ax.set_title(label, fontsize=7)
         ax.set_xlabel("")
         ax.grid(axis="y")
-    axes[0, 0].set_yscale("log")
-    axes[1, 1].set_yscale("log")
+    _log_y(axes[0, 0])
+    _log_y(axes[1, 1])
     fig.supxlabel("Training Tokens", fontsize=8)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside right center", frameon=False, fontsize=7)
     return fig

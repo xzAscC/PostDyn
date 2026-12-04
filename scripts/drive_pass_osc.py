@@ -76,11 +76,11 @@ def progress(run: dict) -> tuple[int, int | None, list[dict]]:
     part, parts = run.get("part", (0, 1))
     lo, hi = part * len(points) // parts, (part + 1) * len(points) // parts
     out = ROOT / "results" / run["run"]
-    parts = [done_steps(out, f) for f in ("steps.jsonl", "weights.jsonl")]
-    shares = done_steps(out, "shares.jsonl") | {points[0]["step"]}
-    parts.append(shares)
-    if any(a.startswith("--loss-data") for a in run.get("args", [])):
-        parts.append(done_steps(out, "loss.jsonl"))
+    only = run.get("only", "svd,shares,weights,loss").split(",")
+    files = {"svd": "steps.jsonl", "weights": "weights.jsonl", "shares": "shares.jsonl", "loss": "loss.jsonl"}
+    if not any(a.startswith("--loss-data") for a in run.get("args", [])):
+        only = [part for part in only if part != "loss"]
+    parts = [done_steps(out, files[part]) | ({points[0]["step"]} if part == "shares" else set()) for part in only]
     complete = [all(p["step"] in done for done in parts) for p in points[lo:hi]]
     first = next((lo + i for i, c in enumerate(complete) if not c), None)
     return sum(complete), first, points
@@ -138,8 +138,16 @@ def main() -> None:
     for run in plan["runs"]:      # "parts": n splits a chain over n jobs, each with its own output folder
         n = run.get("parts", 1)
         for i in range(n):
-            runs.append(run if n == 1 else {**run, "run": f"{run['run']}-p{i}", "part": (i, n),
-                                             "args": [*run.get("args", []), "--part", f"{i}/{n}"]})
+            block = run if n == 1 else {**run, "run": f"{run['run']}-p{i}", "part": (i, n),
+                                        "args": [*run.get("args", []), "--part", f"{i}/{n}"]}
+            block = {**block, "job": block["run"]}
+            if "loss_on" not in run:
+                runs.append(block)
+                continue
+            # "loss_on": the loss of each point in a job of its own, on a GPU with more memory
+            runs.append({**block, "only": "svd,shares,weights", "args": [*block["args"], "--only", "svd,shares,weights"]})
+            runs.append({**block, **run["loss_on"], "job": block["run"] + "-loss", "only": "loss",
+                         "args": [*block["args"], "--only", "loss"]})
     submitted: dict[str, int] = {}
     tries: dict[str, int] = {}      # download jobs per list
     stopped: set[str] = set()
@@ -180,7 +188,7 @@ def main() -> None:
             if first is None:
                 continue
             open_runs += 1
-            name = f"pass-{run['run']}"
+            name = f"pass-{run['job']}"
             if submitted.get(name, 0) >= args.max or queued(run["cluster"], name):
                 continue
             needed = [points[0], points[-1], *points[max(first - 2, 0):first + 1]]

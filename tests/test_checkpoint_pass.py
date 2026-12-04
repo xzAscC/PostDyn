@@ -161,6 +161,38 @@ def test_parts_give_the_whole_chain(tmp_path: Path) -> None:
         assert json.dumps(joined, sort_keys=True) == json.dumps(records(whole / name), sort_keys=True), name
 
 
+def test_only_splits_the_parts(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "llama", points=4)
+    data = loss_set(tmp_path)
+    common = ["--config", str(config), "--chain", "c", "--device", "cpu", "--dtype", "float64",
+              "--loss-data", f"pre={data}"]
+    whole, split = tmp_path / "whole", tmp_path / "split"
+    cp.main([*common, "--output", str(whole)])
+    cp.main([*common, "--output", str(split), "--only", "loss"])
+    assert not (split / "steps.jsonl").exists() and not (split / "final.safetensors").exists()
+    cp.main([*common, "--output", str(split), "--only", "svd,shares,weights"])
+    for name in ("steps.jsonl", "weights.jsonl", "shares.jsonl", "loss.jsonl"):
+        assert json.dumps(records(split / name), sort_keys=True) == json.dumps(records(whole / name), sort_keys=True)
+    run = cp.Pass(cp.argparse.Namespace(**{**vars(cp_args(common, split)), "only": "loss"}))
+    assert all(run.everything_done(i) for i in range(4))
+    (split / "loss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records(split / "loss.jsonl")[:2]))
+    run = cp.Pass(cp.argparse.Namespace(**{**vars(cp_args(common, split)), "only": "loss"}))
+    assert run.everything_done(1) and not run.everything_done(2)
+
+
+def cp_args(common: list[str], out: Path):
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    for flag in ("--config", "--chain", "--device", "--dtype", "--output", "--only", "--keep", "--loss-batch", "--loss-rows"):
+        parser.add_argument(flag)
+    parser.add_argument("--loss-data", nargs="*")
+    args = parser.parse_args([*common, "--output", str(out)])
+    args.gram_from, args.hold, args.wait, args.hours, args.delete, args.part = 1500, "cpu", 0, None, False, "0/1"
+    args.loss_rows = None
+    return args
+
+
 def test_gqa_heads_read_their_value_head() -> None:
     torch.manual_seed(0)
     size, heads, kv = 4, 6, 2
