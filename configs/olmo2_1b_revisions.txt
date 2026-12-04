@@ -1,0 +1,55 @@
+# Checkpoints of OLMo 2 1B for configs/olmo2_1b_chains.json: post-training first (SFT, DPO, two RL rounds),
+# then pretraining stage 1 (about one checkpoint per doubling of the step) and stage 2 (ingredient 3).
+# The SFT and DPO repos hold only pytorch_model.bin: convert_bin_checkpoints.py writes model.safetensors beside it.
+allenai/OLMo-2-0425-1B main
+allenai/OLMo-2-0425-1B-SFT main pytorch_model.bin
+allenai/OLMo-2-0425-1B-DPO main pytorch_model.bin
+allenai/OLMo-2-0425-1B-RLVR1 step_200
+allenai/OLMo-2-0425-1B-RLVR1 step_400
+allenai/OLMo-2-0425-1B-RLVR1 step_600
+allenai/OLMo-2-0425-1B-RLVR1 step_800
+allenai/OLMo-2-0425-1B-RLVR1 step_1000
+allenai/OLMo-2-0425-1B-RLVR1 step_1200
+allenai/OLMo-2-0425-1B-RLVR1 step_1400
+allenai/OLMo-2-0425-1B-RLVR1 step_1600
+allenai/OLMo-2-0425-1B-RLVR1 step_1800
+allenai/OLMo-2-0425-1B-RLVR1 step_2000
+allenai/OLMo-2-0425-1B-RLVR1 step_2200
+allenai/OLMo-2-0425-1B-RLVR1 step_2400
+allenai/OLMo-2-0425-1B-RLVR1 step_2600
+allenai/OLMo-2-0425-1B-RLVR1 main
+allenai/OLMo-2-0425-1B-Instruct step_200
+allenai/OLMo-2-0425-1B-Instruct step_400
+allenai/OLMo-2-0425-1B-Instruct step_600
+allenai/OLMo-2-0425-1B-Instruct step_800
+allenai/OLMo-2-0425-1B-Instruct step_1000
+allenai/OLMo-2-0425-1B-Instruct step_1200
+allenai/OLMo-2-0425-1B-Instruct step_1400
+allenai/OLMo-2-0425-1B-Instruct step_1600
+allenai/OLMo-2-0425-1B-Instruct step_1800
+allenai/OLMo-2-0425-1B-Instruct step_2000
+allenai/OLMo-2-0425-1B-Instruct step_2200
+allenai/OLMo-2-0425-1B-Instruct step_2400
+allenai/OLMo-2-0425-1B-Instruct step_2600
+allenai/OLMo-2-0425-1B-Instruct main
+allenai/OLMo-2-0425-1B stage1-step0-tokens0B
+allenai/OLMo-2-0425-1B stage1-step300-tokens1B
+allenai/OLMo-2-0425-1B stage1-step10000-tokens21B
+allenai/OLMo-2-0425-1B stage1-step20000-tokens42B
+allenai/OLMo-2-0425-1B stage1-step30000-tokens63B
+allenai/OLMo-2-0425-1B stage1-step40000-tokens84B
+allenai/OLMo-2-0425-1B stage1-step60000-tokens126B
+allenai/OLMo-2-0425-1B stage1-step80000-tokens168B
+allenai/OLMo-2-0425-1B stage1-step120000-tokens252B
+allenai/OLMo-2-0425-1B stage1-step160000-tokens336B
+allenai/OLMo-2-0425-1B stage1-step240000-tokens504B
+allenai/OLMo-2-0425-1B stage1-step320000-tokens672B
+allenai/OLMo-2-0425-1B stage1-step480000-tokens1007B
+allenai/OLMo-2-0425-1B stage1-step640000-tokens1343B
+allenai/OLMo-2-0425-1B stage1-step960000-tokens2014B
+allenai/OLMo-2-0425-1B stage1-step1280000-tokens2685B
+allenai/OLMo-2-0425-1B stage1-step1907359-tokens4001B
+allenai/OLMo-2-0425-1B stage2-ingredient3-step1000-tokens3B
+allenai/OLMo-2-0425-1B stage2-ingredient3-step4000-tokens9B
+allenai/OLMo-2-0425-1B stage2-ingredient3-step16000-tokens34B
+allenai/OLMo-2-0425-1B stage2-ingredient3-step23852-tokens51B

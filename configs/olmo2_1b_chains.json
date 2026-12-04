@@ -1,0 +1,365 @@
+{
+ "chains": [
+  {
+   "name": "stage1",
+   "short": "Pre 1",
+   "title": "Pretraining, Stage 1",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step0-tokens0B"
+    },
+    {
+     "step": 300,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step300-tokens1B"
+    },
+    {
+     "step": 10000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step10000-tokens21B"
+    },
+    {
+     "step": 20000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step20000-tokens42B"
+    },
+    {
+     "step": 30000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step30000-tokens63B"
+    },
+    {
+     "step": 40000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step40000-tokens84B"
+    },
+    {
+     "step": 60000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step60000-tokens126B"
+    },
+    {
+     "step": 80000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step80000-tokens168B"
+    },
+    {
+     "step": 120000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step120000-tokens252B"
+    },
+    {
+     "step": 160000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step160000-tokens336B"
+    },
+    {
+     "step": 240000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step240000-tokens504B"
+    },
+    {
+     "step": 320000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step320000-tokens672B"
+    },
+    {
+     "step": 480000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step480000-tokens1007B"
+    },
+    {
+     "step": 640000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step640000-tokens1343B"
+    },
+    {
+     "step": 960000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step960000-tokens2014B"
+    },
+    {
+     "step": 1280000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step1280000-tokens2685B"
+    },
+    {
+     "step": 1907359,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step1907359-tokens4001B"
+    }
+   ]
+  },
+  {
+   "name": "stage2",
+   "short": "Pre 2",
+   "title": "Pretraining, Stage 2 (Ingredient 3)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage1-step1907359-tokens4001B"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step1000-tokens3B"
+    },
+    {
+     "step": 4000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step4000-tokens9B"
+    },
+    {
+     "step": 16000,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step16000-tokens34B"
+    },
+    {
+     "step": 23852,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step23852-tokens51B"
+    }
+   ]
+  },
+  {
+   "name": "joins",
+   "title": "Stage 2 Ingredient 3 to Main (Main Is a Different Model)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step23852-tokens51B"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "sft",
+   "short": "SFT",
+   "title": "SFT, from the End of Stage 2 (Ingredient 3)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B",
+     "revision": "stage2-ingredient3-step23852-tokens51B"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/OLMo-2-0425-1B-SFT",
+     "revision": "main"
+    }
+   ],
+   "note": "The SFT model descends from the stage-2 checkpoints (root mean square difference 1.9e-3 per weight to the end of ingredient 3), not from the main branch of the base repo (4.2e-2 to every checkpoint branch and to the SFT model, top subspaces unrelated). The segment therefore also holds the averaging of the three stage-2 ingredients."
+  },
+  {
+   "name": "dpo",
+   "short": "DPO",
+   "title": "DPO after SFT",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B-SFT",
+     "revision": "main"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/OLMo-2-0425-1B-DPO",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "rlvr1",
+   "short": "RL 1",
+   "title": "RL after DPO (RLVR1)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B-DPO",
+     "revision": "main"
+    },
+    {
+     "step": 200,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_200"
+    },
+    {
+     "step": 400,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_400"
+    },
+    {
+     "step": 600,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_600"
+    },
+    {
+     "step": 800,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_800"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_1000"
+    },
+    {
+     "step": 1200,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_1200"
+    },
+    {
+     "step": 1400,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_1400"
+    },
+    {
+     "step": 1600,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_1600"
+    },
+    {
+     "step": 1800,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_1800"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_2000"
+    },
+    {
+     "step": 2200,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_2200"
+    },
+    {
+     "step": 2400,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_2400"
+    },
+    {
+     "step": 2600,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_2600"
+    }
+   ]
+  },
+  {
+   "name": "rlvr1-end",
+   "title": "RLVR1, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 2600,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "step_2600"
+    },
+    {
+     "step": 2601,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "rlvr2",
+   "short": "RL 2",
+   "title": "Second RL Round (Instruct)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/OLMo-2-0425-1B-RLVR1",
+     "revision": "main"
+    },
+    {
+     "step": 200,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_200"
+    },
+    {
+     "step": 400,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_400"
+    },
+    {
+     "step": 600,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_600"
+    },
+    {
+     "step": 800,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_800"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_1000"
+    },
+    {
+     "step": 1200,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_1200"
+    },
+    {
+     "step": 1400,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_1400"
+    },
+    {
+     "step": 1600,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_1600"
+    },
+    {
+     "step": 1800,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_1800"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_2000"
+    },
+    {
+     "step": 2200,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_2200"
+    },
+    {
+     "step": 2400,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_2400"
+    },
+    {
+     "step": 2600,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_2600"
+    }
+   ]
+  },
+  {
+   "name": "rlvr2-end",
+   "title": "Instruct, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 2600,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "step_2600"
+    },
+    {
+     "step": 2601,
+     "repo": "allenai/OLMo-2-0425-1B-Instruct",
+     "revision": "main"
+    }
+   ]
+  }
+ ]
+}
