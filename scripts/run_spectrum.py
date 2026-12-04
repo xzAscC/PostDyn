@@ -335,6 +335,8 @@ def ablate(args: argparse.Namespace) -> None:
 
     from vllm import LLM, SamplingParams  # noqa: I001
 
+    if args.kind == "continue" and args.prefix_tokens >= args.max_new_tokens:  # before the settings are kept
+        raise ValueError("--prefix-tokens leaves nothing to generate within --max-new-tokens")
     exit_on_sigterm()
     out = Path(args.out)
     root = Path(args.pass_root)
@@ -355,8 +357,6 @@ def ablate(args: argparse.Namespace) -> None:
         raise ValueError(f"moments used --prefix-tokens {fitted['prefix_tokens']}, not {args.prefix_tokens}")
     if args.site != fitted.get("site", "residual"):
         raise ValueError(f"moments used --site {fitted.get('site', 'residual')}, not {args.site}")
-    if args.kind == "continue" and args.prefix_tokens >= args.max_new_tokens:
-        raise ValueError("--prefix-tokens leaves nothing to generate within --max-new-tokens")
     ids = json.loads((out / "selected.json").read_text())
     # Chunks are named by index in selected.json, so the list is part of the run.
     keep_knobs(run_dir, {"k": table, "prefix_tokens": args.prefix_tokens, "selected": ids})

@@ -344,14 +344,19 @@ def test_runner_makes_again_the_records_of_another_list_of_checkpoints(tmp_path:
     assert _records(blocks) == _records(fresh)
 
 
-def test_runner_does_not_keep_records_made_from_another_first_checkpoint(tmp_path: Path) -> None:
-    """dW is the difference from the first checkpoint, so a record belongs to that first checkpoint."""
+@pytest.mark.parametrize("named", [True, False])
+def test_runner_does_not_keep_records_made_from_another_first_checkpoint(tmp_path: Path, named: bool) -> None:
+    """dW is the difference from the first checkpoint, so a record belongs to that first checkpoint. Records of
+    before 2026-12 do not name it: it is the step of their file's record without a previous step."""
     main = importlib.import_module("scripts.run_svd_dynamics").main
     root, out = tmp_path / "ckpt", tmp_path / "out"
     _write_checkpoints(root, [0, 1, 2, 4])
     _ = (root / "step0").rename(root / "late0")
     argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
     main(argv)
+    if not named:
+        old = [{key: value for key, value in record.items() if key != "first"} for record in _records(out)]
+        _ = (out / "steps.jsonl").write_text("".join(json.dumps(record) + "\n" for record in old))
     _ = (root / "late0").rename(root / "step0")
     main([*argv, "--redo"])
     assert [(r["step"], r["first"]) for r in _records(out)] == [(0, 0), (1, 0), (2, 0), (4, 0)]

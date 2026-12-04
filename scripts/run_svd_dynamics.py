@@ -94,12 +94,20 @@ def chain_checkpoints(config: str, name: str) -> dict[int, Path]:
     return found      # type: ignore[return-value]
 
 
+def read_records(file: Path, repair: bool = False) -> list[dict[str, Any]]:
+    """The records of a file. Those of before 2026-12 do not name their first checkpoint: it is the step of the
+    file's record without a previous step, and unknown (None) in a block file that does not hold that record."""
+    found = read_jsonl(file, repair=repair)
+    first = next((record["step"] for record in found if "prev" not in record), None)
+    return [{"first": first, **record} for record in found]
+
+
 def current(record: dict[str, Any], steps: list[int]) -> bool:
     """Whether a record was made for this list of checkpoints: its differences from the first checkpoint, its
     overlap with the final one and its classes relative to the previous one hold only for a list with the same
-    first, final and previous step. Records of before 2026-12 do not name their first checkpoint."""
+    first, final and previous step."""
     step = record["step"]
-    if step not in steps or record["final"] != steps[-1] or record.get("first", steps[0]) != steps[0]:
+    if step not in steps or record["final"] != steps[-1] or record["first"] != steps[0]:
         return False
     index = steps.index(step)
     return record.get("prev") == (steps[index - 1] if index else None)
@@ -108,7 +116,7 @@ def current(record: dict[str, Any], steps: list[int]) -> bool:
 def merge_blocks(out: Path, steps: list[int]) -> bool:
     """Put steps.jsonl together from the block files, once they hold every step."""
     found = {record["step"]: record
-             for file in out.glob("steps.*of*.jsonl") for record in read_jsonl(file) if current(record, steps)}
+             for file in out.glob("steps.*of*.jsonl") for record in read_records(file) if current(record, steps)}
     if set(found) != set(steps):
         return False
     write_jsonl(out / "steps.jsonl", [found[step] for step in steps])
@@ -260,7 +268,7 @@ def main(argv: list[str] | None = None) -> None:
     records = whole if parts == 1 else out / f"steps.{part}of{parts}.jsonl"
     done: set[int] = set()
     for file in {whole, records}:
-        found = read_jsonl(file, repair=file == records)      # only this job writes its records file
+        found = read_records(file, repair=file == records)      # only this job writes its records file
         kept = [record for record in found if current(record, steps)]
         if len(kept) < len(found) and not args.redo:      # a record may be hours of work: none is removed unasked
             raise SystemExit(f"{file}: {len(found) - len(kept)} of {len(found)} records were made for another list of "

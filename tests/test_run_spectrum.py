@@ -153,7 +153,7 @@ def test_a_continued_sample_has_the_token_budget_of_the_runs_it_is_compared_with
 def test_a_prefix_that_uses_up_the_token_budget_is_refused(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="--prefix-tokens"):
         _continue_run(tmp_path, monkeypatch, [{"text": "abcdef", "finish_reason": "stop"}], ["correct"], max_new_tokens=4)
-    assert _LLM.calls == []
+    assert _LLM.calls == [] and not list(tmp_path.rglob("settings.json"))      # the next try is not held to this one
 
 
 def test_a_problem_without_a_donor_answer_stops_the_run_before_a_chunk_is_written(tmp_path, monkeypatch):
