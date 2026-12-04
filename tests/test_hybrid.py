@@ -145,6 +145,8 @@ def test_two_jobs_can_build_the_same_model_at_once(tmp_path, monkeypatch):
     killed = tmp_path / "mlp-back.killed.tmp"      # what a killed build left hours ago
     killed.mkdir()
     os.utime(killed, (0, 0))
+    gone = tmp_path / "mlp-back.gone.tmp"      # a build that ends between the listing and the look at its folder
+    gone.symlink_to(tmp_path / "nowhere")
     save = hybrid.save_file
 
     def meanwhile(tensors, path, metadata):
@@ -157,4 +159,5 @@ def test_two_jobs_can_build_the_same_model_at_once(tmp_path, monkeypatch):
     monkeypatch.setattr(hybrid, "save_file", meanwhile)
     hybrid.build(trained, base, out, "mlp-back")
     assert set(_weights(out)) == set(_names(9)) and (out / "hybrid.json").exists()
+    gone.unlink()
     assert list(tmp_path.glob("mlp-back*")) == [out]

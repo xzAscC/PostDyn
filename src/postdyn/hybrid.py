@@ -9,6 +9,7 @@ import shutil
 import socket
 import time
 from collections.abc import Iterable
+from contextlib import suppress
 from pathlib import Path
 
 from safetensors import safe_open
@@ -61,8 +62,9 @@ def build(trained: Path, base: Path, out: Path, condition: str) -> None:
     reverted = reverted_names(weight_map, condition, n_layers)
     out.parent.mkdir(parents=True, exist_ok=True)
     for left in out.parent.glob(f"{out.name}.*.tmp"):  # by a killed build: nothing written for an hour
-        if time.time() - left.stat().st_mtime > 3600:
-            shutil.rmtree(left, ignore_errors=True)
+        with suppress(FileNotFoundError):  # a build that ends meanwhile takes its folder away
+            if time.time() - left.stat().st_mtime > 3600:
+                shutil.rmtree(left, ignore_errors=True)
     temporary = out.with_name(f"{out.name}.{socket.gethostname()}.{os.getpid()}.tmp")
     temporary.mkdir()
     try:

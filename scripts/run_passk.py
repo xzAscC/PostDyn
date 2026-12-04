@@ -114,17 +114,21 @@ def write_chunk(path: Path, rows: list[dict[str, Any]]) -> None:
     # Two jobs can hold one chunk (a claim older than CLAIM_HOURS is taken over): each writes a
     # file of its own, and the samples of the first to finish stay, as scores may already use them.
     temporary = path.with_name(f"{path.name}.{socket.gethostname()}.{os.getpid()}.tmp")
-    with gzip.open(temporary, "wt") as f:
-        f.writelines(json.dumps(row) + "\n" for row in rows)
-    if path.exists():
-        temporary.unlink()
-    else:
-        os.replace(temporary, path)
+    try:
+        with gzip.open(temporary, "wt") as f:
+            f.writelines(json.dumps(row) + "\n" for row in rows)
+        try:
+            os.link(temporary, path)  # atomic like os.replace, but never over a finished chunk
+        except FileExistsError:
+            pass
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def exit_on_sigterm() -> None:
     """SLURM ends a job at its time limit with SIGTERM, which stops Python without cleanup and
-    would leave the claim of the chunk in work for CLAIM_HOURS. Leave through SystemExit instead."""
+    would leave the claim of the chunk in work for CLAIM_HOURS. Leave through SystemExit instead,
+    which runs the ``finally`` around the work on a chunk."""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 
 
@@ -180,25 +184,23 @@ def generate(args: argparse.Namespace) -> None:
                     [render(tokenizer, kind, item.prompt, args.prompt_format) for item in chunk],
                     params,
                 )
-            except BaseException:
+                rows = [
+                    {
+                        "id": item.id,
+                        "samples": [
+                            {
+                                "text": output.text,
+                                "finish_reason": output.finish_reason,
+                                "tokens": len(output.token_ids),
+                            }
+                            for output in request.outputs
+                        ],
+                    }
+                    for item, request in zip(chunk, requests, strict=True)
+                ]
+                write_chunk(path, rows)
+            finally:  # however the work on the chunk ends
                 path.with_suffix(".claim").unlink(missing_ok=True)
-                raise
-            rows = [
-                {
-                    "id": item.id,
-                    "samples": [
-                        {
-                            "text": output.text,
-                            "finish_reason": output.finish_reason,
-                            "tokens": len(output.token_ids),
-                        }
-                        for output in request.outputs
-                    ],
-                }
-                for item, request in zip(chunk, requests, strict=True)
-            ]
-            write_chunk(path, rows)
-            path.with_suffix(".claim").unlink(missing_ok=True)
             tokens = sum(sample["tokens"] for row in rows for sample in row["samples"])
             seconds = time.time() - started
             log(

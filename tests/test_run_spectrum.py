@@ -112,7 +112,7 @@ class _LLM:
         return [SimpleNamespace(outputs=[output] * p.n) for p in each]
 
 
-def _continue_run(tmp_path, monkeypatch, donor_samples, outcomes):
+def _continue_run(tmp_path, monkeypatch, donor_samples, outcomes, max_new_tokens=10):
     """An ablate --kind continue run on one problem, with fakes for vLLM and the tokenizer."""
     monkeypatch.setattr(run_spectrum, "check_transformers", lambda version: None)
     tokenizers = SimpleNamespace(from_pretrained=lambda path: _Tokenizer())
@@ -135,7 +135,7 @@ def _continue_run(tmp_path, monkeypatch, donor_samples, outcomes):
     args = Namespace(
         pass_root=str(root), base_model="b", post_model="p", kind="continue", reverse=False, samples=2,
         prefix_tokens=4, site="residual", k=None, layers=None, max_num_seqs=1, gpu_memory_utilization=0.5,
-        temperature=1.0, top_p=1.0, max_new_tokens=10, seed=0, out=str(out),
+        temperature=1.0, top_p=1.0, max_new_tokens=max_new_tokens, seed=0, out=str(out),
     )
     run_spectrum.ablate(args)
     return out / "ablate" / "continue" / "math500"
@@ -148,6 +148,12 @@ def test_a_continued_sample_has_the_token_budget_of_the_runs_it_is_compared_with
     # The leads are "abcd" and "xy": prefix and generated tokens together stay within the 10 of the other runs.
     assert [p.max_tokens for p in params] == [6, 8]
     assert [s["tokens"] for s in read_chunks(chunks)[0]["samples"]] == [5, 3]
+
+
+def test_a_prefix_that_uses_up_the_token_budget_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="--prefix-tokens"):
+        _continue_run(tmp_path, monkeypatch, [{"text": "abcdef", "finish_reason": "stop"}], ["correct"], max_new_tokens=4)
+    assert _LLM.calls == []
 
 
 def test_a_problem_without_a_donor_answer_stops_the_run_before_a_chunk_is_written(tmp_path, monkeypatch):

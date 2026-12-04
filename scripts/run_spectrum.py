@@ -355,6 +355,8 @@ def ablate(args: argparse.Namespace) -> None:
         raise ValueError(f"moments used --prefix-tokens {fitted['prefix_tokens']}, not {args.prefix_tokens}")
     if args.site != fitted.get("site", "residual"):
         raise ValueError(f"moments used --site {fitted.get('site', 'residual')}, not {args.site}")
+    if args.kind == "continue" and args.prefix_tokens >= args.max_new_tokens:
+        raise ValueError("--prefix-tokens leaves nothing to generate within --max-new-tokens")
     ids = json.loads((out / "selected.json").read_text())
     # Chunks are named by index in selected.json, so the list is part of the run.
     keep_knobs(run_dir, {"k": table, "prefix_tokens": args.prefix_tokens, "selected": ids})
@@ -424,7 +426,7 @@ def ablate(args: argparse.Namespace) -> None:
                 # The lead counts against the token budget, as in the runs this one is compared with.
                 requests = llm.generate(
                     [{"prompt_token_ids": prompt + lead} for lead in leads],
-                    [params(1, max(args.max_new_tokens - len(lead), 1)) for lead in leads],
+                    [params(1, args.max_new_tokens - len(lead)) for lead in leads],
                 )
                 made = [
                     (tokenizer.decode(lead, skip_special_tokens=False), len(lead), output)
@@ -438,19 +440,17 @@ def ablate(args: argparse.Namespace) -> None:
                 steering.set(maps, means[problem], len(prompt), steps)
                 requests = llm.generate([{"prompt_token_ids": prompt}], params(args.samples))
                 made = [("", 0, output) for output in requests[0].outputs]
-        except BaseException:
+            samples = [
+                {
+                    "text": lead + output.text,
+                    "finish_reason": output.finish_reason,
+                    "tokens": lead_tokens + len(output.token_ids),
+                }
+                for lead, lead_tokens, output in made
+            ]
+            write_chunk(path, [{"id": problem, "samples": samples, "steered_tokens": steps}])
+        finally:  # however the work on the chunk ends
             path.with_suffix(".claim").unlink(missing_ok=True)
-            raise
-        samples = [
-            {
-                "text": lead + output.text,
-                "finish_reason": output.finish_reason,
-                "tokens": lead_tokens + len(output.token_ids),
-            }
-            for lead, lead_tokens, output in made
-        ]
-        write_chunk(path, [{"id": problem, "samples": samples, "steered_tokens": steps}])
-        path.with_suffix(".claim").unlink(missing_ok=True)
         log(run_dir, f"{problem}: {steps} steered, {time.time() - started:.0f} s")
 
 

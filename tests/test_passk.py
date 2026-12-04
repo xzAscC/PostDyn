@@ -403,13 +403,14 @@ def test_a_failed_chunk_is_released(tmp_path, monkeypatch, fake_vllm):
     assert not list((tmp_path / "math500").glob("*.claim"))
 
 
-def test_a_job_ended_by_slurm_releases_its_chunk(tmp_path, monkeypatch, fake_vllm):
+@pytest.mark.parametrize("stage", ["generate", "write_chunk"])
+def test_a_job_ended_by_slurm_releases_its_chunk(tmp_path, monkeypatch, fake_vllm, stage):
     _items(monkeypatch)
 
-    def at_the_time_limit(self, prompts, params):
+    def at_the_time_limit(*args):
         os.kill(os.getpid(), signal.SIGTERM)
 
-    monkeypatch.setattr(_FakeLLM, "generate", at_the_time_limit)
+    monkeypatch.setattr(*{"generate": (_FakeLLM, "generate"), "write_chunk": (run_passk, "write_chunk")}[stage], at_the_time_limit)
     # Python's own action for SIGTERM would end the test run here, as it ends a job without cleanup.
     before = signal.signal(signal.SIGTERM, lambda *_: pytest.fail("generate does not handle SIGTERM"))
     try:
@@ -420,12 +421,14 @@ def test_a_job_ended_by_slurm_releases_its_chunk(tmp_path, monkeypatch, fake_vll
     assert not list((tmp_path / "math500").glob("*.claim"))
 
 
-def test_a_finished_chunk_is_never_replaced(tmp_path):
+def test_a_finished_chunk_is_never_replaced(tmp_path, monkeypatch):
     chunk = tmp_path / "chunk_000000.jsonl.gz"
     run_passk.write_chunk(chunk, [{"id": "first"}])
     # A second job on the same chunk (it took over a claim older than CLAIM_HOURS) leaves the
-    # samples that scores may already use.
-    run_passk.write_chunk(chunk, [{"id": "second"}])
+    # samples that scores may already use, even if it looked before the first one had finished.
+    with monkeypatch.context() as patch:
+        patch.setattr(run_passk.Path, "exists", lambda path: False)
+        run_passk.write_chunk(chunk, [{"id": "second"}])
     assert run_passk.read_chunks(tmp_path) == [{"id": "first"}]
     assert [path.name for path in tmp_path.iterdir()] == [chunk.name]
 
