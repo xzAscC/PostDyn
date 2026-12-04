@@ -7,7 +7,8 @@ steps (log=True). dW_t = W_t - W_0, where W_0 is the first checkpoint of the col
                           split is 50%). Below: the share s of each layer's attention and MLP; white is an even
                           split over all groups.
   chain_classes.pdf       (run_svd_dynamics.py --chain, with --dynamics) the five classes of the top components
-                          relative to the previous checkpoint, for W_t and dW_t of W_down and OV.
+                          relative to the previous checkpoint, for W_t and dW_t of W_down and OV;
+                          chain_classes-t0.3-p0.25.pdf and the like: other thresholds (class_variant).
   chain_overlap_prev.pdf  (the same runs) overlap of the top subspace with the previous checkpoint, per layer.
   chain_halfstep.pdf      (the same runs) per layer, the first checkpoint from which the overlap with the column's
                           last checkpoint stays at or above one half.
@@ -109,12 +110,16 @@ def _ends(steps: list[int], log: bool) -> np.ndarray:
     return dynamics._x(steps[1:]) if log else np.arange(len(steps) - 1) + 0.5
 
 
-def _segment_axis(axes: Any, steps: list[int], log: bool) -> None:
-    """The x axis of a column whose segments join the checkpoints `steps`; tick labels on the bottom axis only."""
+def _segment_axis(axes: Any, steps: list[int], log: bool, linear: bool = False) -> None:
+    """The x axis of a column whose segments join the checkpoints `steps`, linear in the steps with `linear`;
+    tick labels on the bottom axis only."""
     if not log:
         return _cells(axes, steps[1:])
     for ax in axes:
-        dynamics._step_axis(ax, steps)
+        if linear:
+            dynamics._linear_step_axis(ax, steps)
+        else:
+            dynamics._step_axis(ax, steps)
         ax.set_xlabel("")
         if ax is not axes[-1]:
             ax.tick_params(labelbottom=False)
@@ -171,16 +176,17 @@ def fig_shares(chains: Chains, log: bool = False) -> Figure:
     return fig
 
 
-def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False) -> Figure:
+def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False, linear: bool = False) -> Figure:
     """Stacked shares of the five classes, one block per segment, one row per matrix and W_t or dW_t; a cell
-    stays empty where there is nothing to compare (the first difference of a chain has no earlier one)."""
+    stays empty where there is nothing to compare (the first difference of a chain has no earlier one). With
+    `log` and `linear`, the steps are on a linear axis."""
     fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
     for column, (title, records) in enumerate(chains):
         steps = [r["step"] for r in records]
         for ax, (part, kind) in zip(axes[:, column], dynamics.CLASS_ROWS):
             dynamics.class_blocks(ax, _edges(steps, log), dynamics.class_segments(records, part, kind, tau))
         axes[0, column].set_title(title, fontsize=7)
-        _segment_axis(axes[:, column], steps, log)
+        _segment_axis(axes[:, column], steps, log, linear)
     dynamics.class_labels(fig, axes[:, 0])
     _xlabel(fig, log)
     return fig
@@ -335,6 +341,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     _style()
     config = json.loads(Path(args.config).read_text())
+    out = Path(args.figs)
+    out.mkdir(parents=True, exist_ok=True)
     figures = {"update_shares": fig_shares(load(args.run, config))}
     if args.dynamics:
         runs = [(title, dynamics.load(run), run) for title, run in dynamics_runs(args.dynamics, config)]
@@ -343,12 +351,13 @@ def main(argv: list[str] | None = None) -> None:
         figures |= {"chain_classes": fig_classes(chains), "chain_overlap_prev": fig_overlap_prev(chains),
                     "chain_halfstep": fig_halfstep(chains), "chain_spectrum": fig_spectrum(runs),
                     "chain_overlap": fig_overlap(chains)}
-    out = Path(args.figs)
-    out.mkdir(parents=True, exist_ok=True)
+        for inside in dynamics.INSIDES:      # the five classes with other thresholds
+            redone = [(title, dynamics.rethreshold(records, run, inside)) for title, records, run in runs]
+            for tau in dynamics.TAUS:
+                if variant := dynamics.class_variant(str(tau), inside):
+                    dynamics.save(fig_classes(redone, str(tau)), out, "chain_classes" + variant)
     for name, fig in figures.items():
-        fig.savefig(out / f"{name}.pdf")
-        plt.close(fig)
-        print(out / f"{name}.pdf", flush=True)
+        dynamics.save(fig, out, name)
 
 
 if __name__ == "__main__":

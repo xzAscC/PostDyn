@@ -402,6 +402,8 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert np.isnan(blocks["W"]).any(1).tolist() == [False, False]
     assert np.isnan(blocks["dW"]).any(1).tolist() == [True, False]      # dW: the first segment stays empty
     assert blocks["W"].sum(1) == pytest.approx([1.0, 1.0])
+    redone = dynamics.rethreshold(found[0][1], tmp_path / "out", 0.5)      # a chain's run: the same counts
+    assert [r["matrices"] for r in redone] == [r["matrices"] for r in found[0][1]]
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
     # the rest of experiment a for chains: overlap with the previous checkpoint, half step, spectrum
     prev = plot.fig_overlap_prev(found)
@@ -435,9 +437,21 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     assert steps == [1, 2, 4, 8] and shares.shape == (4, 5)
     assert shares.sum(1) == pytest.approx(1.0)
     assert plots.per_layer(records[-1], "ov", "W", "overlap_final", 2) == pytest.approx([1.0, 1.0])
+    # other thresholds on p_j: redone from the saved tensors; the run's own one gives the run's counts
+    assert [r["matrices"] for r in plots.rethreshold(records, out, 0.5)] == [r["matrices"] for r in records]
+    strict = plots.rethreshold(records, out, 1.01)      # no p_j reaches it: every unmatched component is new
+    matches = [m for r in strict for e in r["matrices"].values() for kind in ("W", "dW")
+               for tau, m in e.get(kind, {}).get("match", {}).items() if float(tau) >= 0.5]
+    assert matches and all(m["mixed"] == 0 for m in matches)
+    assert plots.class_variant("0.5", 0.5) == "" and plots.class_variant("0.3", 0.25, linear=True) == "-lin-t0.3-p0.25"
+    chains = importlib.import_module("scripts.plot_update_shares")
+    assert chains.fig_classes([("", records)], log=True, linear=True).axes[0].get_xscale() == "linear"
     plots.main([str(out), "--figs", str(figs)])
-    assert sorted(p.name for p in figs.iterdir()) == [
-        "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
+    variants = {f"svd_classes{plots.class_variant(str(tau), inside, linear)}.pdf"
+                for tau in plots.TAUS for inside in plots.INSIDES for linear in (False, True)}
+    assert len(variants) == 18 and "svd_classes.pdf" in variants
+    assert sorted(p.name for p in figs.iterdir()) == sorted(
+        variants | {"svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"})
 
 
 def test_a_small_update_is_lost_in_bfloat16_and_a_large_one_is_kept() -> None:

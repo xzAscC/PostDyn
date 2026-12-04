@@ -1,7 +1,9 @@
 """Figures of the singular-component dynamics (run_svd_dynamics.py), one PDF each.
 
   svd_shares.pdf         where the update lands: layer x segment, attention and MLP, the share s (white: even split)
-  svd_classes.pdf        the five classes of the top components relative to the previous checkpoint
+  svd_classes.pdf        the five classes of the top components relative to the previous checkpoint;
+                         svd_classes-lin-t0.3-p0.25.pdf and the like: the same on a linear step axis (-lin) or
+                         with other thresholds tau on c_ij and p on p_j (class_variant)
   svd_overlap.pdf        overlap of the top subspace with the previous checkpoint, per layer
   svd_halfstep.pdf       first step from which the overlap with the final subspace stays at or above one half
   svd_spectrum.pdf       singular values of W_down at fixed ranks over training, in three layers
@@ -18,6 +20,7 @@ doubling of the training time on the left of the line and per 1000 steps on the 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import sys
@@ -33,12 +36,13 @@ from matplotlib import font_manager
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-from postdyn.svd_dynamics import CLASSES  # noqa: E402
+from postdyn.svd_dynamics import CLASSES, TAUS  # noqa: E402
 
 INK, MUTED, RULE = "#203342", "#74818A", "#DCE3E6"
 CLASS_COLORS = {"kept": "#B9C1C7", "reordered": "#4C78A8", "entered": "#3C8966", "mixed": "#B77544", "new": "#BD596B"}
@@ -47,6 +51,8 @@ KINDS = {"W": "$W_t$", "dW": "$\\Delta W_t$"}
 FULL = 5.5      # inches: the text width the figures are drawn for
 LINEAR_FROM = 1000      # from this step on the checkpoints are 1000 steps apart
 SHARE_SPAN = 4      # the colours of an update-share heat map run from 1/4 to 4 times an even split
+RUN_INSIDE = 0.5      # the threshold on p_j of the class counts a run writes (match_components)
+INSIDES = (0.25, 0.5, 0.7)      # thresholds on p_j the five classes are drawn with (0.25: |proj| of 1/2)
 
 
 def share_norm(groups: int) -> LogNorm:
@@ -150,6 +156,40 @@ def class_shares(records: list[dict[str, Any]], part: str, kind: str, tau: str =
     return steps, np.array(rows).reshape(len(rows), len(CLASSES))
 
 
+def rethreshold(records: list[dict[str, Any]], run: str | Path, inside: float) -> list[dict[str, Any]]:
+    """The records with the mixed and new counts of every match redone for the threshold `inside` on p_j, from
+    the best c_ij ("similarity") and p_j of each component in <run>/steps/step<N>.safetensors. A component has
+    no partner at tau when its best c_ij is at most tau: exact for tau >= 0.5, where matches are one to one.
+    Below that, the assignment leaves a few more without one (under 1% of the components in our runs); those
+    keep their class of the run's own threshold."""
+    from safetensors import safe_open
+
+    out = []
+    for record in records:
+        record = copy.deepcopy(record)
+        found = [(f"match/{kind}/{name}", entry[kind]["match"]) for name, entry in record["matrices"].items()
+                 for kind in KINDS if "match" in entry.get(kind, {})]
+        if found:
+            with safe_open(str(Path(run) / "steps" / f"step{record['step']}.safetensors"), "np") as saved:
+                for key, match in found:
+                    best, p = saved.get_tensor(f"{key}/similarity"), saved.get_tensor(f"{key}/inside")
+                    for tau, counts in match.items():
+                        free = best <= float(tau)
+                        unmatched = counts["mixed"] + counts["new"]
+                        lost = counts["mixed"] - int((free & (p >= RUN_INSIDE)).sum())      # 0 for tau >= 0.5
+                        counts["mixed"] = int((free & (p >= inside)).sum()) + lost
+                        counts["new"] = unmatched - counts["mixed"]
+        out.append(record)
+    return out
+
+
+def class_variant(tau: str, inside: float, linear: bool = False) -> str:
+    """Suffix of a five-class figure's file name: -lin for a linear step axis, -t<tau>-p<inside> for thresholds
+    other than the run's own (0.5 and 0.5)."""
+    thresholds = "" if float(tau) == 0.5 and inside == RUN_INSIDE else f"-t{tau}-p{inside:g}"
+    return ("-lin" if linear else "") + thresholds
+
+
 # The rows of a five-class figure, the same for Pythia (one column) and for chains (one column per stage)
 CLASS_ROWS = [(part, kind) for part in PARTS for kind in KINDS]
 
@@ -209,6 +249,15 @@ def _step_axis(ax: Any, steps: list[int], spacing: bool = True) -> None:
     ax.set_xlabel("Training Step")
 
 
+def _linear_step_axis(ax: Any, steps: list[int]) -> None:
+    """A linear axis of training steps: Pythia's checkpoints every 1000 steps take nearly all of the width."""
+    ax.set_xscale("linear")
+    ax.set_xlim(0, max(steps))
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x / 1000:g}k" if x else "0"))
+    ax.set_xlabel("Training Step")
+
+
 def _log_steps_y(ax: Any) -> None:
     """A log y axis of training steps, labelled in thousands."""
     ax.set_yscale("log")
@@ -216,6 +265,13 @@ def _log_steps_y(ax: Any) -> None:
     marks = [m for m in (1000, 2000, 5000, 10000, 20000, 50000, 100000) if low <= m <= high]
     ax.set_yticks(marks, [f"{m // 1000}k" for m in marks])
     ax.minorticks_off()
+
+
+def save(fig: Figure, out: Path, name: str) -> None:
+    """Write `fig` to <out>/<name>.pdf and close it."""
+    fig.savefig(out / f"{name}.pdf")
+    plt.close(fig)
+    print(out / f"{name}.pdf", flush=True)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -238,9 +294,13 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     for name, fig in figures.items():
-        fig.savefig(out / f"{name}.pdf")
-        plt.close(fig)
-        print(out / f"{name}.pdf", flush=True)
+        save(fig, out, name)
+    for inside in INSIDES:      # the five classes with other thresholds, and on a linear step axis
+        redone = [("", rethreshold(records, args.run, inside))]
+        for tau in TAUS:
+            for linear in (False, True):
+                if variant := class_variant(str(tau), inside, linear):
+                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear), out, "svd_classes" + variant)
 
 
 if __name__ == "__main__":
