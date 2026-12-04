@@ -1,0 +1,39 @@
+tests/helpers.py
+  s_4cc8f6476df7b2::t_4fc5ad4bf0dfcb 1-53
+tests/test_capture.py
+  s_4cc8f6476df7b2::t_95f842806d110e 9,25,48,54,65
+tests/test_domain_mapping.py
+  s_4cc8f6476df7b2::t_05d9cfed1f6f17 8,44-46,116-117,133-136
+tests/test_intervention.py
+  s_4cc8f6476df7b2::t_4e0da25c17330b 5,158,174,190
+tests/test_make_weight_runs.py
+  s_4cc8f6476df7b2::t_9c98dcbd8ebc1d 3-4
+tests/test_materialize_pools.py
+  s_4cc8f6476df7b2::t_e31e6ca41935a4 9,15-16
+tests/test_plot_weight_angles.py
+  s_4cc8f6476df7b2::t_d2c19d60715c8d 6
+tests/test_plot_weight_diff.py
+  s_4cc8f6476df7b2::t_8ee2c2e06e78de 8
+tests/test_plot_weight_dynamics.py
+  s_4cc8f6476df7b2::t_ac5fc8bd58daa0 9
+tests/test_plot_weight_spectral.py
+  s_4cc8f6476df7b2::t_6cc5489c91dedf 8
+tests/test_run_weight_diff.py
+  s_4cc8f6476df7b2::t_1ea24725e9b4cc 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3c079b735aae29c639525aabe4b3c63c1f2fa56",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
