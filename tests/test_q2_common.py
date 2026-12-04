@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from postdyn import bench
+from postdyn.persistence import close_all_jsonl_handles
 
 import scripts.q2_common as q2_common
 
@@ -86,3 +87,11 @@ def test_jsonl_readers_skip_blank_lines_and_raise_on_a_cut_off_line(
     assert q2_common.completed_keys(missing) == set()
     assert q2_common.completed_item_keys(missing) == set()
     assert q2_common.validation_scores(missing, "math") == []
+
+
+def test_rows_with_unicode_line_separators_survive_a_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "gen_math.jsonl"
+    row = {"item_id": "a", "text": "one\u2028two\u0085three\u2029four"}
+    q2_common.append(path, row)
+    close_all_jsonl_handles()
+    assert list(q2_common.read_rows(path, "utf-8")) == [row]

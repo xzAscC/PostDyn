@@ -71,9 +71,10 @@ def output_root(args: argparse.Namespace, experiment: str) -> Path:
 
 def read_rows(path: Path, encoding: str | None = None) -> Iterator[dict[str, Any]]:
     """The rows of a JSONL file, read lazily; blank lines are skipped."""
+    # at "\n" only: text may hold other line separators (U+2028), which str.splitlines() would cut at
     return (
         json.loads(line)
-        for line in path.read_text(encoding=encoding).splitlines()
+        for line in path.read_text(encoding=encoding).split("\n")
         if line.strip()
     )
 
