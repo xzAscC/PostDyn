@@ -266,7 +266,13 @@ class Pass:
 
     def read_done(self, file: str) -> set[int]:
         path = self.out / file
-        return {json.loads(line)["step"] for line in path.read_text().splitlines()} if path.is_file() else set()
+        steps: set[int] = set()
+        for line in path.read_text().splitlines() if path.is_file() else []:
+            try:      # a job killed while writing leaves half a line: that point is done again
+                steps.add(json.loads(line)["step"])
+            except (ValueError, KeyError):
+                pass
+        return steps
 
     def log(self, message: str) -> None:
         print(message, flush=True)
@@ -394,7 +400,8 @@ class Pass:
                     w, w1, w2, w0 = (None if part is None else part[sub] for part in parts)
                     assert w is not None and w0 is not None
                     rank, top = effective_rank(w)
-                    entry: dict[str, Any] = {"erank": rank, "smax": top, **increment_stats(w, w1, w2, w0)}
+                    entry: dict[str, Any] = {"shape": list(w.shape), "erank": rank, "smax": top,
+                                             **increment_stats(w, w1, w2, w0)}
                     if name.endswith(self.layout.down) and w1 is not None and svds_prev:
                         d = w - w1
                         a = entry["d_w1"] / entry["w1"] if entry["w1"] else 0.0
@@ -433,6 +440,7 @@ class Pass:
         if missing or not any(n in loaded for n in ("lm_head.weight", "embed_out.weight")) and not config.get("tie_word_embeddings"):
             raise KeyError(f"weights missing from {folder}: {sorted(missing)[:3]} or the output layer")
         model.eval()
+        head = model.get_output_embeddings()
         batch = self.args.loss_batch or (8 if params < 2e9 else 4 if params < 8e9 else 2 if params < 15e9 else 1)
         result: dict[str, Any] = {}
         # float32 models multiply in TF32 here (10-bit mantissa, float32 sums): eight times as fast on an A100
@@ -447,16 +455,19 @@ class Pass:
                 ids = ids[:, :width].to(self.device)
                 keep = mask[start:start + batch, :width].to(self.device)
                 attention = (ids >= 0).long()
-                logits = model(input_ids=ids.clamp_min(0), attention_mask=attention).logits
-                for row in range(ids.shape[0]):      # one row at a time: the float32 logits of a batch are large
+                # the last hidden states of the batch, then the output layer one row at a time: the logits of a
+                # whole batch (rows x 2048 x a vocabulary of 100k, in float32) do not fit on a 16 GB GPU
+                hidden = model.base_model(input_ids=ids.clamp_min(0), attention_mask=attention).last_hidden_state
+                for row in range(ids.shape[0]):
                     target = keep[row, 1:]
                     if not bool(target.any()):
                         continue
-                    nll = torch.nn.functional.cross_entropy(logits[row, :-1].float(), ids[row, 1:].clamp_min(0),
-                                                            reduction="none")
+                    logits = head(hidden[row, :-1]).float()
+                    nll = torch.nn.functional.cross_entropy(logits, ids[row, 1:].clamp_min(0), reduction="none")
                     total += float(nll[target].double().sum())
                     count += int(target.sum())
-                del logits
+                    del logits
+                del hidden
             result[name] = {"loss": total / count if count else math.nan, "tokens": count}
         torch.backends.cuda.matmul.allow_tf32 = tf32
         result["dtype"] = str(dtype).removeprefix("torch.")

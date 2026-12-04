@@ -186,17 +186,21 @@ def main() -> None:
             needed = [points[0], points[-1], *points[max(first - 2, 0):first + 1]]
             if not all(ready(p) for p in needed):
                 continue
-            hours = run.get("hours", 2.0)
+            # short jobs on several partitions at once (a list such as debug-nextgen,nextgen): with a low
+            # fair share, only the debug slots and the gaps the backfill scheduler finds come in time
+            hours = run.get("hours", 1.0)
             options = [f"--partition={run['partition']}", f"--time={int(hours)}:{int(hours % 1 * 60):02d}:00",
-                       f"--mem={run['mem']}", f"--job-name={name}"]
+                       f"--mem={run['mem']}", f"--job-name={name}", f"--nice={run.get('nice', 0)}"]
             job = sbatch(run["cluster"], options, "scripts/run_checkpoint_pass_osc.sh",
-                         [run["config"], run["chain"], run["run"], "--wait", "900", "--hours", str(hours - 0.3),
+                         [run["config"], run["chain"], run["run"], "--wait", "300",
+                          "--hours", str(run.get("stop", hours - 0.3)),
                           "--delete", *run.get("args", [])])
             submitted[name] = submitted.get(name, 0) + 1
             say(f"{name}: {count} done, job {job} (round {submitted[name]})")
         if open_runs == 0:
             say("all runs complete")
             return
+        (ROOT / "logs" / "drive-pass.alive").touch()      # a heartbeat for whoever watches the driver
         time.sleep(120)
 
 
