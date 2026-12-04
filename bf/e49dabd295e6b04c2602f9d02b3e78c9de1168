@@ -1,0 +1,19 @@
+scripts/run_weight_diff.py
+  s_4cc8f6476df7b2::t_6713809b4ce278 68-72,74,86,94,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bfe49dabd295e6b04c2602f9d02b3e78c9de1168",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
