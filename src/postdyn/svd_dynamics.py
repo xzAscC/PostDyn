@@ -209,9 +209,9 @@ def llama_matrices(state: Mapping[str, torch.Tensor], layers: int, heads: int) -
         parts[f"L{layer}.down"] = (state[prefix + "mlp.down_proj.weight"],)
         w_o, w_v = state[prefix + "self_attn.o_proj.weight"], state[prefix + "self_attn.v_proj.weight"]
         size = w_o.shape[1] // heads
+        group = heads // (w_v.shape[0] // size)      # query heads per value head: 1 without GQA (OLMo 3 32B: 5)
         for head in range(heads):
-            block = head_columns(head, size)
-            parts[f"L{layer}.H{head}.ov"] = (w_o[:, block], w_v[block])
+            parts[f"L{layer}.H{head}.ov"] = (w_o[:, head_columns(head, size)], w_v[head_columns(head // group, size)])
     return parts
 
 

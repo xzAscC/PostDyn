@@ -1,0 +1,198 @@
+"""scripts/run_checkpoint_pass.py on tiny GPT-NeoX and Llama-style (GQA) models: its svd and shares parts give
+what run_svd_dynamics.py and run_update_shares.py give, its weights and loss parts what a direct computation
+gives, and a deleted revision leaves the blobs of other revisions alone."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import pytest
+import torch
+from safetensors.torch import save_file
+
+from scripts import run_checkpoint_pass as cp
+from scripts import run_svd_dynamics, run_update_shares
+from postdyn.svd_dynamics import llama_matrices
+
+
+def tiny(kind: str):
+    from transformers import GPTNeoXConfig, GPTNeoXForCausalLM, LlamaConfig, LlamaForCausalLM
+
+    torch.manual_seed(0)
+    if kind == "neox":
+        config = GPTNeoXConfig(vocab_size=64, hidden_size=32, num_hidden_layers=2, num_attention_heads=4,
+                               intermediate_size=128, max_position_embeddings=64)
+        return GPTNeoXForCausalLM(config)
+    config = LlamaConfig(vocab_size=64, hidden_size=32, num_hidden_layers=2, num_attention_heads=4,
+                         num_key_value_heads=2, intermediate_size=96, max_position_embeddings=64)
+    return LlamaForCausalLM(config)
+
+
+def make_chain(tmp: Path, kind: str, points: int = 5) -> Path:
+    """Checkpoints whose 2-D weights move by a fixed direction plus noise; returns the chains file."""
+    model = tiny(kind)
+    direction = {n: torch.randn_like(p) for n, p in model.named_parameters() if p.dim() == 2}
+    chain = []
+    for i in range(points):
+        folder = tmp / kind / f"step{i * 10}"
+        model.save_pretrained(folder, safe_serialization=True)
+        chain.append({"step": i * 10, "path": str(folder)})
+        with torch.no_grad():
+            for name, param in model.named_parameters():
+                if name in direction:
+                    param.add_(0.05 * direction[name] + 0.02 * torch.randn_like(param))
+    config = tmp / f"{kind}.json"
+    config.write_text(json.dumps({"chains": [{"name": "c", "points": chain}]}))
+    return config
+
+
+def loss_set(tmp: Path) -> Path:
+    torch.manual_seed(1)
+    tokens = torch.randint(0, 64, (3, 12), dtype=torch.int32)
+    tokens[2, 9:] = -1      # padding
+    mask = (tokens >= 0).to(torch.uint8)
+    mask[1, :5] = 0         # a prompt: not counted
+    path = tmp / "loss.safetensors"
+    save_file({"tokens": tokens, "mask": mask}, str(path))
+    return path
+
+
+def records(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+@pytest.mark.parametrize("kind", ["neox", "llama"])
+def test_pass_matches_the_separate_scripts(tmp_path: Path, kind: str) -> None:
+    config = make_chain(tmp_path, kind)
+    data = loss_set(tmp_path)
+    out = tmp_path / "pass"
+    cp.main(["--config", str(config), "--chain", "c", "--output", str(out), "--device", "cpu",
+             "--dtype", "float64", "--loss-data", f"pre={data}"])
+    ref = tmp_path / "ref"
+    run_svd_dynamics.main(["--chain", str(config), "c", "--output", str(ref), "--device", "cpu", "--no-basis"])
+    mine, theirs = records(out / "steps.jsonl"), records(ref / "steps.jsonl")
+    assert [r["step"] for r in mine] == [r["step"] for r in theirs] == [0, 10, 20, 30, 40]
+    for a, b in zip(mine, theirs):
+        assert a.keys() == b.keys()
+        assert a["matrices"].keys() == b["matrices"].keys()
+        for name in a["matrices"]:
+            for kind_ in ("W", "dW"):
+                x, y = a["matrices"][name].get(kind_, {}), b["matrices"][name].get(kind_, {})
+                assert x.get("match") == y.get("match")
+                for key in ("overlap_prev", "overlap_final"):
+                    assert (key in x) == (key in y)
+                    if key in x:
+                        assert x[key] == pytest.approx(y[key], abs=1e-6)      # final bases kept in float32
+        if "shares" in b:
+            for g, v in b["shares"]["share"].items():
+                assert a["shares"]["share"][g] == pytest.approx(v, rel=1e-6)      # float32 differences
+    # the shares part against run_update_shares.py
+    run_update_shares.main(["--config", str(config), "--output", str(tmp_path / "shares"), "--device", "cpu"])
+    theirs = records(tmp_path / "shares" / "c.jsonl")
+    mine = records(out / "shares.jsonl")
+    assert [(r["prev"], r["step"]) for r in mine] == [(r["prev"], r["step"]) for r in theirs]
+    for a, b in zip(mine, theirs):
+        for g, v in b["shares"]["share"].items():
+            assert a["shares"]["share"][g] == pytest.approx(v, rel=1e-6)
+    # resuming does nothing more
+    cp.main(["--config", str(config), "--chain", "c", "--output", str(out), "--device", "cpu",
+             "--dtype", "float64", "--loss-data", f"pre={data}"])
+    assert len(records(out / "steps.jsonl")) == 5 and len(records(out / "weights.jsonl")) == 5
+
+
+def test_weights_and_loss_parts(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "llama")
+    data = loss_set(tmp_path)
+    out = tmp_path / "pass"
+    cp.main(["--config", str(config), "--chain", "c", "--output", str(out), "--device", "cpu",
+             "--dtype", "float64", "--loss-data", f"pre={data}"])
+    points = json.loads(config.read_text())["chains"][0]["points"]
+    weights = {r["step"]: r for r in records(out / "weights.jsonl")}
+    name = "model.layers.1.mlp.down_proj.weight"
+    ws = [cp.Checkpoint(Path(p["path"])).get(name, "cpu", torch.float64) for p in points]
+    entry = weights[30]["matrices"][name]
+    w, w1, w2, w0 = ws[3], ws[2], ws[1], ws[0]
+    s = torch.linalg.svdvals(w)
+    p = s / s.sum()
+    assert entry["erank"] == pytest.approx(float(torch.exp(-(p * p.log()).sum())), rel=1e-9)
+    d, dp = w - w1, w1 - w2
+    assert entry["d_dp"] == pytest.approx(float((d * dp).sum()), rel=1e-6)      # read in float32
+    cos = entry["d_dp"] / math.sqrt(entry["d"] * entry["dp"])
+    assert 0.5 < cos < 1      # the fixed direction dominates the noise
+    # the share of D_t inside the top-k subspaces of dW_{t-1}
+    u, _, vh = torch.linalg.svd(w1 - w0)
+    k = max(1, round(0.1 * min(w.shape)))
+    inside = float((u[:, :k].T @ d @ vh[:k].T).square().sum() / d.square().sum())
+    assert entry["inside"]["dW"]["d"] == pytest.approx(inside, rel=1e-6)
+    assert weights[0]["prev"] is None and "d" not in weights[0]["matrices"][name]
+    assert "dp" not in weights[10]["matrices"][name] and "dp" in weights[20]["matrices"][name]
+    # loss at the first point against a direct forward pass
+    from transformers import AutoModelForCausalLM
+
+    model = AutoModelForCausalLM.from_pretrained(points[0]["path"], torch_dtype=torch.float32)
+    from safetensors.torch import load_file
+
+    tokens, mask = (load_file(str(data))[key] for key in ("tokens", "mask"))
+    total, count = 0.0, 0
+    with torch.no_grad():
+        for row in range(tokens.shape[0]):
+            ids = tokens[row][tokens[row] >= 0].long()[None]
+            logp = torch.log_softmax(model(input_ids=ids).logits[0, :-1].float(), -1)
+            nll = -logp.gather(1, ids[0, 1:, None])[:, 0]
+            keep = mask[row, 1:ids.shape[1]].bool()
+            total += float(nll[keep].sum())
+            count += int(keep.sum())
+    loss = records(out / "loss.jsonl")[0]
+    assert loss["pre"]["tokens"] == count
+    assert loss["pre"]["loss"] == pytest.approx(total / count, rel=1e-4)
+
+
+def test_parts_give_the_whole_chain(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "neox", points=7)
+    whole, parts = tmp_path / "whole", [tmp_path / "p0", tmp_path / "p1"]
+    common = ["--config", str(config), "--chain", "c", "--device", "cpu", "--dtype", "float64"]
+    cp.main([*common, "--output", str(whole)])
+    for i, out in enumerate(parts):
+        cp.main([*common, "--output", str(out), "--part", f"{i}/2"])
+    for name in ("steps.jsonl", "weights.jsonl", "shares.jsonl"):
+        joined = records(parts[0] / name) + records(parts[1] / name)
+        assert json.dumps(joined, sort_keys=True) == json.dumps(records(whole / name), sort_keys=True), name
+
+
+def test_gqa_heads_read_their_value_head() -> None:
+    torch.manual_seed(0)
+    size, heads, kv = 4, 6, 2
+    state = {"model.layers.0.mlp.down_proj.weight": torch.randn(8, 16),
+             "model.layers.0.self_attn.o_proj.weight": torch.randn(8, heads * size),
+             "model.layers.0.self_attn.v_proj.weight": torch.randn(kv * size, 8)}
+    parts = llama_matrices(state, 1, heads)
+    for head in range(heads):
+        w_o, w_v = parts[f"L0.H{head}.ov"]
+        assert torch.equal(w_o, state["model.layers.0.self_attn.o_proj.weight"][:, head * size:(head + 1) * size])
+        group = head // (heads // kv)
+        assert torch.equal(w_v, state["model.layers.0.self_attn.v_proj.weight"][group * size:(group + 1) * size])
+
+
+def test_delete_revision_keeps_shared_blobs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import huggingface_hub.constants
+
+    monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_CACHE", str(tmp_path))
+    cache = tmp_path / "models--org--m"
+    (cache / "blobs").mkdir(parents=True)
+    for blob in ("weights-a", "weights-b", "config"):
+        (cache / "blobs" / blob).write_text(blob)
+    for rev, commit, weights in (("step1", "c1", "weights-a"), ("step2", "c2", "weights-b"), ("alias", "c2", "weights-b")):
+        snap = cache / "snapshots" / commit
+        snap.mkdir(parents=True, exist_ok=True)
+        for file, blob in (("model.safetensors", weights), ("config.json", "config")):
+            if not (snap / file).exists():
+                (snap / file).symlink_to(cache / "blobs" / blob)
+        (cache / "refs").mkdir(exist_ok=True)
+        (cache / "refs" / rev).write_text(commit)
+    assert cp.delete_revision("org/m", "step1") == len("weights-a")
+    assert not (cache / "blobs" / "weights-a").exists() and (cache / "blobs" / "config").exists()
+    assert not (cache / "refs" / "step1").exists() and not (cache / "snapshots" / "c1").exists()
+    assert cp.delete_revision("org/m", "step2") == 0      # "alias" points at the same commit
+    assert (cache / "blobs" / "weights-b").exists()

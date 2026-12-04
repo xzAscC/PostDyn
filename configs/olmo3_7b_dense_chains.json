@@ -1,0 +1,1010 @@
+{
+ "chains": [
+  {
+   "name": "stage1",
+   "short": "Pre 1",
+   "tokens_per_step": 4194304,
+   "title": "Pretraining, Stage 1",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step0"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step39000"
+    },
+    {
+     "step": 39500,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step39500"
+    },
+    {
+     "step": 40000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step72000"
+    },
+    {
+     "step": 128000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step128000"
+    },
+    {
+     "step": 256000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step256000"
+    },
+    {
+     "step": 512000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step512000"
+    },
+    {
+     "step": 1024000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step1024000"
+    },
+    {
+     "step": 1413814,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step1413814"
+    }
+   ]
+  },
+  {
+   "name": "stage2",
+   "short": "Pre 2",
+   "tokens_per_step": 2097152,
+   "title": "Pretraining, Stage 2",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage1-step1413814"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step47000"
+    },
+    {
+     "step": 47600,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step47600"
+    },
+    {
+     "step": 47684,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step47684"
+    }
+   ]
+  },
+  {
+   "name": "stage3",
+   "short": "Pre 3",
+   "tokens_per_step": 4194304,
+   "title": "Pretraining, Stage 3",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage2-step47684"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step11000"
+    },
+    {
+     "step": 11900,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step11900"
+    },
+    {
+     "step": 11921,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step11921"
+    }
+   ]
+  },
+  {
+   "name": "joins",
+   "title": "Between Stages",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "stage3-step11921"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "sft",
+   "short": "SFT",
+   "title": "SFT (Think-SFT)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "main"
+    },
+    {
+     "step": 1000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step4000"
+    },
+    {
+     "step": 6000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step6000"
+    },
+    {
+     "step": 10000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step10000"
+    },
+    {
+     "step": 15000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step15000"
+    },
+    {
+     "step": 20000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step20000"
+    },
+    {
+     "step": 24000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step24000"
+    },
+    {
+     "step": 29000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step29000"
+    },
+    {
+     "step": 34000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step34000"
+    },
+    {
+     "step": 38000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step38000"
+    },
+    {
+     "step": 43000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step43000"
+    }
+   ]
+  },
+  {
+   "name": "sft-end",
+   "title": "SFT, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 43000,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "step43000"
+    },
+    {
+     "step": 43001,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "dpo",
+   "short": "DPO",
+   "title": "DPO after SFT",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-7B-Think-SFT",
+     "revision": "main"
+    },
+    {
+     "step": 1,
+     "repo": "allenai/Olmo-3-7B-Think-DPO",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "rlvr",
+   "short": "RL",
+   "title": "RL after SFT and DPO (Think)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-7B-Think-DPO",
+     "revision": "main"
+    },
+    {
+     "step": 25,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0025"
+    },
+    {
+     "step": 50,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0050"
+    },
+    {
+     "step": 100,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0100"
+    },
+    {
+     "step": 200,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0200"
+    },
+    {
+     "step": 400,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0400"
+    },
+    {
+     "step": 800,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_0800"
+    },
+    {
+     "step": 1375,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_1375"
+    }
+   ]
+  },
+  {
+   "name": "rlvr-end",
+   "title": "RL, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 1375,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "step_1375"
+    },
+    {
+     "step": 1376,
+     "repo": "allenai/Olmo-3-7B-Think",
+     "revision": "main"
+    }
+   ]
+  },
+  {
+   "name": "rlzero",
+   "short": "RL-Zero",
+   "title": "RL from the Base (RL-Zero-Mix)",
+   "points": [
+    {
+     "step": 0,
+     "repo": "allenai/Olmo-3-1025-7B",
+     "revision": "main"
+    },
+    {
+     "step": 50,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_50"
+    },
+    {
+     "step": 150,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_150"
+    },
+    {
+     "step": 250,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_250"
+    },
+    {
+     "step": 350,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_350"
+    },
+    {
+     "step": 450,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_450"
+    },
+    {
+     "step": 550,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_550"
+    },
+    {
+     "step": 650,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_650"
+    },
+    {
+     "step": 750,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_750"
+    },
+    {
+     "step": 850,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_850"
+    },
+    {
+     "step": 950,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_950"
+    }
+   ]
+  },
+  {
+   "name": "rlzero-end",
+   "title": "RL-Zero-Mix, Last Checkpoint to Main",
+   "points": [
+    {
+     "step": 950,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "step_950"
+    },
+    {
+     "step": 951,
+     "repo": "allenai/Olmo-3-7B-RL-Zero-Mix",
+     "revision": "main"
+    }
+   ]
+  }
+ ]
+}

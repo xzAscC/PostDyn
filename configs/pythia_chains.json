@@ -1,0 +1,7769 @@
+{
+ "chains": [
+  {
+   "name": "pythia-14m",
+   "short": "14m",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-14m",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-31m",
+   "short": "31m",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-31m",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-70m",
+   "short": "70m",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-70m",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-160m",
+   "short": "160m",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-160m",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-410m",
+   "short": "410m",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-410m",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-1b",
+   "short": "1b",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step115000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-1b",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-1.4b",
+   "short": "1.4b",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-1.4b",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-2.8b",
+   "short": "2.8b",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-2.8b",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-6.9b",
+   "short": "6.9b",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-6.9b",
+     "revision": "step143000"
+    }
+   ]
+  },
+  {
+   "name": "pythia-12b",
+   "short": "12b",
+   "tokens_per_step": 2097152,
+   "points": [
+    {
+     "step": 0,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step0"
+    },
+    {
+     "step": 1,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step1"
+    },
+    {
+     "step": 2,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step2"
+    },
+    {
+     "step": 4,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step4"
+    },
+    {
+     "step": 8,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step8"
+    },
+    {
+     "step": 16,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step16"
+    },
+    {
+     "step": 32,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step32"
+    },
+    {
+     "step": 64,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step64"
+    },
+    {
+     "step": 128,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step128"
+    },
+    {
+     "step": 256,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step256"
+    },
+    {
+     "step": 512,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step512"
+    },
+    {
+     "step": 1000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step1000"
+    },
+    {
+     "step": 2000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step2000"
+    },
+    {
+     "step": 3000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step3000"
+    },
+    {
+     "step": 4000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step4000"
+    },
+    {
+     "step": 5000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step5000"
+    },
+    {
+     "step": 6000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step6000"
+    },
+    {
+     "step": 7000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step7000"
+    },
+    {
+     "step": 8000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step8000"
+    },
+    {
+     "step": 9000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step9000"
+    },
+    {
+     "step": 10000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step10000"
+    },
+    {
+     "step": 11000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step11000"
+    },
+    {
+     "step": 12000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step12000"
+    },
+    {
+     "step": 13000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step13000"
+    },
+    {
+     "step": 14000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step14000"
+    },
+    {
+     "step": 15000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step15000"
+    },
+    {
+     "step": 16000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step16000"
+    },
+    {
+     "step": 17000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step17000"
+    },
+    {
+     "step": 18000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step18000"
+    },
+    {
+     "step": 19000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step19000"
+    },
+    {
+     "step": 20000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step20000"
+    },
+    {
+     "step": 21000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step21000"
+    },
+    {
+     "step": 22000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step22000"
+    },
+    {
+     "step": 23000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step23000"
+    },
+    {
+     "step": 24000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step24000"
+    },
+    {
+     "step": 25000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step25000"
+    },
+    {
+     "step": 26000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step26000"
+    },
+    {
+     "step": 27000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step27000"
+    },
+    {
+     "step": 28000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step28000"
+    },
+    {
+     "step": 29000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step29000"
+    },
+    {
+     "step": 30000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step30000"
+    },
+    {
+     "step": 31000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step31000"
+    },
+    {
+     "step": 32000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step32000"
+    },
+    {
+     "step": 33000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step33000"
+    },
+    {
+     "step": 34000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step34000"
+    },
+    {
+     "step": 35000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step35000"
+    },
+    {
+     "step": 36000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step36000"
+    },
+    {
+     "step": 37000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step37000"
+    },
+    {
+     "step": 38000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step38000"
+    },
+    {
+     "step": 39000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step39000"
+    },
+    {
+     "step": 40000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step40000"
+    },
+    {
+     "step": 41000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step41000"
+    },
+    {
+     "step": 42000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step42000"
+    },
+    {
+     "step": 43000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step43000"
+    },
+    {
+     "step": 44000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step44000"
+    },
+    {
+     "step": 45000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step45000"
+    },
+    {
+     "step": 46000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step46000"
+    },
+    {
+     "step": 47000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step47000"
+    },
+    {
+     "step": 48000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step48000"
+    },
+    {
+     "step": 49000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step49000"
+    },
+    {
+     "step": 50000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step50000"
+    },
+    {
+     "step": 51000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step51000"
+    },
+    {
+     "step": 52000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step52000"
+    },
+    {
+     "step": 53000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step53000"
+    },
+    {
+     "step": 54000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step54000"
+    },
+    {
+     "step": 55000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step55000"
+    },
+    {
+     "step": 56000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step56000"
+    },
+    {
+     "step": 57000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step57000"
+    },
+    {
+     "step": 58000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step58000"
+    },
+    {
+     "step": 59000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step59000"
+    },
+    {
+     "step": 60000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step60000"
+    },
+    {
+     "step": 61000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step61000"
+    },
+    {
+     "step": 62000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step62000"
+    },
+    {
+     "step": 63000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step63000"
+    },
+    {
+     "step": 64000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step64000"
+    },
+    {
+     "step": 65000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step65000"
+    },
+    {
+     "step": 66000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step66000"
+    },
+    {
+     "step": 67000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step67000"
+    },
+    {
+     "step": 68000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step68000"
+    },
+    {
+     "step": 69000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step69000"
+    },
+    {
+     "step": 70000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step70000"
+    },
+    {
+     "step": 71000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step71000"
+    },
+    {
+     "step": 72000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step72000"
+    },
+    {
+     "step": 73000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step73000"
+    },
+    {
+     "step": 74000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step74000"
+    },
+    {
+     "step": 75000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step75000"
+    },
+    {
+     "step": 76000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step76000"
+    },
+    {
+     "step": 77000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step77000"
+    },
+    {
+     "step": 78000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step78000"
+    },
+    {
+     "step": 79000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step79000"
+    },
+    {
+     "step": 80000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step80000"
+    },
+    {
+     "step": 81000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step81000"
+    },
+    {
+     "step": 82000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step82000"
+    },
+    {
+     "step": 83000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step83000"
+    },
+    {
+     "step": 84000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step84000"
+    },
+    {
+     "step": 85000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step85000"
+    },
+    {
+     "step": 86000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step86000"
+    },
+    {
+     "step": 87000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step87000"
+    },
+    {
+     "step": 88000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step88000"
+    },
+    {
+     "step": 89000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step89000"
+    },
+    {
+     "step": 90000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step90000"
+    },
+    {
+     "step": 91000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step91000"
+    },
+    {
+     "step": 92000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step92000"
+    },
+    {
+     "step": 93000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step93000"
+    },
+    {
+     "step": 94000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step94000"
+    },
+    {
+     "step": 95000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step95000"
+    },
+    {
+     "step": 96000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step96000"
+    },
+    {
+     "step": 97000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step97000"
+    },
+    {
+     "step": 98000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step98000"
+    },
+    {
+     "step": 99000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step99000"
+    },
+    {
+     "step": 100000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step100000"
+    },
+    {
+     "step": 101000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step101000"
+    },
+    {
+     "step": 102000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step102000"
+    },
+    {
+     "step": 103000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step103000"
+    },
+    {
+     "step": 104000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step104000"
+    },
+    {
+     "step": 105000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step105000"
+    },
+    {
+     "step": 106000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step106000"
+    },
+    {
+     "step": 107000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step107000"
+    },
+    {
+     "step": 108000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step108000"
+    },
+    {
+     "step": 109000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step109000"
+    },
+    {
+     "step": 110000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step110000"
+    },
+    {
+     "step": 111000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step111000"
+    },
+    {
+     "step": 112000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step112000"
+    },
+    {
+     "step": 113000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step113000"
+    },
+    {
+     "step": 114000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step114000"
+    },
+    {
+     "step": 115000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step115000"
+    },
+    {
+     "step": 116000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step116000"
+    },
+    {
+     "step": 117000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step117000"
+    },
+    {
+     "step": 118000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step118000"
+    },
+    {
+     "step": 119000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step119000"
+    },
+    {
+     "step": 120000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step120000"
+    },
+    {
+     "step": 121000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step121000"
+    },
+    {
+     "step": 122000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step122000"
+    },
+    {
+     "step": 123000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step123000"
+    },
+    {
+     "step": 124000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step124000"
+    },
+    {
+     "step": 125000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step125000"
+    },
+    {
+     "step": 126000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step126000"
+    },
+    {
+     "step": 127000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step127000"
+    },
+    {
+     "step": 128000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step128000"
+    },
+    {
+     "step": 129000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step129000"
+    },
+    {
+     "step": 130000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step130000"
+    },
+    {
+     "step": 131000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step131000"
+    },
+    {
+     "step": 132000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step132000"
+    },
+    {
+     "step": 133000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step133000"
+    },
+    {
+     "step": 134000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step134000"
+    },
+    {
+     "step": 135000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step135000"
+    },
+    {
+     "step": 136000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step136000"
+    },
+    {
+     "step": 137000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step137000"
+    },
+    {
+     "step": 138000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step138000"
+    },
+    {
+     "step": 139000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step139000"
+    },
+    {
+     "step": 140000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step140000"
+    },
+    {
+     "step": 141000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step141000"
+    },
+    {
+     "step": 142000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step142000"
+    },
+    {
+     "step": 143000,
+     "repo": "EleutherAI/pythia-12b",
+     "revision": "step143000"
+    }
+   ]
+  }
+ ]
+}
