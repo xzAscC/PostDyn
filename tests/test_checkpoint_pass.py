@@ -249,3 +249,17 @@ def test_effective_rank_survives_a_failing_eigh(monkeypatch: pytest.MonkeyPatch)
 
     monkeypatch.setattr(torch.linalg, "eigvalsh", always_fails)
     assert cp.effective_rank(w) == pytest.approx(expected, rel=1e-5)
+
+
+def test_retrofit_config_is_olmo3(tmp_path: Path) -> None:
+    from transformers import Olmo3Config
+
+    fields = Olmo3Config(hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4,
+                         num_key_value_heads=4, sliding_window=16).to_dict()
+    for name, kind, arch in (("plain", "olmo3", "Olmo3ForCausalLM"), ("retrofit", "olmo2-retrofit", "Olmo2RetrofitForCausalLM")):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "config.json").write_text(json.dumps({**fields, "model_type": kind, "architectures": [arch]}))
+    plain, retrofit = cp.model_config(tmp_path / "plain"), cp.model_config(tmp_path / "retrofit")
+    assert type(retrofit) is type(plain)
+    keep = lambda c: {k: v for k, v in c.to_dict().items() if k not in ("architectures", "transformers_version", "_name_or_path")}
+    assert keep(retrofit) == keep(plain)

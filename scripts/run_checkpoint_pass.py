@@ -198,6 +198,17 @@ class Layout:
 # measurements
 
 
+def model_config(folder: Path) -> Any:
+    """The transformers config of a checkpoint folder. The steps of OLMo 3 7B RL-Zero-Mix name the OLMo 3
+    architecture after its training code ("olmo2-retrofit"); only the names differ from Olmo-3-7B-RL-Zero-Math."""
+    from transformers import AutoConfig
+
+    config = json.loads((Path(folder) / "config.json").read_text())
+    if config.get("model_type") != "olmo2-retrofit":
+        return AutoConfig.from_pretrained(str(folder))
+    return AutoConfig.for_model("olmo3", **{k: v for k, v in config.items() if k not in ("model_type", "architectures")})
+
+
 def effective_rank(w: torch.Tensor) -> tuple[float, float]:
     """(effective rank, largest singular value): exp of the entropy of s / sum(s) (Roy and Vetterli, 2007)."""
     w = w.double() if min(w.shape) <= 2048 else w.float()      # float32 above: the small values barely count
@@ -446,14 +457,14 @@ class Pass:
 
     @torch.no_grad()
     def loss(self, folder: Path) -> dict[str, Any]:
-        from transformers import AutoConfig, AutoModelForCausalLM
+        from transformers import AutoModelForCausalLM
 
         config = json.loads((folder / "config.json").read_text())
         params = 12 * config["num_hidden_layers"] * config["hidden_size"] ** 2
         dtype = torch.float32 if params < 3e9 else torch.bfloat16
         # built on the device and filled from the safetensors files: no accelerate, no random init on the CPU
         with torch.device(self.device):
-            model = AutoModelForCausalLM.from_config(AutoConfig.from_pretrained(str(folder)), torch_dtype=dtype)
+            model = AutoModelForCausalLM.from_config(model_config(folder), torch_dtype=dtype)
         expected = {name for name, _ in model.named_parameters()}
         loaded: set[str] = set()
         for file in sorted(folder.glob("*.safetensors")):
