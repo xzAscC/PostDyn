@@ -5755,34 +5755,9 @@
      "revision": "step55000"
     },
     {
-     "step": 59000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step59000"
-    },
-    {
      "step": 60000,
      "repo": "EleutherAI/pythia-2.8b",
      "revision": "step60000"
-    },
-    {
-     "step": 61000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step61000"
-    },
-    {
-     "step": 62000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step62000"
-    },
-    {
-     "step": 63000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step63000"
-    },
-    {
-     "step": 64000,
-     "repo": "EleutherAI/pythia-2.8b",
-     "revision": "step64000"
     },
     {
      "step": 65000,

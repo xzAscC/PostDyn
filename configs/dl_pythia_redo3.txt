@@ -1,0 +1,6 @@
+EleutherAI/pythia-2.8b step52000 =shards
+EleutherAI/pythia-2.8b step55000 =shards
+EleutherAI/pythia-2.8b step60000 =shards
+EleutherAI/pythia-2.8b step65000 =shards
+EleutherAI/pythia-2.8b step66000 =shards
+EleutherAI/pythia-2.8b step67000 =shards
