@@ -1,0 +1,21 @@
+scripts/plot_svd_sizes.py
+  s_29310f8ef1ec85::t_16e91b66bcb489 125-126,128-140,178-179,184-187,189-190,192,207-230,233,242,253-255,257-264,267-269,291-292,304-307
+tests/test_svd_features.py
+  s_29310f8ef1ec85::t_350c5d73be0a58 202-206,210,218-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8aa9d00e2eea92e089b7baefb1affb98d24e2a21",
+  "prompts": {},
+  "sessions": {
+    "s_29310f8ef1ec85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac03c18d-c2e0-4020-a6e2-926bdad251d7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
