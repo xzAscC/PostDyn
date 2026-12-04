@@ -235,21 +235,3 @@ def prune_revision_cache(
         checkpoint.repo,
         checkpoint.revision,
     )
-
-
-def hidden_dimension(model: Any) -> int:
-    """Return the hidden dimension from a loaded model configuration."""
-
-    value = _config_dimension(model.config)
-    if value is None:
-        raise ValueError("model config has no hidden dimension")
-    return value
-
-
-def layer_count(model: Any) -> int:
-    """Return the transformer layer count from a loaded model configuration."""
-
-    value = _config_layers(model.config)
-    if value is None:
-        raise ValueError("model config has no layer count")
-    return value

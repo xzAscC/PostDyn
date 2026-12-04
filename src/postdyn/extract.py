@@ -81,18 +81,6 @@ class OnlineCovariance:
         self._count += int(values.shape[0])
 
 
-def iterate_prompt_batches(
-    prompts: Iterable[str], batch_size: int
-) -> Iterator[list[str]]:
-    """Yield consecutive prompt batches without changing their order."""
-    if batch_size <= 0:
-        raise ValueError(f"batch_size must be positive, got {batch_size}")
-
-    prompt_list = list(prompts)
-    for start in range(0, len(prompt_list), batch_size):
-        yield prompt_list[start : start + batch_size]
-
-
 def _model_device(model: object) -> torch.device:
     device = cast(torch.device | str | None, getattr(model, "device", None))
     if device is not None:
@@ -152,14 +140,13 @@ def _prepare_prompt(tokenizer: _Tokenizer, prompt: str, chat_template: bool) -> 
 
 
 def _pad_encodings(
-    tokenizer: Any, encoded_list: Sequence[dict[str, Any]], max_length: int
+    tokenizer: Any, encoded_list: Sequence[dict[str, Any]]
 ) -> dict[str, Any]:
     pad = getattr(tokenizer, "pad", None)
     if callable(pad):
         return cast(
             dict[str, Any], pad(encoded_list, padding=True, return_tensors="pt")
         )
-    del max_length
     ids = [torch.as_tensor(item["input_ids"]).reshape(-1) for item in encoded_list]
     masks = [
         torch.as_tensor(item["attention_mask"]).reshape(-1) for item in encoded_list
@@ -302,7 +289,7 @@ def extract_layer_hiddens(
                 )
             else:
                 inputs = _pad_encodings(
-                    tokenizer, [encoded_prompts[index] for index in group], max_length
+                    tokenizer, [encoded_prompts[index] for index in group]
                 )
             model_inputs: dict[str, object] = {
                 key: value.to(device) if isinstance(value, torch.Tensor) else value
@@ -313,12 +300,12 @@ def extract_layer_hiddens(
             with torch.inference_mode(), torch.no_grad():
                 with hidden_capture(model, layer_list) as store:
                     try:
-                        outputs = forward(
+                        forward(
                             **model_inputs,
                             logits_to_keep=1,
                         )
                     except TypeError:
-                        outputs = forward(**model_inputs)
+                        forward(**model_inputs)
 
             input_ids = model_inputs.get("input_ids")
             if not isinstance(input_ids, torch.Tensor):
@@ -370,7 +357,6 @@ def extract_layer_hiddens(
 __all__ = [
     "OnlineCovariance",
     "extract_layer_hiddens",
-    "iterate_prompt_batches",
 ]
 
 
