@@ -59,15 +59,18 @@ def test_drop_after_checkpoint_removes_redone_steps(tmp_path):
 
     ckpt = tmp_path
     (ckpt / "latest_checkpointed_iteration.txt").write_text("25")
-    exports, evals = ckpt / "exports", ckpt / "eval"
+    exports = ckpt / "exports"
     for step in (24, 25, 26, 29):
         (exports / f"step_{step}" / "huggingface").mkdir(parents=True)
         (exports / f"step_{step}" / EXPORT_DONE).touch()
     (exports / "uploaded.txt").write_text("24 111\n25 112\n26 113\n29\n")
-    evals.mkdir()
-    for name in ("step_25.json", "step_26.json", "step_26.id.jsonl", "wandb_id"):
-        (evals / name).write_text("x")
+    folders = [ckpt / "eval", ckpt / "eval-t0.6-p0.95"]      # greedy, and the default sampling of sft.evaluate
+    for evals in folders:
+        evals.mkdir()
+        for name in ("step_25.json", "step_26.json", "step_26.id.jsonl", "wandb_id"):
+            (evals / name).write_text("x")
     assert drop_after_checkpoint(ckpt) == [26, 29]
     assert [s for s, _ in finished_exports(exports)] == [24, 25]
     assert (exports / "uploaded.txt").read_text() == "24 111\n25 112\n"
-    assert sorted(p.name for p in evals.iterdir()) == ["step_25.json", "wandb_id"]
+    for evals in folders:
+        assert sorted(p.name for p in evals.iterdir()) == ["step_25.json", "wandb_id"]

@@ -76,12 +76,11 @@ def drop_after_checkpoint(ckpt_dir: str | Path) -> list[int]:
     if uploaded.exists():
         lines = [line for line in uploaded.read_text().splitlines() if line.strip()]
         uploaded.write_text("".join(f"{line}\n" for line in lines if int(line.split()[0]) <= saved))
-    evals = root / "eval"
-    if evals.is_dir():
-        for path in evals.iterdir():
-            match = re.match(r"step_(\d+)\.", path.name)
-            if match and int(match.group(1)) > saved:
-                path.unlink()
+    # every results folder: sft.evaluate names it after the sampling settings (eval_dir_name)
+    for path in root.glob("eval*/step_*"):
+        match = re.match(r"step_(\d+)\.", path.name)
+        if match and int(match.group(1)) > saved:
+            path.unlink()
     return dropped
 
 
