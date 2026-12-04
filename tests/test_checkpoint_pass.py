@@ -272,3 +272,26 @@ def test_figures_leave_out_excluded_losses(tmp_path: Path) -> None:
             {"step": 2000, "pre": {"loss": 2.1}}]
     (tmp_path / "loss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert sorted(losses(tmp_path)) == [0, 2000]
+
+
+def test_family_figures_put_pythia_and_olmo_on_one_axis_of_tokens(tmp_path: Path) -> None:
+    from scripts import plot_pass_metrics as pm
+
+    def run(folder: Path, steps: list[int], eranks: list[float], loss: list[float]) -> None:
+        folder.mkdir(parents=True)
+        (folder / "weights.jsonl").write_text("".join(json.dumps(
+            {"step": s, "matrices": {"layers.0.mlp.dense_4h_to_h.weight": {"erank": e}}}) + "\n" for s, e in zip(steps, eranks)))
+        (folder / "loss.jsonl").write_text("".join(json.dumps({"step": s, "pre": {"loss": v}}) + "\n" for s, v in zip(steps, loss)))
+
+    run(tmp_path / "pythia-small", [0, 1, 1000], [10.0, 10.0, 9.0], [11.0, 10.9, 3.0])
+    run(tmp_path / "olmo-stage1", [0, 1000, 2000], [20.0, 19.0, 18.0], [12.0, 3.5, 3.0])
+    config = {"chains": [{"name": "stage1", "short": "Pre 1", "tokens_per_step": 4 * pm.PYTHIA_TOKENS, "points": []}]}
+    olmo = [("OLMo", pm.family(tmp_path, "olmo-", config))]
+    fig = pm.fig_families(tmp_path, "pythia-", ["small"], "", olmo, "erank")
+    ax = fig.axes[0]
+    lines = {line.get_label(): line for line in ax.get_lines() if not line.get_label().startswith("_")}
+    assert list(lines) == ["Pythia-small", "OLMo"]
+    assert list(lines["OLMo"].get_xdata()) == [4000, 8000]      # in Pythia steps (4 times the tokens per step)
+    assert list(lines["OLMo"].get_ydata()) == [0.95, 0.9]      # relative to step 0, which is a lone point
+    assert list(lines["Pythia-small"].get_xdata()) == [0.5, 1, 1000]      # Pythia keeps its line from step 0
+    assert pm.fig_families(tmp_path, "pythia-", ["small"], "", olmo, "loss").axes[0].get_yscale() == "log"

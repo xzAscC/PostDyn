@@ -15,11 +15,15 @@ merge_pass_parts.py) gets one column per chain, its checkpoints equally spaced; 
                    random direction, (k/m)(k/n), dotted
   pass_sizes       (--sizes) loss, effective rank of W_down, cos(D_t, D_{t-1}) without weight decay and the share
                    inside dW_{t-1} for W_down, one line per size
+  pass_families_loss, pass_families_erank
+                   (--sizes with --olmo) the first two of these on one axis of tokens for the Pythia sizes and the
+                   first stage of each OLMo family (its own pretraining data; effective rank relative to step 0)
 
   python scripts/plot_pass_metrics.py logs/pass olmo3-32b- --config configs/olmo3_32b_chains.json \\
       --figs figs/pass/olmo3-32b
   python scripts/plot_pass_metrics.py logs/pass pythia- --sizes 14m 31m 70m 160m 410m 1b 1.4b 2.8b 6.9b 12b \\
-      --suffix=-pass --figs figs/pass/pythia
+      --suffix=-pass --figs figs/pass/pythia \\
+      --olmo "OLMo 2 1B=olmo2-1b-dense-=configs/olmo2_1b_dense_chains.json" ...
 """
 
 from __future__ import annotations
@@ -51,6 +55,8 @@ KINDS = {"q_proj": "Q", "q": "Q", "k_proj": "K", "k": "K", "v_proj": "V", "v": "
 COLORS = {"Q": "#9CC3E6", "K": "#5B9BD5", "V": "#2E6DA4", "O": "#1B3F66", "Gate": "#F2B880", "Up": "#D9822B",
           "Down": "#8C4A12"}
 SETS = {"pre": "Pretraining Data", "sft": "SFT Data (Assistant Tokens)"}
+OLMO_COLORS = ["#E8A15A", "#B8621B", "#6E3510"]      # the OLMo families in the figures with Pythia, small to large
+FAMILY_PANELS = {"loss": "Loss, Pretraining Data", "erank": "Effective Rank of $W_{down}$\n/ Step 0"}
 
 
 def _log_y(ax: object) -> None:
@@ -241,6 +247,42 @@ def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
     return fig
 
 
+def fig_families(results: Path, prefix: str, sizes: list[str], suffix: str,
+                 olmo: list[tuple[str, list[dict[str, Any]]]], what: str) -> Any:
+    """One panel of pass_sizes (`what`: loss or erank) for the Pythia sizes and, on the same axis of tokens, the
+    first stage of each OLMo family in `olmo` (title, family columns): one line per model."""
+    runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
+    lines = [(f"Pythia-{size}", PYTHIA_TOKENS, sorted(records(run / "weights.jsonl"), key=lambda r: r["step"]),
+              losses(run)) for size, run in runs if records(run / "weights.jsonl")]
+    colors = list(plt.get_cmap("viridis")(np.linspace(0, 0.9, len(lines))))
+    lines += [(title, columns[0]["tokens"], columns[0]["weights"], columns[0]["loss"]) for title, columns in olmo]
+    colors += OLMO_COLORS[:len(olmo)]
+    fig, ax = plt.subplots(figsize=(FULL, 2.6), layout="constrained")
+    xs: list[float] = []
+    for (label, tokens, weights, loss), color in zip(lines, colors):
+        steps = [r["step"] for r in weights]
+        x = [max(s * tokens / PYTHIA_TOKENS, 0.5) for s in steps]      # in Pythia steps: the axis names tokens
+        xs += x
+        if what == "loss":
+            y = [loss.get(s, {}).get("pre", {}).get("loss", math.nan) for s in steps]
+        else:
+            base = by_kind(weights[0], lambda e: e["erank"])["Down"]
+            y = [by_kind(r, lambda e: e["erank"])["Down"] / base for r in weights]
+        if len(x) > 1 and x[0] == 0.5 and x[1] > 2:      # OLMo: no checkpoint for billions of tokens after step 0,
+            ax.plot(x[:1], y[:1], color=color, marker="o", markersize=2.5, linestyle="none")      # so no line to it
+            x, y = x[1:], y[1:]
+        olmo_line = tokens != PYTHIA_TOKENS      # sparser checkpoints: each one marked
+        ax.plot(x, y, color=color, linewidth=1.2 if olmo_line else 0.9, marker="o" if olmo_line else None, markersize=1.3,
+                label=label)
+    dynamics._step_axis(ax, sorted(xs), tokens=PYTHIA_TOKENS)
+    ax.set_title(FAMILY_PANELS[what], fontsize=7)
+    ax.grid(axis="y")
+    if what == "loss":
+        _log_y(ax)
+    fig.legend(*ax.get_legend_handles_labels(), loc="outside right center", frameon=False, fontsize=7)
+    return fig
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results")
@@ -248,6 +290,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--config", help="chains file of a family of chains")
     parser.add_argument("--sizes", nargs="*", help="model sizes of a family of sizes: runs <prefix><size><suffix>")
     parser.add_argument("--suffix", default="")
+    parser.add_argument("--olmo", nargs="*", default=[], help="with --sizes: title=prefix=chains file of each OLMo "
+                        "family, whose first stage joins the Pythia sizes in pass_families_loss and _erank")
     parser.add_argument("--figs", required=True)
     args = parser.parse_args(argv)
     _style()
@@ -255,6 +299,11 @@ def main(argv: list[str] | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     if args.sizes:
         dynamics.save(fig_sizes(Path(args.results), args.prefix, args.sizes, args.suffix), out, "pass_sizes")
+        olmo = [(title, family(Path(args.results), prefix, json.loads(Path(config).read_text())))
+                for title, prefix, config in (spec.split("=") for spec in args.olmo)]
+        for what in FAMILY_PANELS if olmo else []:
+            dynamics.save(fig_families(Path(args.results), args.prefix, args.sizes, args.suffix, olmo, what), out,
+                          f"pass_families_{what}")
         return
     columns = family(Path(args.results), args.prefix, json.loads(Path(args.config).read_text()))
     for name, draw in (("pass_loss", fig_loss), ("pass_erank", fig_erank), ("pass_increments", fig_increments)):
