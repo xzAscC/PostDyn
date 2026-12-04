@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 import json
 import os
 import sys
@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 import threading
-from typing import TextIO, cast
+from typing import Any, TextIO, cast
 
 import torch
 from safetensors.torch import load_file, save_file  # pyright: ignore[reportUnknownVariableType]
@@ -21,10 +21,8 @@ _JSONL_HANDLES: dict[Path, TextIO] = {}
 _JSONL_HANDLES_LOCK = threading.Lock()
 
 
-def atomic_write_json(path: str | os.PathLike[str], obj: object) -> None:
-    """Serialize *obj* and atomically replace ``path`` with the result."""
+def _atomic_write_text(path: str | os.PathLike[str], payload: str) -> None:
     destination = Path(path).absolute()
-    payload = json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
@@ -36,12 +34,43 @@ def atomic_write_json(path: str | os.PathLike[str], obj: object) -> None:
             _ = handle.flush()
             os.fsync(handle.fileno())
         with _JSONL_HANDLES_LOCK:
+            # An open append handle would keep writing to the replaced file.
             handle = _JSONL_HANDLES.pop(destination, None)
             if handle is not None:
                 handle.close()
             os.replace(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def atomic_write_json(path: str | os.PathLike[str], obj: object) -> None:
+    """Serialize *obj* and atomically replace ``path`` with the result."""
+    _atomic_write_text(path, json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+
+
+def write_jsonl(path: str | os.PathLike[str], records: Iterable[object]) -> None:
+    """Atomically replace ``path`` with one line per record."""
+    _atomic_write_text(path, "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records))
+
+
+def read_jsonl(path: str | os.PathLike[str], repair: bool = False) -> list[Any]:
+    """The records of a JSONL file; none if it does not exist.
+
+    A last line without its newline was cut off by a killed job and is left out. ``repair`` also
+    removes it from the file, so the next append starts a new line: only for a file that no other
+    job writes.
+    """
+    file = Path(path)
+    try:
+        data = file.read_bytes()
+    except FileNotFoundError:
+        return []
+    if data and not data.endswith(b"\n"):
+        data = data[: data.rfind(b"\n") + 1]
+        if repair:
+            with file.open("r+b") as handle:
+                _ = handle.truncate(len(data))
+    return [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
 
 
 def append_jsonl(path: str | os.PathLike[str], record: object) -> None:
@@ -79,22 +108,15 @@ class RunDir:
 
     def completed_units(self) -> set[tuple[object, ...]]:
         """Read completed unit identifiers from the incremental metrics log."""
-        metrics_path = self.path("metrics.jsonl")
-        if not metrics_path.is_file():
-            return set()
         completed: set[tuple[object, ...]] = set()
-        with metrics_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                if not line.strip():
-                    continue
-                row = cast(dict[str, object], json.loads(line))
-                unit = row.get("unit")
-                if isinstance(unit, list):
-                    completed.add(tuple(cast(list[object], unit)))
-                elif isinstance(unit, tuple):
-                    completed.add(cast(tuple[object, ...], unit))
-                elif all(key in row for key in ("checkpoint", "layer", "domain")):
-                    completed.add((row["checkpoint"], row["layer"], row["domain"]))
+        for row in cast(list[dict[str, object]], read_jsonl(self.path("metrics.jsonl"), repair=True)):
+            unit = row.get("unit")
+            if isinstance(unit, list):
+                completed.add(tuple(cast(list[object], unit)))
+            elif isinstance(unit, tuple):
+                completed.add(cast(tuple[object, ...], unit))
+            elif all(key in row for key in ("checkpoint", "layer", "domain")):
+                completed.add((row["checkpoint"], row["layer"], row["domain"]))
         return completed
 
     def manifest(self) -> dict[str, object]:
@@ -109,7 +131,7 @@ class RunDir:
         }
 
 
-def _atomic_safetensors(path: Path, tensors: dict[str, torch.Tensor]) -> None:
+def atomic_safetensors(path: Path, tensors: dict[str, torch.Tensor]) -> None:
     """Write safetensors to a same-directory temporary file and replace it."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(
@@ -134,7 +156,7 @@ def save_eigensystem(
         [float(value) for value in vals.detach().cpu().reshape(-1)],
     )
     vectors = vecs.detach().cpu().to(dtype=torch.float32).contiguous()
-    _atomic_safetensors(base.with_suffix(".safetensors"), {"vecs": vectors})
+    atomic_safetensors(base.with_suffix(".safetensors"), {"vecs": vectors})
 
 
 def load_eigensystem(
