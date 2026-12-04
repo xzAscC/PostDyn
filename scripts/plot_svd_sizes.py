@@ -125,6 +125,16 @@ def size_similarity(series: list[Series], split: int) -> tuple[float, float]:
     return means[0], means[1]
 
 
+def aligned_r(a: Series, b: Series) -> float:
+    """Pearson r of two curves whose points sit at different x (progress through a stage): both are interpolated,
+    in log x, at every x of either curve inside the range the two share."""
+    xa, xb = np.asarray(a[0], float), np.asarray(b[0], float)
+    grid = np.unique(np.concatenate([xa, xb]))
+    grid = grid[(grid >= max(xa.min(), xb.min())) & (grid <= min(xa.max(), xb.max()))]
+    ya, yb = (np.interp(np.log(grid), np.log(x), y) for x, y in ((xa, a[1]), (xb, b[1])))
+    return float(np.corrcoef(ya, yb)[0, 1])
+
+
 # The columns of the OLMo panel, in training order; a stage title of a chains file goes to the column of its name,
 # or to the one SAME_COLUMN gives (OLMo 2's first round of RL sits under the RL of OLMo 3).
 STAGES = ["Pre 1", "Pre 2", "Pre 3", "SFT", "DPO", "RL", "RL 2", "RL-Zero"]
@@ -140,12 +150,28 @@ def _step_ticks(ax: Any, log: bool, count: int = 2) -> None:
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: chains_plot.step_label(round(x))))
 
 
+def _progress_ticks(ax: Any, log: bool) -> None:
+    """Few ticks on a narrow axis of progress through a stage, labelled 1%, 10%, 100%; call after set_xlim."""
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+
+    ticks = [0, 0.5, 1]
+    if log:      # the decades in view, at most three, always with 100%
+        low, high = np.log10(ax.get_xlim())
+        decades = [10.0 ** k for k in range(int(np.ceil(low)), int(np.floor(high)) + 1)][::-1]
+        ticks = decades[:: int(np.ceil(len(decades) / 3))]
+    ax.xaxis.set_major_locator(FixedLocator(ticks))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{100 * x:g}%" if x else "0"))
+
+
 def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[dict[str, Any]]]]]) -> Figure:
     """The attention's part of the update per weight over training, one line per model and one point per segment
     (at its later step). Left: runs of run_svd_dynamics.py (the Pythia sizes); right: models whose training is a
-    list of stages (title, records of run_update_shares.py), one column per stage with its own steps. The top row
-    has log x axes, the bottom row linear ones; all panels share the y axis. A stage of one segment without a step
-    count (checkpoints 0 and 1 only) is a line across its column."""
+    list of stages (title, records of run_update_shares.py), one column per stage, by progress through the stage
+    (step / last step of the stage), so that models with different stage lengths line up; where two models both
+    have three segments or more in a stage, their aligned_r is written in it. The top row has log x axes, the
+    bottom row linear ones; all panels share the y axis. A stage of one segment without a step count (checkpoints
+    0 and 1 only) is a line across its column."""
     # one grid, so that the rows line up: the Pythia column, an empty gap, one column per stage
     fig, axes = plt.subplots(2, 2 + len(STAGES), figsize=(FULL, 3.9), layout="constrained", sharey=True,
                              gridspec_kw={"width_ratios": [5, 0.2, 2.5] + [1] * (len(STAGES) - 2) + [1.2]})
@@ -180,7 +206,8 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
     colors = ["#007E80", "#B77544", "#7A5CA3"]
     for column, stage in enumerate(STAGES):
         top, bottom = olmo[:, column]
-        ends = []
+        ends: list[float] = []
+        curves = []      # (progress, part) of each model with three segments or more
         for (name, chains), color in zip(models.items(), colors):
             for title, records in chains:
                 if SAME_COLUMN.get(title, title) != stage:
@@ -192,21 +219,28 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
                         ax.plot([0, 1], [100 * part[0]] * 2, color=color, linewidth=0.9, transform=ax.get_yaxis_transform())
                         ax.plot([0.5], [100 * part[0]], color=color, marker="o", markersize=2, transform=ax.get_yaxis_transform())
                     else:
-                        ax.plot(steps, 100 * np.array(part), color=color, linewidth=0.9, marker="o", markersize=1.8, label=name)
-                ends += [] if steps == [1] else steps
+                        progress = np.array(steps) / max(steps)
+                        ax.plot(progress, 100 * np.array(part), color=color, linewidth=0.9, marker="o", markersize=1.8, label=name)
+                if steps != [1]:
+                    ends += list(np.array(steps) / max(steps))
+                if len(steps) >= 3:
+                    curves.append((np.array(steps) / max(steps), part))
         top.set_title(stage, fontsize=6.5)
         if ends:
             top.set_xscale("log")
-            top.set_xlim(min(ends) / 1.4, max(ends) * 1.4)
-            _step_ticks(top, log=True)
-            bottom.set_xlim(0, max(ends) * 1.05)
-            _step_ticks(bottom, log=False)
+            top.set_xlim(min(ends) / 1.4, 1.4)
+            _progress_ticks(top, log=True)
+            bottom.set_xlim(0, 1.05)
+            _progress_ticks(bottom, log=False)
         else:
             for ax in (top, bottom):
                 ax.set_xticks([])
+        if len(curves) == 2:
+            top.text(0.5, 0.03, f"r = {aligned_r(*curves):.2f}", transform=top.transAxes, ha="center", va="bottom",
+                     fontsize=5.5, color=MUTED)
         for ax in (top, bottom):
             ax.tick_params(axis="x", labelsize=6, labelrotation=90)
-    olmo[1, 0].set_xlabel("OLMo: Step within Its Stage", loc="left")
+    olmo[1, 0].set_xlabel("OLMo: Progress within Stage", loc="left")      # step / last step of the stage
     every = [*pythia, *olmo.ravel()]
     values = 100 * np.array(drawn)
     for ax in every:
