@@ -1,0 +1,29 @@
+scripts/plot_rq1_mean_variance.py
+  s_4cc8f6476df7b2::t_57bb9ec9d1ed00 18-33,53,82-83
+scripts/plot_rq1_token_cosines.py
+  s_4cc8f6476df7b2::t_c89b09c8548b38 6,13-16,57,59-60,85
+scripts/plot_weight_angles.py
+  s_4cc8f6476df7b2::t_57cb8812a5190b 21-23
+scripts/plot_weight_diff.py
+  s_4cc8f6476df7b2::t_eb83a91a422717 102-103,107-119,154
+scripts/plot_weight_dynamics.py
+  s_4cc8f6476df7b2::t_83c980b3c63a4e 23,151
+scripts/plot_weight_spectral.py
+  s_4cc8f6476df7b2::t_06cb2f6d207c15 26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d62b1d7942a1109cdabf4c219e08ab9096a3b28b",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
