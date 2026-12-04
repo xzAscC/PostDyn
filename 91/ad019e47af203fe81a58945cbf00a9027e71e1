@@ -1,0 +1,27 @@
+tests/helpers.py
+  s_4cc8f6476df7b2::t_47566ab1c9559d 5,12-22
+tests/test_q2_batch_resume.py
+  s_4cc8f6476df7b2::t_e4c7007b78114d 9
+tests/test_q2_exp1_resume.py
+  s_4cc8f6476df7b2::t_f5cf8374b738d8 10
+tests/test_q2_orchestrator.py
+  s_4cc8f6476df7b2::t_50202c626b6402 9
+tests/test_run_q2.py
+  s_4cc8f6476df7b2::t_879ddb0437429e 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91ad019e47af203fe81a58945cbf00a9027e71e1",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
