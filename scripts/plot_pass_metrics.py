@@ -147,15 +147,22 @@ def family(results: Path, prefix: str, config: dict[str, Any]) -> list[dict[str,
     return columns
 
 
+def _ratios(columns: list[Any]) -> list[float]:
+    """Column widths in checkpoints: as many as a column has, but enough for its title, which takes about 1.6% of
+    the whole width per letter (7 pt bold over the figure), so short stages (DPO, RL-Zero) are not cut off."""
+    total = sum(len(c["weights"]) for c in columns)
+    return [max(len(c["weights"]), 4.5, 0.016 * total * len(c["title"])) for c in columns]
+
+
 def _grid(rows: int, columns: list[Any], height: float) -> tuple[Any, Any]:
-    ratios = [max(len(c["weights"]), 4.5) for c in columns]
+    ratios = _ratios(columns)
     return plt.subplots(rows, len(columns), figsize=(FULL, height), layout="constrained", squeeze=False,
                         sharey="row", gridspec_kw={"width_ratios": ratios})
 
 
 def _finish(fig: Any, axes: Any, columns: list[Any], rows: list[str], kinds: list[str] | None) -> None:
     # about a dozen names across the figure: columns are as wide as their number of checkpoints
-    every = max(5, math.ceil(sum(max(len(c["weights"]), 4.5) for c in columns) / 12))
+    every = max(5, math.ceil(sum(_ratios(columns)) / 12))
     for column, c in enumerate(columns):
         axes[0, column].set_title(c["title"], fontsize=7)
         _index_axis(axes[:, column], [r["step"] for r in c["weights"]], c["tokens"], every)
