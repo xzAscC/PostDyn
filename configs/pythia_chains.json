@@ -7294,11 +7294,6 @@
      "revision": "step49000"
     },
     {
-     "step": 50000,
-     "repo": "EleutherAI/pythia-12b",
-     "revision": "step50000"
-    },
-    {
      "step": 51000,
      "repo": "EleutherAI/pythia-12b",
      "revision": "step51000"
