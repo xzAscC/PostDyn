@@ -194,16 +194,17 @@ def _x(steps: list[int]) -> np.ndarray:
     return np.array([max(step, 0.5) for step in steps], dtype=float)
 
 
-def _step_axis(ax: Any, steps: list[int]) -> None:
-    """A log axis of training steps, so the early checkpoints (1, 2, 4, ..., 512) get half of the width."""
+def _step_axis(ax: Any, steps: list[int], spacing: bool = True) -> None:
+    """A log axis of training steps, so the early checkpoints (1, 2, 4, ..., 512) get half of the width; with
+    `spacing`, a dotted line where Pythia's checkpoints change from doubling to every 1000 steps."""
     ax.set_xscale("log")
-    ticks = {0.5: "0", 1: "1", 10: "10", 100: "100", 1000: "1k", 10000: "10k", 100000: "100k"}
+    ticks = {0.5: "0", 1: "1", 10: "10", 100: "100", 1000: "1k", 10000: "10k", 100000: "100k", 1000000: "1M"}
     low, high = max(min(steps), 0.5), max(max(steps), 1)
     shown = [t for t in ticks if low <= t <= high and not (t == 1 and low < 1)]      # "0" and "1" would touch
     ax.set_xticks(shown, [ticks[t] for t in shown])
     ax.minorticks_off()
     ax.set_xlim(low, high)
-    if low < LINEAR_FROM < high:
+    if spacing and low < LINEAR_FROM < high:
         ax.axvline(LINEAR_FROM, color=MUTED, linewidth=0.5, linestyle=":")
     ax.set_xlabel("Training Step")
 

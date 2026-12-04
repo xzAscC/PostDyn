@@ -180,6 +180,16 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert [len(ax.lines) for ax in fig.axes] == [3, 2, 2, 1, 1, 2]      # the even split; features of one model only
     sizes.main([str(out), str(tmp_path / "other"), "--figs", str(figs)])
     assert (figs / "svd_sizes.pdf").is_file()
+    # the Pythia sizes next to other models' first stage of pretraining (records of run_update_shares.py)
+    share = {"L0.attn": 0.3, "L0.mlp": 0.7}
+    chain = tmp_path / "stage1.jsonl"
+    chain.write_text("".join(json.dumps({"prev": p, "step": s, "shares": {"q": share, "share": share}}) + "\n"
+                             for p, s in ((1000, 2000), (0, 1000))))
+    fig = sizes.fig_families({"small": out}, {"Other 1B": chain})
+    assert [len(ax.lines) for ax in fig.axes] == [2, 2]      # a model and the even split in each panel
+    assert list(fig.axes[1].lines[0].get_xdata()) == [1000, 2000] and list(fig.axes[1].lines[0].get_ydata()) == pytest.approx([30, 30])
+    sizes.main([str(out), "--figs", str(figs), "--pretrain", f"Other 1B={chain}"])
+    assert (figs / "svd_families.pdf").is_file()
     # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
     for run in (out, tmp_path / "svd-features"):
         (run / "excluded.json").write_text("[1]")

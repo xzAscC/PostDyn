@@ -6,13 +6,18 @@
                  and of OV with a text class; (f) per layer, at its relative depth, the first step from which the
                  top write subspace of W_down overlaps the final one by at least one half.
 
-  uv run python scripts/plot_svd_sizes.py logs/svd/pythia-70m logs/svd/pythia-160m --figs figs/svd/sizes
+  svd_families.pdf  (with --pretrain) the attention's part of the update side by side: (a) the sizes given as
+                    runs, (b) other models in a stage of pretraining (a chain of run_update_shares.py).
+
+  uv run python scripts/plot_svd_sizes.py logs/svd/pythia-70m logs/svd/pythia-160m --figs figs/svd/sizes \\
+      --pretrain "OLMo 2 1B=logs/svd/olmo2-1b-shares/stage1.jsonl"
 A run's features are read from <run>-features when that folder exists; the models are drawn in the order given.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -102,18 +107,47 @@ def fig_sizes(runs: dict[str, Path]) -> Figure:
     return fig
 
 
+def fig_families(runs: dict[str, Path], chains: dict[str, Path]) -> Figure:
+    """The attention's part of the update per weight over training, one line per model: (a) runs of
+    run_svd_dynamics.py (the Pythia sizes), (b) chains of run_update_shares.py (<chain>.jsonl, one stage of
+    pretraining each). The two panels share the y axis; each point is a segment, drawn at its later step."""
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.3), layout="constrained", sharey=True)
+    olmo = {name: [json.loads(line) for line in Path(file).read_text().splitlines()] for name, file in chains.items()}
+    panels = [(axes[0], "(a) Pythia", {name: dynamics.load(run) for name, run in runs.items()},
+               plt.get_cmap("plasma")(np.linspace(0, 0.82, len(runs))), None),
+              (axes[1], "(b) OLMo, First Stage of Pretraining", olmo, ["#007E80", "#B77544", "#7A5CA3"], "o")]
+    for ax, title, models, colors, marker in panels:
+        for (name, records), color in zip(models.items(), colors):
+            steps, part = attention_part(sorted(records, key=lambda r: r["step"]))
+            ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, marker=marker, markersize=2, label=name)
+        drawn = np.concatenate([line.get_xdata() for line in ax.lines])
+        _step_axis(ax, [int(drawn.min()), int(drawn.max())], spacing=ax is axes[0])
+        ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
+        ax.grid(axis="y")
+        ax.legend(title=title, ncols=len(models), loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
+                  handlelength=1.2, columnspacing=0.9)
+    axes[0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
+    return fig
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", help="output directories of run_svd_dynamics.py, from small to large")
     parser.add_argument("--figs", default="figs/svd/sizes")
+    parser.add_argument("--pretrain", action="append", default=[], metavar="NAME=CHAIN",
+                        help="a model's chain of run_update_shares.py (<chain>.jsonl) for svd_families.pdf")
     args = parser.parse_args(argv)
     _style()
-    fig = fig_sizes({Path(run).name.removeprefix("pythia-"): Path(run) for run in args.runs})
+    runs = {Path(run).name.removeprefix("pythia-"): Path(run) for run in args.runs}
+    figures = {"svd_sizes": fig_sizes(runs)}
+    if args.pretrain:
+        figures["svd_families"] = fig_families(runs, dict(item.split("=", 1) for item in args.pretrain))
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "svd_sizes.pdf")
-    plt.close(fig)
-    print(out / "svd_sizes.pdf", flush=True)
+    for name, fig in figures.items():
+        fig.savefig(out / f"{name}.pdf")
+        plt.close(fig)
+        print(out / f"{name}.pdf", flush=True)
 
 
 if __name__ == "__main__":
