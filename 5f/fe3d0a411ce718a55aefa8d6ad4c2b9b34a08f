@@ -1,0 +1,19 @@
+scripts/run_checkpoint_pass.py
+  s_f850ea0dfea324::t_d9426b14219d3b 468-469,472-477
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5ffe3d0a411ce718a55aefa8d6ad4c2b9b34a08f",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
