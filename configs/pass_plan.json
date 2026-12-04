@@ -29,7 +29,7 @@
    "chain": "stage1",
    "run": "olmo3-7b-dense-stage1",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -42,7 +42,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -53,7 +53,7 @@
    "chain": "stage2",
    "run": "olmo3-7b-dense-stage2",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -66,7 +66,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -77,7 +77,7 @@
    "chain": "stage3",
    "run": "olmo3-7b-dense-stage3",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -89,7 +89,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -100,7 +100,7 @@
    "chain": "joins",
    "run": "olmo3-7b-dense-joins",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -112,7 +112,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -123,7 +123,7 @@
    "chain": "sft",
    "run": "olmo3-7b-dense-sft",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -135,7 +135,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -146,7 +146,7 @@
    "chain": "sft-end",
    "run": "olmo3-7b-dense-sft-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -158,7 +158,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -169,7 +169,7 @@
    "chain": "dpo",
    "run": "olmo3-7b-dense-dpo",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -181,7 +181,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -192,7 +192,7 @@
    "chain": "rlvr",
    "run": "olmo3-7b-dense-rlvr",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -204,7 +204,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -215,7 +215,7 @@
    "chain": "rlvr-end",
    "run": "olmo3-7b-dense-rlvr-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -227,7 +227,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -238,7 +238,7 @@
    "chain": "rlzero",
    "run": "olmo3-7b-dense-rlzero",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -250,7 +250,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -261,7 +261,7 @@
    "chain": "rlzero-end",
    "run": "olmo3-7b-dense-rlzero-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -273,7 +273,7 @@
    "nice": 0,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G"
@@ -284,7 +284,7 @@
    "chain": "stage1",
    "run": "olmo2-1b-dense-stage1",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -301,7 +301,7 @@
    "chain": "stage2",
    "run": "olmo2-1b-dense-stage2",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -317,7 +317,7 @@
    "chain": "joins",
    "run": "olmo2-1b-dense-joins",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -333,7 +333,7 @@
    "chain": "sft",
    "run": "olmo2-1b-dense-sft",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -349,7 +349,7 @@
    "chain": "dpo",
    "run": "olmo2-1b-dense-dpo",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -365,7 +365,7 @@
    "chain": "rlvr1",
    "run": "olmo2-1b-dense-rlvr1",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -381,7 +381,7 @@
    "chain": "rlvr1-end",
    "run": "olmo2-1b-dense-rlvr1-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -397,7 +397,7 @@
    "chain": "rlvr2",
    "run": "olmo2-1b-dense-rlvr2",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -413,7 +413,7 @@
    "chain": "rlvr2-end",
    "run": "olmo2-1b-dense-rlvr2-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -429,7 +429,7 @@
    "chain": "stage1",
    "run": "olmo3-32b-dense-stage1",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -455,7 +455,7 @@
    "chain": "stage2",
    "run": "olmo3-32b-dense-stage2",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -481,7 +481,7 @@
    "chain": "join2",
    "run": "olmo3-32b-join2",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -506,7 +506,7 @@
    "chain": "stage3",
    "run": "olmo3-32b-stage3",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -531,7 +531,7 @@
    "chain": "joins",
    "run": "olmo3-32b-joins",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -556,7 +556,7 @@
    "chain": "sft",
    "run": "olmo3-32b-sft",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -581,7 +581,7 @@
    "chain": "sft-end",
    "run": "olmo3-32b-sft-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -606,7 +606,7 @@
    "chain": "dpo",
    "run": "olmo3-32b-dpo",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -631,7 +631,7 @@
    "chain": "rlvr",
    "run": "olmo3-32b-dense-rlvr",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -657,7 +657,7 @@
    "chain": "rlvr-end",
    "run": "olmo3-32b-rlvr-end",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 3.0,
    "args": [
@@ -682,7 +682,7 @@
    "chain": "pythia-14m",
    "run": "pythia-14m-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "32G",
    "hours": 2.0,
    "args": [
@@ -697,7 +697,7 @@
    "chain": "pythia-31m",
    "run": "pythia-31m-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "32G",
    "hours": 2.0,
    "args": [
@@ -712,7 +712,7 @@
    "chain": "pythia-70m",
    "run": "pythia-70m-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "32G",
    "hours": 2.0,
    "args": [
@@ -727,7 +727,7 @@
    "chain": "pythia-160m",
    "run": "pythia-160m-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "32G",
    "hours": 2.0,
    "args": [
@@ -742,7 +742,7 @@
    "chain": "pythia-410m",
    "run": "pythia-410m-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "48G",
    "hours": 2.0,
    "args": [
@@ -757,7 +757,7 @@
    "chain": "pythia-1b",
    "run": "pythia-1b-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -773,7 +773,7 @@
    "chain": "pythia-1.4b",
    "run": "pythia-1.4b-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "64G",
    "hours": 2.0,
    "args": [
@@ -789,7 +789,7 @@
    "chain": "pythia-2.8b",
    "run": "pythia-2.8b-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "96G",
    "hours": 2.0,
    "args": [
@@ -805,7 +805,7 @@
    "chain": "pythia-6.9b",
    "run": "pythia-6.9b-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "120G",
    "hours": 2.0,
    "args": [
@@ -817,7 +817,7 @@
    "nice": 1000,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "64G",
@@ -829,7 +829,7 @@
    "chain": "pythia-12b",
    "run": "pythia-12b-pass",
    "cluster": "pitzer",
-   "partition": "gpu",
+   "partition": "gpubackfill,gpu",
    "mem": "200G",
    "hours": 2.0,
    "args": [
@@ -841,7 +841,7 @@
    "nice": 1000,
    "loss_on": {
     "cluster": "ascend",
-    "partition": "debug-nextgen,nextgen,preemptible-nextgen",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
     "hours": 1.0,
     "stop": 0.75,
     "mem": "80G",
