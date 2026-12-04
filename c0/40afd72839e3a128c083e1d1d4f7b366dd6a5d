@@ -1,0 +1,25 @@
+scripts/run_32b_h100.sh
+  s_4cc8f6476df7b2::t_83a9ed1758282e 2-3
+scripts/run_7b_h100.sh
+  s_4cc8f6476df7b2::t_1f5c88ec983f0e 2-3
+scripts/run_h100.sh
+  s_4cc8f6476df7b2::t_28460b38a08b05 1-84
+tests/test_h100_scripts.py
+  s_4cc8f6476df7b2::t_2c44b3b14a3053 12,25,38,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c040afd72839e3a128c083e1d1d4f7b366dd6a5d",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
