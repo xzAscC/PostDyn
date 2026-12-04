@@ -284,7 +284,9 @@ def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
     argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
     main(argv)
     lines = (out / "steps.jsonl").read_text().splitlines(keepends=True)
-    (out / "steps.jsonl").write_text("".join(lines[:3]) + lines[3][:40])      # a job killed while it wrote step 4
+    # a job killed while it wrote step 4; the first record is one of before records named their first checkpoint
+    old = json.dumps({key: value for key, value in json.loads(lines[0]).items() if key != "first"}) + "\n"
+    (out / "steps.jsonl").write_text(old + "".join(lines[1:3]) + lines[3][:40])
     main(argv)      # the fourth step only: the first three are not computed again
     records = [json.loads(line) for line in (out / "steps.jsonl").read_text().splitlines()]
     assert [r["step"] for r in records] == [0, 1, 2, 4]
@@ -312,7 +314,7 @@ def test_runner_writes_one_record_per_step_and_resumes(tmp_path: Path) -> None:
 
 def test_runner_makes_again_the_records_of_another_list_of_checkpoints(tmp_path: Path) -> None:
     """A record holds the overlap with the final checkpoint and the classes relative to the previous one, so
-    it is of use only for the list of checkpoints it was made for."""
+    it is of use only for the list of checkpoints it was made for: the run stops, and --redo makes it again."""
     main = importlib.import_module("scripts.run_svd_dynamics").main
     root, out, fresh = tmp_path / "ckpt", tmp_path / "out", tmp_path / "fresh"
     _write_checkpoints(root, [0, 1, 2, 3, 4, 5, 6])
@@ -320,12 +322,16 @@ def test_runner_makes_again_the_records_of_another_list_of_checkpoints(tmp_path:
         _ = (root / f"step{late}").rename(root / f"late{late}")
     argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
     main([*argv, "--limit", "3"])      # a smoke test: its final checkpoint is step 3
-    main(argv)
+    before = (out / "steps.jsonl").read_text()
+    with pytest.raises(SystemExit, match="--redo"):      # nothing is removed unasked: a record may be hours of work
+        main(argv)
+    assert (out / "steps.jsonl").read_text() == before
+    main([*argv, "--redo"])
     assert [(r["step"], r["final"], r.get("prev")) for r in _records(out)] == [
         (0, 6, None), (2, 6, 0), (3, 6, 2), (4, 6, 3), (6, 6, 4)]
     for late in (1, 5):
         _ = (root / f"late{late}").rename(root / f"step{late}")
-    main(argv)      # steps 1 and 5 are new, steps 2 and 6 have another previous step; steps 0, 3 and 4 stay
+    main([*argv, "--redo"])      # steps 1 and 5 are new, steps 2 and 6 have another previous step; steps 0, 3 and 4 stay
     main(["--root", str(root), "--output", str(fresh), "--device", "cpu"])
     assert sorted(_records(out), key=lambda r: r["step"]) == _records(fresh)
     log = (out / "run.log").read_text()
@@ -334,8 +340,22 @@ def test_runner_makes_again_the_records_of_another_list_of_checkpoints(tmp_path:
     blocks = tmp_path / "blocks"
     for limit in (["--limit", "4"], []):
         for shard in ("0/2", "1/2"):
-            main(["--root", str(root), "--output", str(blocks), "--device", "cpu", "--shard", shard, *limit])
+            main(["--root", str(root), "--output", str(blocks), "--device", "cpu", "--shard", shard, "--redo", *limit])
     assert _records(blocks) == _records(fresh)
+
+
+def test_runner_does_not_keep_records_made_from_another_first_checkpoint(tmp_path: Path) -> None:
+    """dW is the difference from the first checkpoint, so a record belongs to that first checkpoint."""
+    main = importlib.import_module("scripts.run_svd_dynamics").main
+    root, out = tmp_path / "ckpt", tmp_path / "out"
+    _write_checkpoints(root, [0, 1, 2, 4])
+    _ = (root / "step0").rename(root / "late0")
+    argv = ["--root", str(root), "--output", str(out), "--device", "cpu"]
+    main(argv)
+    _ = (root / "late0").rename(root / "step0")
+    main([*argv, "--redo"])
+    assert [(r["step"], r["first"]) for r in _records(out)] == [(0, 0), (1, 0), (2, 0), (4, 0)]
+    assert (out / "run.log").read_text().count("step 4 (") == 2
 
 
 def test_runner_has_no_difference_while_the_weights_have_not_moved(tmp_path: Path) -> None:
