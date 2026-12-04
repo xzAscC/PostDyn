@@ -1,14 +1,19 @@
 """Figures along chains of checkpoints, one PDF each. A figure has one column per chain that has a "short" title
 in the config and one cell per segment; all cells are equally wide and labelled with the step at the segment's end.
+plot_svd_dynamics.py draws a single training run (Pythia) with the same functions: one column, on a log axis of
+steps (log=True). dW_t = W_t - W_0, where W_0 is the first checkpoint of the column.
 
-  update_shares.pdf  (run_update_shares.py) top row: the attention's part of the update per weight (an even split
-                     is 50%). Below: the share s of each layer's attention and MLP; white is an even split over
-                     all groups.
-  chain_classes.pdf  (run_svd_dynamics.py --chain, with --dynamics) the five classes of the top components
-                     relative to the previous checkpoint of the chain, for W_t and for dW_t = W_t - W_0, where
-                     W_0 is the first checkpoint of the chain.
-  chain_overlap.pdf  (the same runs) overlap of the top write subspace of dW_t with that of the chain's last
-                     checkpoint: mean over the layers, and the range between the layers.
+  update_shares.pdf       (run_update_shares.py) top row: the attention's part of the update per weight (an even
+                          split is 50%). Below: the share s of each layer's attention and MLP; white is an even
+                          split over all groups.
+  chain_classes.pdf       (run_svd_dynamics.py --chain, with --dynamics) the five classes of the top components
+                          relative to the previous checkpoint, for W_t and dW_t of W_down and OV.
+  chain_overlap_prev.pdf  (the same runs) overlap of the top subspace with the previous checkpoint, per layer.
+  chain_halfstep.pdf      (the same runs) per layer, the first checkpoint from which the overlap with the column's
+                          last checkpoint stays at or above one half.
+  chain_spectrum.pdf      (the same runs) singular values of W_down at fixed ranks, in three layers.
+  chain_overlap.pdf       (the same runs) overlap of the top write subspace of dW_t with that of the column's last
+                          checkpoint: mean over the layers, and the range between the layers.
 
   uv run python scripts/plot_update_shares.py logs/svd/olmo3-7b-shares --config configs/olmo3_7b_chains.json \\
       --dynamics logs/svd/olmo3-7b- --figs figs/svd/olmo3-7b
@@ -19,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +34,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
+from matplotlib.ticker import NullFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -50,14 +57,15 @@ def load(run: str | Path, config: dict[str, Any]) -> Chains:
     return chains
 
 
+def dynamics_runs(prefix: str, config: dict[str, Any]) -> list[tuple[str, Path]]:
+    """(short title, run folder) of every drawn chain whose run <prefix><name> of run_svd_dynamics.py exists."""
+    runs = [(chain["short"], Path(prefix + chain["name"])) for chain in config["chains"] if "short" in chain]
+    return [(title, run) for title, run in runs if (run / "steps.jsonl").is_file()]
+
+
 def load_dynamics(prefix: str, config: dict[str, Any]) -> Chains:
     """(short title, records of run_svd_dynamics.py) of every drawn chain whose run <prefix><name> exists."""
-    chains: Chains = []
-    for chain in config["chains"]:
-        run = Path(prefix + chain["name"])
-        if "short" in chain and (run / "steps.jsonl").is_file():
-            chains.append((chain["short"], dynamics.load(run)))
-    return chains
+    return [(title, dynamics.load(run)) for title, run in dynamics_runs(prefix, config)]
 
 
 def attention_share(record: dict[str, Any]) -> float:
@@ -90,70 +98,229 @@ def _cells(axes: Any, steps: list[int]) -> None:
         ax.set_xticks([m + 0.5 for m in marks], [step_label(steps[m]) for m in marks] if ax is axes[-1] else [])
 
 
-def fig_shares(chains: Chains) -> Figure:
-    layers = len(chains[0][1][0]["shares"]["share"]) // 2
-    fig, axes = plt.subplots(3, len(chains), figsize=(FULL, 3.7), layout="constrained", sharey="row", squeeze=False,
-                             gridspec_kw=_widths([len(records) for _, records in chains]) | {"height_ratios": [0.7, 1, 1]})
+def _edges(steps: list[int], log: bool) -> np.ndarray:
+    """x of the checkpoints of a column: the step on a log axis, or the checkpoint's index (equal cells)."""
+    return dynamics._x(steps) if log else np.arange(len(steps), dtype=float)
+
+
+def _ends(steps: list[int], log: bool) -> np.ndarray:
+    """x at which a value of each segment between neighbouring checkpoints is drawn: its end on a log axis,
+    the middle of its cell otherwise."""
+    return dynamics._x(steps[1:]) if log else np.arange(len(steps) - 1) + 0.5
+
+
+def _segment_axis(axes: Any, steps: list[int], log: bool) -> None:
+    """The x axis of a column whose segments join the checkpoints `steps`; tick labels on the bottom axis only."""
+    if not log:
+        return _cells(axes, steps[1:])
+    for ax in axes:
+        dynamics._step_axis(ax, steps)
+        ax.set_xlabel("")
+        if ax is not axes[-1]:
+            ax.tick_params(labelbottom=False)
+
+
+def _grid(rows: int, chains: list[Any], height: float, log: bool, sharey: Any = "row", **kwargs: Any) -> tuple[Figure, Any]:
+    """A figure of `rows` rows and one column per chain, its columns as wide as their segments are many."""
+    widths = {} if log else _widths([len(chain[1]) - 1 for chain in chains])
+    return plt.subplots(rows, len(chains), figsize=(FULL, height), layout="constrained", squeeze=False,
+                        sharey=sharey, gridspec_kw=widths | kwargs)
+
+
+def _xlabel(fig: Figure, log: bool) -> None:
+    fig.supxlabel("Training Step" if log else "Step at the End of the Segment, within Its Stage", fontsize=8)
+
+
+def segments_of(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The segments of one run of run_svd_dynamics.py as records of run_update_shares.py: one per pair of
+    neighbouring checkpoints, with "shares" None where the later one has none or nothing changed."""
+    out = []
+    for prev, record in pairwise(records):
+        shares = record.get("shares")
+        changed = shares is not None and sum(shares["q"].values()) > 0
+        out.append({"prev": prev["step"], "step": record["step"], "shares": shares if changed else None})
+    return out
+
+
+def fig_shares(chains: Chains, log: bool = False) -> Figure:
+    """`chains` hold records of run_update_shares.py (segments, in order, each starting where the last ended)."""
+    layers = next(len(r["shares"]["share"]) for _, records in chains for r in records if r["shares"]) // 2
+    checkpoints = [(title, [records[0]["prev"], *[r["step"] for r in records]]) for title, records in chains]
+    fig, axes = _grid(3, checkpoints, 3.7, log, height_ratios=[0.7, 1, 1])
     image = None
-    for column, (title, records) in enumerate(chains):
-        count = len(records)
+    for column, ((title, records), (_, steps)) in enumerate(zip(chains, checkpoints)):
         top, *grids = axes[:, column]
-        top.plot(np.arange(count) + 0.5, [100 * attention_share(r) for r in records], color="#007E80", linewidth=0.9,
-                 marker="o", markersize=2)
+        part = [100 * attention_share(r) if r["shares"] else np.nan for r in records]
+        top.plot(_ends(steps, log), part, color="#007E80", linewidth=0.9, marker=None if log else "o", markersize=2)
         top.axhline(50, color=MUTED, linewidth=0.5, linestyle=":")
         top.set_title(title, fontsize=7)
         top.grid(axis="y")
-        for ax, part in zip(grids, ("attn", "mlp")):
-            grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] for r in records] for layer in range(layers)])
-            image = ax.pcolormesh(np.arange(count + 1), np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r",
+        for ax, kind in zip(grids, ("attn", "mlp")):
+            grid = np.array([[r["shares"]["share"][f"L{layer}.{kind}"] if r["shares"] else np.nan for r in records]
+                             for layer in range(layers)])
+            image = ax.pcolormesh(_edges(steps, log), np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r",
                                   norm=share_norm(2 * layers), rasterized=True)
             ax.set_yticks(range(0, layers, 8 if layers > 16 else 2))
-        _cells(axes[:, column], [r["step"] for r in records])
+        _segment_axis(axes[:, column], steps, log)
     axes[0, 0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
     axes[1, 0].set_ylabel("Attention Layer")
     axes[2, 0].set_ylabel("MLP Layer")
-    fig.supxlabel("Step at the End of the Segment, within Its Stage", fontsize=8)
-    drawn = np.array([value for _, records in chains for r in records for value in r["shares"]["share"].values()])
+    _xlabel(fig, log)
+    drawn = np.array([value for _, records in chains for r in records if r["shares"] for value in r["shares"]["share"].values()])
     share_colorbar(fig, image, axes[1:, :], 2 * layers, drawn, shrink=0.9, pad=0.015)
     return fig
 
 
-def fig_classes(chains: Chains, tau: str = "0.5") -> Figure:
-    """Stacked shares of the five classes, one block per segment, in the rows of plot_svd_dynamics.fig_classes;
-    a cell stays empty where there is nothing to compare (the first difference of a chain has no earlier
-    difference)."""
-    rows = dynamics.CLASS_ROWS
-    fig, axes = plt.subplots(len(rows), len(chains), figsize=(FULL, 4.4), layout="constrained", sharey=True, squeeze=False,
-                             gridspec_kw=_widths([len(records) - 1 for _, records in chains]))
+def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False) -> Figure:
+    """Stacked shares of the five classes, one block per segment, one row per matrix and W_t or dW_t; a cell
+    stays empty where there is nothing to compare (the first difference of a chain has no earlier one)."""
+    fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
     for column, (title, records) in enumerate(chains):
-        for ax, (part, kind) in zip(axes[:, column], rows):
-            dynamics.class_blocks(ax, np.arange(len(records)), dynamics.class_segments(records, part, kind, tau))
+        steps = [r["step"] for r in records]
+        for ax, (part, kind) in zip(axes[:, column], dynamics.CLASS_ROWS):
+            dynamics.class_blocks(ax, _edges(steps, log), dynamics.class_segments(records, part, kind, tau))
         axes[0, column].set_title(title, fontsize=7)
-        _cells(axes[:, column], [r["step"] for r in records[1:]])
+        _segment_axis(axes[:, column], steps, log)
     dynamics.class_labels(fig, axes[:, 0])
-    fig.supxlabel("Step at the End of the Segment, within Its Stage", fontsize=8)
+    _xlabel(fig, log)
     return fig
 
 
-def fig_overlap(chains: Chains) -> Figure:
-    """Overlap of the top write subspace of dW_t with that of the chain's last checkpoint."""
+def fig_overlap_prev(chains: Chains, log: bool = False) -> Figure:
+    """Overlap of the top subspace with the previous checkpoint, one line per layer (dark: first layer)."""
+    layers = dynamics.layers_of(chains[0][1])
+    colors = plt.get_cmap("viridis")(np.linspace(0, 0.92, layers))
+    fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
+    for column, (title, records) in enumerate(chains):
+        steps = [r["step"] for r in records]
+        for ax, (part, kind) in zip(axes[:, column], dynamics.CLASS_ROWS):
+            values = np.array([dynamics.per_layer(r, part, kind, "overlap_prev", layers) for r in records[1:]])
+            for layer in range(layers):
+                ax.plot(_ends(steps, log), values[:, layer], color=colors[layer], linewidth=0.7, rasterized=True,
+                        marker=None if log else "o", markersize=1.2)      # a stage of one segment is one point
+            ax.set_ylim(0, 1.02)
+            ax.grid(axis="y")
+        axes[0, column].set_title(title, fontsize=7)
+        _segment_axis(axes[:, column], steps, log)
+    dynamics.row_labels(axes[:, 0], "Overlap with Previous")
+    _xlabel(fig, log)
+    scalar = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(0, (layers - 1) / 0.92))
+    bar = fig.colorbar(scalar, ax=axes, shrink=0.6, pad=0.015, ticks=range(0, layers, 2 if layers <= 16 else 8),
+                       boundaries=np.arange(-0.5, layers))
+    bar.set_label("Layer")
+    bar.outline.set_visible(False)
+    return fig
+
+
+def fig_halfstep(chains: Chains, log: bool = False) -> Figure:
+    """Per layer, the first checkpoint from which the overlap with the column's last checkpoint stays at or above
+    one half; rows W_t and dW_t, a line for W_down and one for OV."""
+    styles = {"down": ("#007E80", "o"), "ov": ("#B77544", "s")}
+    layers = dynamics.layers_of(chains[0][1])
+    fig, axes = plt.subplots(len(dynamics.KINDS), len(chains), figsize=(FULL, 2.9), layout="constrained", squeeze=False)
+    for column, (title, records) in enumerate(chains):
+        steps = [r["step"] for r in records]
+        for ax, kind in zip(axes[:, column], dynamics.KINDS):
+            for part, (color, marker) in styles.items():
+                overlaps = np.array([dynamics.per_layer(r, part, kind, "overlap_final", layers) for r in records])
+                reached = []
+                for layer in range(layers):
+                    seen = [(s, v) for s, v in zip(steps, overlaps[:, layer]) if not np.isnan(v)]
+                    step = dynamics.half_step([s for s, _ in seen], [v for _, v in seen])
+                    reached.append(step if log or np.isnan(step) else steps.index(int(step)))
+                ax.plot(range(layers), reached, color=color, marker=marker, markersize=2.5, linewidth=0.8,
+                        label=dynamics.PARTS[part])
+            ax.set_xticks(range(0, layers, 2 if log else 16 if layers > 16 else 8))
+            ax.grid(axis="y")
+            if log:
+                ax.set_yscale("log")
+                dynamics._log_steps_y(ax)
+            else:
+                marks = list(range(len(steps) - 1, -1, -4))[::-1]
+                ax.set_ylim(-0.5, len(steps) - 0.5)
+                ax.set_yticks(marks, [step_label(steps[m]) for m in marks])
+            if ax is not axes[-1, column]:
+                ax.tick_params(labelbottom=False)
+        axes[0, column].set_title(title, fontsize=7)
+    for ax, kind in zip(axes[:, 0], dynamics.KINDS):
+        ax.set_ylabel(dynamics.KINDS[kind])
+    fig.supylabel("First Step with Overlap ≥ 0.5 with the Last Checkpoint", fontsize=8)
+    fig.supxlabel("Layer", fontsize=8)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=2)
+    return fig
+
+
+def fig_spectrum(columns: list[tuple[str, list[dict[str, Any]], Path]], log: bool = False) -> Figure:
+    """Singular values of W_down at fixed ranks at each checkpoint, in the first, a middle and the last layer;
+    `columns` hold (title, records, run folder with steps/step<N>.safetensors)."""
+    from safetensors import safe_open
+
+    layers = dynamics.layers_of(columns[0][1])
+    picks = sorted({0, layers // 2, layers - 1})
+    fig, axes = _grid(len(picks), columns, 3.4, log)
+    ranks: list[int] = []
+    for column, (title, records, run) in enumerate(columns):
+        steps = [r["step"] for r in records]
+        curves = {layer: [] for layer in picks}
+        for step in steps:
+            with safe_open(str(Path(run) / "steps" / f"step{step}.safetensors"), "np") as saved:
+                for layer in picks:
+                    curves[layer].append(saved.get_tensor(f"sv/W/L{layer}.down"))
+        rank = len(curves[picks[0]][0])
+        ranks = [r for r in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512) if r <= rank]
+        colors = plt.get_cmap("viridis")(np.linspace(0, 0.92, len(ranks)))
+        for ax, layer in zip(axes[:, column], picks):
+            curve = np.stack(curves[layer])
+            for r, color in zip(ranks, colors):
+                ax.plot(_edges(steps, log), curve[:, r - 1], color=color, linewidth=0.8, label=str(r))
+            ax.set_yscale("log")
+            ax.yaxis.set_minor_formatter(NullFormatter())
+            ax.grid(axis="y")
+        axes[0, column].set_title(title, fontsize=7)
+        if log:
+            _segment_axis(axes[:, column], steps, log)
+        else:      # values at the checkpoints, the edges of the cells
+            marks = list(range(len(steps) - 1, -1, -4))[::-1]
+            for ax in axes[:, column]:
+                ax.set_xlim(0, len(steps) - 1)
+                ax.set_xticks(marks, [step_label(steps[m]) for m in marks] if ax is axes[-1, column] else [])
+    for ax, layer in zip(axes[:, 0], picks):
+        ax.set_ylabel(f"Layer {layer}")
+    fig.supylabel("Singular Value of $W_{down}$", fontsize=8)
+    fig.supxlabel("Training Step" if log else "Step within Its Stage", fontsize=8)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=len(ranks), title="Rank of the Singular Value",
+               columnspacing=1.0, handlelength=1.2)
+    return fig
+
+
+def fig_overlap(chains: Chains, log: bool = False) -> Figure:
+    """Overlap of the top write subspace of dW_t with that of the column's last checkpoint: mean over the
+    layers (line) and the range between them (band)."""
     colors = {"down": "#007E80", "ov": "#B77544"}
-    fig, axes = plt.subplots(1, len(chains), figsize=(FULL, 1.9), layout="constrained", sharey=True, squeeze=False,
-                             gridspec_kw=_widths([len(records) - 1 for _, records in chains]))
-    for ax, (title, records) in zip(axes[0], chains):
+    fig, axes = _grid(1, chains, 1.9, log)
+    for column, (title, records) in enumerate(chains):
+        ax = axes[0, column]
         layers = dynamics.layers_of(records)
-        ends = [r["step"] for r in records[1:]]
-        at = np.arange(len(ends)) + 0.5
+        steps = [r["step"] for r in records]
+        at = _ends(steps, log)
         for part, color in colors.items():
             values = np.array([dynamics.per_layer(r, part, "dW", "overlap_final", layers) for r in records[1:]])
-            ax.fill_between(at, values.min(1), values.max(1), color=color, alpha=0.12, linewidth=0)
-            ax.plot(at, values.mean(1), color=color, linewidth=0.9, marker="o", markersize=2, label=PARTS[part])
+            seen = ~np.isnan(values).all(1)
+            low, high = np.full(len(at), np.nan), np.full(len(at), np.nan)
+            mean = np.full(len(at), np.nan)
+            low[seen], high[seen], mean[seen] = (np.nanmin(values[seen], 1), np.nanmax(values[seen], 1),
+                                                 np.nanmean(values[seen], 1))
+            ax.fill_between(at, low, high, color=color, alpha=0.12, linewidth=0)
+            ax.plot(at, mean, color=color, linewidth=0.9, marker="o" if not log else None, markersize=2,
+                    label=PARTS[part])
         ax.set_title(title, fontsize=7)
         ax.set_ylim(0, 1.02)
         ax.grid(axis="y")
-        _cells([ax], ends)
-    axes[0, 0].set_ylabel("Overlap of $\\Delta W_t$ with\nthe Stage's Last $\\Delta W$", linespacing=0.9)
-    fig.supxlabel("Step within Its Stage", fontsize=8)
+        _segment_axis([ax], steps, log)
+    axes[0, 0].set_ylabel("Overlap of $\\Delta W_t$ with\nthe Last $\\Delta W$", linespacing=0.9)
+    fig.supxlabel("Training Step" if log else "Step within Its Stage", fontsize=8)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=2)
     return fig
@@ -170,8 +337,12 @@ def main(argv: list[str] | None = None) -> None:
     config = json.loads(Path(args.config).read_text())
     figures = {"update_shares": fig_shares(load(args.run, config))}
     if args.dynamics:
-        chains = [(title, records) for title, records in load_dynamics(args.dynamics, config) if len(records) > 1]
-        figures |= {"chain_classes": fig_classes(chains), "chain_overlap": fig_overlap(chains)}
+        runs = [(title, dynamics.load(run), run) for title, run in dynamics_runs(args.dynamics, config)]
+        runs = [column for column in runs if len(column[1]) > 1]
+        chains = [(title, records) for title, records, _ in runs]
+        figures |= {"chain_classes": fig_classes(chains), "chain_overlap_prev": fig_overlap_prev(chains),
+                    "chain_halfstep": fig_halfstep(chains), "chain_spectrum": fig_spectrum(runs),
+                    "chain_overlap": fig_overlap(chains)}
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     for name, fig in figures.items():

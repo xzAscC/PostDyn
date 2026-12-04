@@ -403,6 +403,14 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert np.isnan(blocks["dW"]).any(1).tolist() == [True, False]      # dW: the first segment stays empty
     assert blocks["W"].sum(1) == pytest.approx([1.0, 1.0])
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
+    # the rest of experiment a for chains: overlap with the previous checkpoint, half step, spectrum
+    prev = plot.fig_overlap_prev(found)
+    assert len(prev.axes) == 4 + 1 and all(len(ax.lines) == 2 for ax in prev.axes[:4])      # a line per layer; bar
+    half = plot.fig_halfstep(found)
+    assert len(half.axes) == 2 and all(len(ax.lines) == 2 for ax in half.axes)      # W_t, dW_t; W_down and OV
+    assert set(half.axes[0].lines[0].get_ydata()) <= {0, 1, 2}      # in a chain: the index of the checkpoint
+    spectrum = plot.fig_spectrum([(title, records, tmp_path / "out") for title, records in found])
+    assert len(spectrum.axes) == 2 and len({len(ax.lines) for ax in spectrum.axes} - {0}) == 1      # layers 0, 1
     # the rounding check reads the first segment of the same chain
     check = importlib.import_module("scripts.check_bf16_rounding")
     check.main(["--chain", str(chains), "toy", "--output", str(tmp_path / "bf16.jsonl"), "--scales", "1", "0.01",
@@ -429,7 +437,7 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     assert plots.per_layer(records[-1], "ov", "W", "overlap_final", 2) == pytest.approx([1.0, 1.0])
     plots.main([str(out), "--figs", str(figs)])
     assert sorted(p.name for p in figs.iterdir()) == [
-        "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
+        "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
 
 
 def test_a_small_update_is_lost_in_bfloat16_and_a_large_one_is_kept() -> None:
