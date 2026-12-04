@@ -1,137 +1,95 @@
-"""Integration test for the RQ1 spectral overlap experiment."""
+"""Tests of the RQ1 spectral overlap runner."""
 
 from __future__ import annotations
 
 import json
-import torch
+from types import SimpleNamespace
+
 import pytest
+import torch
 
 from postdyn.extract import OnlineCovariance
-from postdyn.spectra import eigensystem, energy_high_low, subsim
+from scripts import rq1_common
+from scripts import run_rq1_spectral as runner
 
 
-class TestOverlapPipeline:
-    """End-to-end test of the three overlap metrics on synthetic data."""
+def test_overlap_metrics_on_a_stable_concept():
+    """Dimension 0 holds the concept (large mean, small variance) and dimension 1 the variance: the difference
+    in means stays out of the top of Sigma+, and the first eigenvector of M+ follows the mean."""
+    d, n = 32, 200
+    torch.manual_seed(42)
+    pos = torch.randn(n, d, dtype=torch.float64) * 0.1
+    pos[:, 0] += 5.0
+    pos[:, 1] += torch.randn(n, dtype=torch.float64) * 3.0
+    neg = torch.randn(n, d, dtype=torch.float64) * 0.1
 
-    @pytest.fixture
-    def synthetic_data(self):
-        """Create synthetic positive and negative hidden states.
+    metrics = runner.overlap_metrics(pos, neg, d)
+    assert metrics["dim_norm"] == pytest.approx(float((pos.mean(0) - neg.mean(0)).norm()))
+    assert metrics["dim_vs_covariance"]["E_high"] < 0.9
+    assert metrics["dim_vs_covariance"]["k"] == d // 3
+    assert len(metrics["dim_vs_covariance"]["profile"]) == d
+    assert metrics["dim_vs_M_top1"]["overlap"] > 0.5
+    per = metrics["M_top5_vs_covariance"]["per_eigenvector"]
+    assert list(per) == ["w1", "w2", "w3", "w4", "w5"]
+    assert all(0.0 <= w[key] <= 1.0 for w in per.values() for key in ("E_high", "E_low"))
+    for key in ("E_high", "E_low"):
+        assert metrics["M_top5_vs_covariance"][f"avg_{key}"] == pytest.approx(sum(w[key] for w in per.values()) / 5)
+    assert [len(metrics[key]) for key in ("sigma_top5_eigenvalues", "sigma_bottom5_eigenvalues", "M_top5_eigenvalues")
+            ] == [5, 5, 5]
 
-        Positive set has a strong signal along dimension 0 (stable, low
-        variance) and noise elsewhere. Negative set is pure noise.
-        """
-        d = 32
-        n = 200
-        torch.manual_seed(42)
 
-        signal = torch.zeros(n, d, dtype=torch.float64)
-        signal[:, 0] = 5.0  # stable concept in dim 0
-        signal[:, 1] = torch.randn(n, dtype=torch.float64) * 3.0  # high-var dim 1
-        noise = torch.randn(n, d, dtype=torch.float64) * 0.1
-        pos = signal + noise
+def test_second_moment_from_online_covariance():
+    """M+ = Sigma+ + mu+ mu+^T, as the runner builds it, is the second moment of the data."""
+    torch.manual_seed(7)
+    x = torch.randn(100, 16, dtype=torch.float64) + 2.0
+    cov = OnlineCovariance()
+    cov.update(x)
+    assert torch.allclose(cov.covariance + torch.outer(cov.mean, cov.mean), (x.T @ x) / 100, atol=1e-10)
 
-        neg = torch.randn(n, d, dtype=torch.float64) * 0.1
-        return pos, neg, d
 
-    def test_dim_direction(self, synthetic_data):
-        pos, neg, d = synthetic_data
-        mu_pos = pos.mean(dim=0)
-        mu_neg = neg.mean(dim=0)
-        dim_vec = mu_pos - mu_neg
-        dim_hat = dim_vec / dim_vec.norm()
-        assert dim_hat[0].abs().item() > 0.8
+@pytest.fixture
+def extracted(monkeypatch):
+    """The runner with a fake model, text sets and hidden states; the first text of each extraction."""
+    import transformers
 
-    def test_metric1_dim_vs_covariance(self, synthetic_data):
-        """DiM should NOT land in high-variance directions when the target
-        concept is stable.  The high-variance dim (dim 1) dominates the top
-        eigenvector, so DiM's E_high should be below 1."""
-        pos, neg, d = synthetic_data
-        k = d // 3
+    from postdyn import models
 
-        cov = OnlineCovariance()
-        cov.update(pos)
-        mu_pos = cov.mean
-        sigma = cov.covariance
+    monkeypatch.setattr(models, "load_model", lambda *args: SimpleNamespace(config=SimpleNamespace(hidden_size=8)))
+    monkeypatch.setattr(models, "release_model", lambda model: None)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *args: object())
+    monkeypatch.setattr(runner, "load_wikitext", lambda n: ["wikitext"] * n)
+    monkeypatch.setattr(runner, "load_domain_prompts", lambda domain, n: [domain] * n)
+    first: list[str] = []
 
-        mu_neg = neg.mean(dim=0).to(dtype=torch.float64)
-        dim_vec = mu_pos - mu_neg
+    def hiddens(model, tokenizer, texts, layers, *args, **kwargs):
+        first.append(texts[0])
+        states = torch.randn(len(texts), 8, generator=torch.Generator().manual_seed(len(first)))
+        return {layer: states + layer for layer in layers}
 
-        vals, vecs = eigensystem(sigma)
-        result = energy_high_low(dim_vec, vecs, k)
+    monkeypatch.setattr(rq1_common, "extract_layer_hiddens", hiddens)
+    return first
 
-        assert result["E_high"] < 0.9
-        assert len(result["profile"]) == d
 
-    def test_metric2_dim_vs_second_moment(self, synthetic_data):
-        """The top eigenvector of M+ should track the mean, which is close
-        to dim when negative mean is small."""
-        pos, neg, d = synthetic_data
+def _rows(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
 
-        cov = OnlineCovariance()
-        cov.update(pos)
-        mu_pos = cov.mean
-        sigma = cov.covariance
 
-        M = sigma + mu_pos.unsqueeze(1) @ mu_pos.unsqueeze(0)
-        m_vals, m_vecs = eigensystem(M)
+def test_runner_writes_a_row_per_domain_and_layer_and_resumes(tmp_path, extracted):
+    argv = ["--output", str(tmp_path), "--n", "20", "--domains", "math,code", "--layers", "1,3", "--device", "cpu"]
+    assert runner.main(argv) == 0
+    rows = _rows(tmp_path / "metrics.jsonl")
+    assert [(row["domain"], row["layer"], row["n_pos"], row["n_neg"]) for row in rows] == [
+        ("math", 1, 20, 20), ("math", 3, 20, 20), ("code", 1, 20, 20), ("code", 3, 20, 20)]
+    assert {"dim_norm", "dim_vs_covariance", "dim_vs_M_top1", "M_top5_vs_covariance"} <= set(rows[0])
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert (manifest["domains"], manifest["layers"], manifest["n"]) == (["math", "code"], [1, 3], 20)
+    assert json.loads((tmp_path / "summary.json").read_text()) == {"manifest": manifest, "results": rows}
+    assert extracted == ["wikitext", "math", "code"]
 
-        w1 = m_vecs[:, 0]
-        mu_neg = neg.mean(dim=0).to(dtype=torch.float64)
-        dim_vec = mu_pos - mu_neg
-        dim_hat = dim_vec / dim_vec.norm()
-
-        overlap = float((w1 @ dim_hat).square().item())
-        assert overlap > 0.5
-
-    def test_metric3_m_top5_vs_covariance(self, synthetic_data):
-        """Each M+ top eigenvector should have a well-defined E_high/E_low."""
-        pos, neg, d = synthetic_data
-        k = d // 3
-
-        cov = OnlineCovariance()
-        cov.update(pos)
-        sigma = cov.covariance
-        mu_pos = cov.mean
-
-        vals, vecs = eigensystem(sigma)
-        M = sigma + mu_pos.unsqueeze(1) @ mu_pos.unsqueeze(0)
-        m_vals, m_vecs = eigensystem(M)
-
-        for j in range(5):
-            result = energy_high_low(m_vecs[:, j], vecs, k)
-            assert 0.0 <= result["E_high"] <= 1.0
-            assert 0.0 <= result["E_low"] <= 1.0
-
-    def test_second_moment_from_online_covariance(self):
-        """Verify M+ = Σ+ + μ+μ+^T matches direct computation."""
-        d = 16
-        n = 100
-        torch.manual_seed(7)
-        x = torch.randn(n, d, dtype=torch.float64) + 2.0
-
-        cov = OnlineCovariance()
-        cov.update(x)
-        mu = cov.mean
-        sigma = cov.covariance
-        M_from_cov = sigma + mu.unsqueeze(1) @ mu.unsqueeze(0)
-
-        M_direct = (x.T @ x) / n
-        assert torch.allclose(M_from_cov, M_direct, atol=1e-10)
-
-    def test_incremental_resume(self, tmp_path):
-        """Completed units recorded in metrics.jsonl are skipped on resume."""
-        from postdyn.persistence import append_jsonl
-
-        metrics_path = tmp_path / "metrics.jsonl"
-        append_jsonl(metrics_path, {"domain": "math", "layer": 6, "done": True})
-
-        completed = set()
-        with metrics_path.open(encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                completed.add((row["domain"], row["layer"]))
-
-        assert ("math", 6) in completed
-        assert ("code", 6) not in completed
+    # a finished domain is not extracted again; a row that is not there is made again
+    (tmp_path / "metrics.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows[:3]))
+    extracted.clear()
+    assert runner.main(argv) == 0
+    assert extracted == ["wikitext", "code"]
+    assert [(row["domain"], row["layer"]) for row in _rows(tmp_path / "metrics.jsonl")] == [
+        ("math", 1), ("math", 3), ("code", 1), ("code", 3)]

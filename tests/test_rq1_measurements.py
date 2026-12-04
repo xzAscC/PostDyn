@@ -27,13 +27,14 @@ def mocked_runner(monkeypatch, tmp_path):
     import transformers
 
     from postdyn import models
+    from scripts import rq1_common
     from scripts import run_rq1_measurements as runner
 
     monkeypatch.setattr(models, "load_model", lambda *args: object())
     monkeypatch.setattr(models, "release_model", lambda model: None)
     monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *args: object())
-    monkeypatch.setattr(runner, "_load_domain_prompts", lambda dom, n: [dom] * n)
-    monkeypatch.setattr(runner, "_load_wikitext", lambda n: ["wikitext"] * n)
+    monkeypatch.setattr(runner, "load_domain_prompts", lambda dom, n: [dom] * n)
+    monkeypatch.setattr(runner, "load_wikitext", lambda n: ["wikitext"] * n)
 
     def hiddens(model, tok, texts, layers, *args, **kwargs):
         states = torch.randn(len(texts), 6, generator=torch.Generator().manual_seed(0))
@@ -44,7 +45,7 @@ def mocked_runner(monkeypatch, tmp_path):
     def cosines(model, tok, texts, dims, **kwargs):
         return {layer: [torch.tensor([layer / 100, -layer / 100]) for _ in texts] for layer in dims}
 
-    monkeypatch.setattr(runner, "extract_layer_hiddens", hiddens)
+    monkeypatch.setattr(rq1_common, "extract_layer_hiddens", hiddens)
     monkeypatch.setattr(runner, "extract_token_cosines", cosines)
     args = ["--output", str(tmp_path), "--domains", "math", "--device", "cpu",
             "--n-est", "4", "--n-eval", "2", "--min-eval", "2"]
