@@ -1,0 +1,21 @@
+scripts/q2_common.py
+  s_4cc8f6476df7b2::t_3bd6531ef2873b 74,77
+tests/test_q2_common.py
+  s_4cc8f6476df7b2::t_6d68a8911befe6 9,90-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "43a73b83318cc954415b22b114ad920c5972daed",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
