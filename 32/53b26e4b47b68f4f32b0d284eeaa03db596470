@@ -1,0 +1,19 @@
+configs/pass_plan.json
+  s_f850ea0dfea324::t_74f5c660698b60 32,45,56,69,80,92,103,115,126,138,149,161,172,184,195,207,218,230,241,253,264,276,287,304,320,336,352,368,384,400,416,432,458,484,509,534,559,584,609,634,660,685,700,715,730,745,760,776,792,808,820,832,844
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3253b26e4b47b68f4f32b0d284eeaa03db596470",
+  "prompts": {},
+  "sessions": {
+    "s_f850ea0dfea324": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eb50c77-643f-420b-b5fe-c50fe7fe0293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
