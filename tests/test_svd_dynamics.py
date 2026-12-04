@@ -403,6 +403,8 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert np.isnan(blocks["dW"]).any(1).tolist() == [True, False]      # dW: the first segment stays empty
     assert blocks["W"].sum(1) == pytest.approx([1.0, 1.0])
     redone = dynamics.rethreshold(found[0][1], tmp_path / "out", 0.5)      # a chain's run: the same counts
+    in_tokens = plot.fig_classes(found, tokens={"Toy": 1000})      # the step of each segment's end, in tokens
+    assert [t.get_text() for t in in_tokens.axes[-1].get_xticklabels()] == ["9000"]
     assert [r["matrices"] for r in redone] == [r["matrices"] for r in found[0][1]]
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
     # the rest of experiment a for chains: overlap with the previous checkpoint, half step, spectrum
@@ -446,6 +448,9 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     assert plots.class_variant("0.5", 0.5) == "" and plots.class_variant("0.3", 0.25, linear=True) == "-lin-t0.3-p0.25"
     chains = importlib.import_module("scripts.plot_update_shares")
     assert chains.fig_classes([("", records)], log=True, linear=True).axes[0].get_xscale() == "linear"
+    assert [plots.token_label(t) for t in (2.1e6, 1e9, 4.19e9, 42e9, 1.3e12)] == ["2.1M", "1B", "4.2B", "42B", "1.3T"]
+    in_tokens = chains.fig_classes([("", records)], log=True, tokens={"": 3e8})      # ticks at powers of ten
+    assert [t.get_text() for t in in_tokens.axes[3].get_xticklabels()] == ["0", "1B"]
     plots.main([str(out), "--figs", str(figs)])
     variants = {f"svd_classes{plots.class_variant(str(tau), inside, linear)}.pdf"
                 for tau in plots.TAUS for inside in plots.INSIDES for linear in (False, True)}

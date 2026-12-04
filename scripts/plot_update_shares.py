@@ -89,14 +89,15 @@ def _widths(counts: list[int]) -> dict[str, list[float]]:
     return {"width_ratios": [max(count, MIN_WIDTH) for count in counts]}
 
 
-def _cells(axes: Any, steps: list[int]) -> None:
+def _cells(axes: Any, steps: list[int], tokens: int | None = None) -> None:
     """One cell per segment on the x axis of a column; the bottom axis names every fourth step, counted from
-    the last one (none in a column of one segment)."""
+    the last one (none in a column of one segment), or the tokens seen by then, given `tokens` per step."""
     count = len(steps)
     marks = list(range(count - 1, -1, -4))[::-1] if count > 1 else []
+    labels = [dynamics.token_label(steps[m] * tokens) if tokens else step_label(steps[m]) for m in marks]
     for ax in axes:
         ax.set_xlim(0, count)
-        ax.set_xticks([m + 0.5 for m in marks], [step_label(steps[m]) for m in marks] if ax is axes[-1] else [])
+        ax.set_xticks([m + 0.5 for m in marks], labels if ax is axes[-1] else [])
 
 
 def _edges(steps: list[int], log: bool) -> np.ndarray:
@@ -110,16 +111,16 @@ def _ends(steps: list[int], log: bool) -> np.ndarray:
     return dynamics._x(steps[1:]) if log else np.arange(len(steps) - 1) + 0.5
 
 
-def _segment_axis(axes: Any, steps: list[int], log: bool, linear: bool = False) -> None:
-    """The x axis of a column whose segments join the checkpoints `steps`, linear in the steps with `linear`;
-    tick labels on the bottom axis only."""
+def _segment_axis(axes: Any, steps: list[int], log: bool, linear: bool = False, tokens: int | None = None) -> None:
+    """The x axis of a column whose segments join the checkpoints `steps`, linear in the steps with `linear`,
+    labelled with the tokens seen given `tokens` per step; tick labels on the bottom axis only."""
     if not log:
-        return _cells(axes, steps[1:])
+        return _cells(axes, steps[1:], tokens)
     for ax in axes:
         if linear:
-            dynamics._linear_step_axis(ax, steps)
+            dynamics._linear_step_axis(ax, steps, tokens)
         else:
-            dynamics._step_axis(ax, steps)
+            dynamics._step_axis(ax, steps, tokens=tokens)
         ax.set_xlabel("")
         if ax is not axes[-1]:
             ax.tick_params(labelbottom=False)
@@ -176,19 +177,27 @@ def fig_shares(chains: Chains, log: bool = False) -> Figure:
     return fig
 
 
-def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False, linear: bool = False) -> Figure:
+def fig_classes(chains: Chains, tau: str = "0.5", log: bool = False, linear: bool = False,
+                tokens: dict[str, int] | None = None) -> Figure:
     """Stacked shares of the five classes, one block per segment, one row per matrix and W_t or dW_t; a cell
     stays empty where there is nothing to compare (the first difference of a chain has no earlier one). With
-    `log` and `linear`, the steps are on a linear axis."""
+    `log` and `linear`, the steps are on a linear axis. `tokens`: tokens per step of the columns, by title,
+    for an axis of tokens; the other columns keep steps (post-training, whose steps have no fixed size)."""
+    tokens = tokens or {}
     fig, axes = _grid(len(dynamics.CLASS_ROWS), chains, 4.4, log)
     for column, (title, records) in enumerate(chains):
         steps = [r["step"] for r in records]
         for ax, (part, kind) in zip(axes[:, column], dynamics.CLASS_ROWS):
             dynamics.class_blocks(ax, _edges(steps, log), dynamics.class_segments(records, part, kind, tau))
         axes[0, column].set_title(title, fontsize=7)
-        _segment_axis(axes[:, column], steps, log, linear)
+        _segment_axis(axes[:, column], steps, log, linear, tokens.get(title))
     dynamics.class_labels(fig, axes[:, 0])
-    _xlabel(fig, log)
+    if not tokens:
+        _xlabel(fig, log)
+    elif log or len(tokens) == len(chains):
+        fig.supxlabel("Training Tokens" if log else "Tokens within the Stage", fontsize=8)
+    else:
+        fig.supxlabel("Tokens (Pretraining) or Steps (Post-Training) within the Stage", fontsize=8)
     return fig
 
 
@@ -348,14 +357,15 @@ def main(argv: list[str] | None = None) -> None:
         runs = [(title, dynamics.load(run), run) for title, run in dynamics_runs(args.dynamics, config)]
         runs = [column for column in runs if len(column[1]) > 1]
         chains = [(title, records) for title, records, _ in runs]
-        figures |= {"chain_classes": fig_classes(chains), "chain_overlap_prev": fig_overlap_prev(chains),
+        tokens = {chain["short"]: chain["tokens_per_step"] for chain in config["chains"] if "tokens_per_step" in chain}
+        figures |= {"chain_classes": fig_classes(chains, tokens=tokens), "chain_overlap_prev": fig_overlap_prev(chains),
                     "chain_halfstep": fig_halfstep(chains), "chain_spectrum": fig_spectrum(runs),
                     "chain_overlap": fig_overlap(chains)}
         for inside in dynamics.INSIDES:      # the five classes with other thresholds
             redone = [(title, dynamics.rethreshold(records, run, inside)) for title, records, run in runs]
             for tau in dynamics.TAUS:
                 if variant := dynamics.class_variant(str(tau), inside):
-                    dynamics.save(fig_classes(redone, str(tau)), out, "chain_classes" + variant)
+                    dynamics.save(fig_classes(redone, str(tau), tokens=tokens), out, "chain_classes" + variant)
     for name, fig in figures.items():
         dynamics.save(fig, out, name)
 

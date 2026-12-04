@@ -50,6 +50,7 @@ PARTS = {"down": "MLP $W_{down}$", "ov": "Attention OV"}
 KINDS = {"W": "$W_t$", "dW": "$\\Delta W_t$"}
 FULL = 5.5      # inches: the text width the figures are drawn for
 LINEAR_FROM = 1000      # from this step on the checkpoints are 1000 steps apart
+PYTHIA_TOKENS = 1024 * 2048      # tokens per step: Pythia's batch of 1024 sequences of 2048 tokens
 SHARE_SPAN = 4      # the colours of an update-share heat map run from 1/4 to 4 times an even split
 RUN_INSIDE = 0.5      # the threshold on p_j of the class counts a run writes (match_components)
 INSIDES = (0.25, 0.5, 0.7)      # thresholds on p_j the five classes are drawn with (0.25: |proj| of 1/2)
@@ -234,11 +235,23 @@ def _x(steps: list[int]) -> np.ndarray:
     return np.array([max(step, 0.5) for step in steps], dtype=float)
 
 
-def _step_axis(ax: Any, steps: list[int], spacing: bool = True) -> None:
+def token_label(tokens: float) -> str:
+    """2.1M, 1B, 42B, 1.3T."""
+    for size, unit in ((1e12, "T"), (1e9, "B"), (1e6, "M")):
+        if tokens >= size:
+            value = tokens / size
+            return f"{value:.2g}{unit}" if value < 10 else f"{value:.0f}{unit}"
+    return f"{tokens:.0f}"
+
+
+def _step_axis(ax: Any, steps: list[int], spacing: bool = True, tokens: int | None = None) -> None:
     """A log axis of training steps, so the early checkpoints (1, 2, 4, ..., 512) get half of the width; with
-    `spacing`, a dotted line where Pythia's checkpoints change from doubling to every 1000 steps."""
+    `spacing`, a dotted line where Pythia's checkpoints change from doubling to every 1000 steps. With `tokens`
+    (per step), the ticks name the tokens seen, at powers of ten."""
     ax.set_xscale("log")
     ticks = {0.5: "0", 1: "1", 10: "10", 100: "100", 1000: "1k", 10000: "10k", 100000: "100k", 1000000: "1M"}
+    if tokens:
+        ticks = {0.5: "0"} | {10**power / tokens: token_label(10**power) for power in range(7, 14)}
     low, high = max(min(steps), 0.5), max(max(steps), 1)
     shown = [t for t in ticks if low <= t <= high and not (t == 1 and low < 1)]      # "0" and "1" would touch
     ax.set_xticks(shown, [ticks[t] for t in shown])
@@ -246,16 +259,22 @@ def _step_axis(ax: Any, steps: list[int], spacing: bool = True) -> None:
     ax.set_xlim(low, high)
     if spacing and low < LINEAR_FROM < high:
         ax.axvline(LINEAR_FROM, color=MUTED, linewidth=0.5, linestyle=":")
-    ax.set_xlabel("Training Step")
+    ax.set_xlabel("Training Tokens" if tokens else "Training Step")
 
 
-def _linear_step_axis(ax: Any, steps: list[int]) -> None:
-    """A linear axis of training steps: Pythia's checkpoints every 1000 steps take nearly all of the width."""
+def _linear_step_axis(ax: Any, steps: list[int], tokens: int | None = None) -> None:
+    """A linear axis of training steps: Pythia's checkpoints every 1000 steps take nearly all of the width.
+    With `tokens` (per step), the ticks name the tokens seen."""
     ax.set_xscale("linear")
     ax.set_xlim(0, max(steps))
-    ax.xaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x / 1000:g}k" if x else "0"))
-    ax.set_xlabel("Training Step")
+    if tokens:
+        marks = [m for m in MaxNLocator(nbins=8, steps=[1, 2, 5, 10]).tick_values(0, max(steps) * tokens)
+                 if m <= max(steps) * tokens]
+        ax.set_xticks([m / tokens for m in marks], [token_label(m) if m else "0" for m in marks])
+    else:
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x / 1000:g}k" if x else "0"))
+    ax.set_xlabel("Training Tokens" if tokens else "Training Step")
 
 
 def _log_steps_y(ax: Any) -> None:
@@ -286,7 +305,7 @@ def main(argv: list[str] | None = None) -> None:
     records = load(args.run)
     column = [("", records)]
     figures = {"svd_shares": chains.fig_shares([("", chains.segments_of(records))], log=True),
-               "svd_classes": chains.fig_classes(column, log=True),
+               "svd_classes": chains.fig_classes(column, log=True, tokens={"": PYTHIA_TOKENS}),
                "svd_overlap": chains.fig_overlap_prev(column, log=True),
                "svd_halfstep": chains.fig_halfstep(column, log=True),
                "svd_spectrum": chains.fig_spectrum([("", records, Path(args.run))], log=True),
@@ -300,7 +319,8 @@ def main(argv: list[str] | None = None) -> None:
         for tau in TAUS:
             for linear in (False, True):
                 if variant := class_variant(str(tau), inside, linear):
-                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear), out, "svd_classes" + variant)
+                    save(chains.fig_classes(redone, str(tau), log=True, linear=linear, tokens={"": PYTHIA_TOKENS}),
+                         out, "svd_classes" + variant)
 
 
 if __name__ == "__main__":
