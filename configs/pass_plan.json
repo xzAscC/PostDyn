@@ -19,7 +19,7 @@
   {
    "name": "olmo3_32b",
    "lists": [
-    "configs/dl_olmo3_32b.txt"
+    "configs/dl_olmo3_32b_dense.txt"
    ]
   }
  ],
@@ -425,9 +425,9 @@
    "nice": 0
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "stage1",
-   "run": "olmo3-32b-stage1",
+   "run": "olmo3-32b-dense-stage1",
    "cluster": "pitzer",
    "partition": "gpu",
    "mem": "200G",
@@ -437,7 +437,7 @@
     "pre=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-pre.safetensors",
     "sft=/fs/ess/PAS2324/zhu.3944/postdyn_svd/data/olmo3-32b-sft.safetensors"
    ],
-   "parts": 2,
+   "parts": 4,
    "stop": 2.5,
    "nice": 0,
    "loss_on": {
@@ -449,9 +449,9 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "stage2",
-   "run": "olmo3-32b-stage2",
+   "run": "olmo3-32b-dense-stage2",
    "cluster": "pitzer",
    "partition": "gpu",
    "mem": "200G",
@@ -469,10 +469,11 @@
     "mem": "128G",
     "hours": 1.0,
     "stop": 0.75
-   }
+   },
+   "parts": 2
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "join2",
    "run": "olmo3-32b-join2",
    "cluster": "pitzer",
@@ -495,7 +496,7 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "stage3",
    "run": "olmo3-32b-stage3",
    "cluster": "pitzer",
@@ -518,7 +519,7 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "joins",
    "run": "olmo3-32b-joins",
    "cluster": "pitzer",
@@ -541,7 +542,7 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "sft",
    "run": "olmo3-32b-sft",
    "cluster": "pitzer",
@@ -564,7 +565,7 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "sft-end",
    "run": "olmo3-32b-sft-end",
    "cluster": "pitzer",
@@ -587,7 +588,7 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "dpo",
    "run": "olmo3-32b-dpo",
    "cluster": "pitzer",
@@ -610,9 +611,9 @@
    }
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "rlvr",
-   "run": "olmo3-32b-rlvr",
+   "run": "olmo3-32b-dense-rlvr",
    "cluster": "pitzer",
    "partition": "gpu",
    "mem": "200G",
@@ -630,10 +631,11 @@
     "mem": "128G",
     "hours": 1.0,
     "stop": 0.75
-   }
+   },
+   "parts": 2
   },
   {
-   "config": "configs/olmo3_32b_chains.json",
+   "config": "configs/olmo3_32b_dense_chains.json",
    "chain": "rlvr-end",
    "run": "olmo3-32b-rlvr-end",
    "cluster": "pitzer",
