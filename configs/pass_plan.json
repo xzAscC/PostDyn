@@ -860,7 +860,11 @@
     "hours": 1.0,
     "stop": 0.75,
     "mem": "80G",
-    "nice": 1000
+    "nice": 1000,
+    "args": [
+     "--loss-batch",
+     "1"
+    ]
    }
   }
  ]
