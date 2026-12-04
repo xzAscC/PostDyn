@@ -17,6 +17,7 @@ A run's features are read from <run>-features when that folder exists; the model
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -108,6 +109,22 @@ def fig_sizes(runs: dict[str, Path]) -> Figure:
     return fig
 
 
+# Pythia's attention's part rises and falls before this step and drifts after it; the figure marks the two phases
+PHASE_SPLIT = 10000
+
+
+def size_similarity(series: list[Series], split: int) -> tuple[float, float]:
+    """Mean Pearson r over all pairs of models, of the attention's part at the segments every model has, for the
+    segments ending at or before `split` and for those after it."""
+    common = sorted(set.intersection(*(set(steps) for steps, _ in series)))
+    values = [dict(zip(*one)) for one in series]
+    means = []
+    for phase in ([s for s in common if s <= split], [s for s in common if s > split]):
+        pairs = itertools.combinations(values, 2)
+        means.append(float(np.mean([np.corrcoef([a[s] for s in phase], [b[s] for s in phase])[0, 1] for a, b in pairs])))
+    return means[0], means[1]
+
+
 # The columns of the OLMo panel, in training order; a stage title of a chains file goes to the column of its name,
 # or to the one SAME_COLUMN gives (OLMo 2's first round of RL sits under the RL of OLMo 3).
 STAGES = ["Pre 1", "Pre 2", "Pre 3", "SFT", "DPO", "RL", "RL 2", "RL-Zero"]
@@ -120,7 +137,7 @@ def _step_ticks(ax: Any, log: bool, count: int = 2) -> None:
 
     ax.xaxis.set_major_locator(LogLocator(numticks=3) if log else MaxNLocator(count, integer=True))
     ax.xaxis.set_minor_locator(NullLocator())
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: chains_plot.step_label(int(round(x)))))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: chains_plot.step_label(round(x))))
 
 
 def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[dict[str, Any]]]]]) -> Figure:
@@ -135,21 +152,31 @@ def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[d
     pythia, olmo = axes[:, 0], axes[:, 2:]
     for ax in axes[:, 1]:
         ax.set_axis_off()
-    pythia[0].set_title("Pythia", fontsize=7)
+    pythia[0].set_title("Pythia", fontsize=7, loc="left")
     pale = plt.get_cmap("plasma")(np.linspace(0, 0.82, len(runs)))
     drawn: list[float] = []      # every value drawn, for the common y axis
+    series = []
     for (name, run), color in zip(runs.items(), pale):
         steps, part = attention_part(dynamics.load(run))
         drawn += part
+        series.append((steps, part))
         for ax in pythia:
             ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, label=name)
-    _step_axis(pythia[0], [int(min(pythia[0].lines[0].get_xdata())), int(max(pythia[0].lines[0].get_xdata()))])
+    _step_axis(pythia[0], [int(min(pythia[0].lines[0].get_xdata())), int(max(pythia[0].lines[0].get_xdata()))], spacing=False)
     pythia[0].set_xlabel("")
     pythia[1].set_xlim(0, max(pythia[1].lines[0].get_xdata()))
     _step_ticks(pythia[1], log=False, count=4)
     pythia[1].set_xlabel("Training Step")
     pythia[0].set_ylabel("Log Step Axis\nAttention's Part (%)", linespacing=0.9)
     pythia[1].set_ylabel("Linear Step Axis\nAttention's Part (%)", linespacing=0.9)
+    if len(series) > 1:      # the two phases, each with the mean correlation between the sizes above it
+        early, late = size_similarity(series, PHASE_SPLIT)
+        low, high = pythia[0].get_xlim()
+        for ax in pythia:      # the first phase shaded
+            ax.axvspan(0, PHASE_SPLIT, color=MUTED, alpha=0.12, linewidth=0, zorder=0)
+        for (start, end), r in (((low, PHASE_SPLIT), early), ((PHASE_SPLIT, high), late)):
+            pythia[0].text(np.sqrt(start * end), 1.02, rf"$\bar{{r}}$ = {r:.2f}", transform=pythia[0].get_xaxis_transform(),
+                           ha="center", va="bottom", fontsize=6.5, color=MUTED)
     colors = ["#007E80", "#B77544", "#7A5CA3"]
     for column, stage in enumerate(STAGES):
         top, bottom = olmo[:, column]

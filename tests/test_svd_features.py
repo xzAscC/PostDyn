@@ -193,6 +193,9 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert len(fig.axes) == 2 * (2 + len(sizes.STAGES))      # rows log and linear: Pythia, a gap, one per stage
     assert list(pre.lines[0].get_xdata()) == [1000, 2000] and list(pre.lines[0].get_ydata()) == pytest.approx([30, 30])
     assert list(dpo.lines[0].get_xdata()) == [0, 1]      # one segment without steps: across the column
+    same, mirrored = ([1, 2, 3, 4], [0.1, 0.3, 0.2, 0.4]), ([1, 2, 3, 4], [0.4, 0.2, 0.3, 0.1])
+    assert sizes.size_similarity([same, same], 2) == pytest.approx((1, 1))      # r of the phases before and after
+    assert sizes.size_similarity([same, mirrored], 2)[1] == pytest.approx(-1)
     sizes.main([str(out), "--figs", str(figs), "--chains", f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
     assert (figs / "svd_families.pdf").is_file()
     # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
