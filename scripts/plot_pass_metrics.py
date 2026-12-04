@@ -104,6 +104,11 @@ def random_share(weights: list[dict[str, Any]]) -> float:
     return math.nan
 
 
+def losses(run: Path) -> dict[int, dict[str, Any]]:
+    """The loss records of a run by step, without those marked "excluded" (a checkpoint whose files are faulty)."""
+    return {r["step"]: r for r in records(run / "loss.jsonl") if "excluded" not in r}
+
+
 def loss_sets(loss: list[dict[str, Any]]) -> list[str]:
     return [name for name in SETS if any(name in record for record in loss)]
 
@@ -125,7 +130,7 @@ def family(results: Path, prefix: str, config: dict[str, Any]) -> list[dict[str,
         if "short" not in chain or not (run / "weights.jsonl").is_file():
             continue
         weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
-        loss = {r["step"]: r for r in records(run / "loss.jsonl")}
+        loss = losses(run)
         if len(weights) > 1:
             columns.append({"title": chain["short"], "tokens": chain.get("tokens_per_step"), "weights": weights,
                             "loss": loss})
@@ -212,7 +217,7 @@ def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
     steps_all: list[int] = []
     for (size, run), color in zip(runs, colors):
         weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
-        loss = {r["step"]: r for r in records(run / "loss.jsonl")}
+        loss = losses(run)
         steps = [r["step"] for r in weights]
         steps_all += steps
         x = dynamics._x(steps)

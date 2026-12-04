@@ -263,3 +263,12 @@ def test_retrofit_config_is_olmo3(tmp_path: Path) -> None:
     assert type(retrofit) is type(plain)
     keep = lambda c: {k: v for k, v in c.to_dict().items() if k not in ("architectures", "transformers_version", "_name_or_path")}
     assert keep(retrofit) == keep(plain)
+
+
+def test_figures_leave_out_excluded_losses(tmp_path: Path) -> None:
+    from scripts.plot_pass_metrics import losses
+
+    rows = [{"step": 0, "pre": {"loss": 11.0}}, {"step": 1000, "pre": {"loss": 2.3}, "excluded": "faulty files"},
+            {"step": 2000, "pre": {"loss": 2.1}}]
+    (tmp_path / "loss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert sorted(losses(tmp_path)) == [0, 2000]
