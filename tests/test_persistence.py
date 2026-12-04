@@ -100,6 +100,15 @@ def test_read_jsonl_leaves_out_a_line_cut_off_by_a_killed_job(tmp_path: Path) ->
     assert read_jsonl(path) == [{"a": 1}, {"b": 2}, {"c": 3}]
 
 
+def test_read_jsonl_splits_records_at_newlines_only(tmp_path: Path) -> None:
+    """Text may hold other line separators, which are written as they are (ensure_ascii=False)."""
+    path = tmp_path / "rows.jsonl"
+    rows = [{"text": "a\u2028b\u2029c\x85d"}, {"text": "e"}]
+    for row in rows:
+        append_jsonl(path, row)
+    assert read_jsonl(path) == rows
+
+
 def test_write_jsonl_replaces_the_file_under_an_open_append_handle(tmp_path: Path) -> None:
     path = tmp_path / "records.jsonl"
     for value in range(3):
