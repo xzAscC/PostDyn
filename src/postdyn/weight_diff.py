@@ -25,7 +25,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
-from postdyn.persistence import append_jsonl
+from postdyn.persistence import append_jsonl, read_jsonl
 
 TOL = 1e-5
 OVERLAP_FRAC = 0.1
@@ -312,13 +312,7 @@ def update_stats(
 
 
 def _done_names(out_path: Path) -> set[str]:
-    if not out_path.is_file():
-        return set()
-    data = out_path.read_bytes()
-    if data and not data.endswith(b"\n"):  # a killed job left half a line: drop it
-        with out_path.open("r+b") as handle:
-            handle.truncate(data.rfind(b"\n") + 1)
-    return {json.loads(line)["name"] for line in out_path.read_text().splitlines() if line.strip()}
+    return {row["name"] for row in read_jsonl(out_path, repair=True)}  # without half a line a killed job left
 
 
 def compare(
