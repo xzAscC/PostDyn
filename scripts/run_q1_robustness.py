@@ -18,7 +18,7 @@ import torch
 
 from postdyn.config import MODEL_FAMILIES, ROBUSTNESS_DOMAIN
 from postdyn.data import DomainPool, load_pool
-from postdyn.uploader import uploader_from_args
+from postdyn.uploader import finish_uploader, start_uploader
 from postdyn.extract import OnlineCovariance, extract_layer_hiddens
 from postdyn.persistence import (
     atomic_write_json,
@@ -112,9 +112,7 @@ def run(args: argparse.Namespace) -> int:
         n = fallback
     output = Path(args.output) if args.output else ROOT / "logs" / "q1_robustness"
     output.mkdir(parents=True, exist_ok=True)
-    uploader = uploader_from_args(args.upload_to, ROOT)
-    if uploader:
-        uploader.start()
+    uploader = start_uploader(args.upload_to, ROOT)
     ablation: dict[str, Any] = {}
     finals = _finals(args)
     requested_checkpoint = args.checkpoint
@@ -298,14 +296,7 @@ def run(args: argparse.Namespace) -> int:
                 "checkpoints": ablation,
             },
         )
-    if uploader:
-        uploader.submit_tree(output, relative_to=ROOT)
-        upload_summary = uploader.finish()
-        print(
-            f"upload: {upload_summary['uploaded']} uploaded, "
-            f"{upload_summary['skipped']} skipped, "
-            f"{upload_summary['failed']} failed"
-        )
+    finish_uploader(uploader, output, ROOT)
     return 0
 
 

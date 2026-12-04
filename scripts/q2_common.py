@@ -4,10 +4,9 @@ import argparse
 import hashlib
 import json
 import os
-from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Iterator
 
 import torch
 
@@ -15,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 from postdyn.config import BENCHMARKS, MODEL_FAMILIES
 from postdyn.persistence import load_eigensystem, append_jsonl, atomic_write_json
-from postdyn.uploader import uploader_from_args
+from postdyn.uploader import finish_uploader, start_uploader  # noqa: F401  (re-exported)
 
 CAPS = {
     "math500": (2048, 4096),
@@ -70,17 +69,22 @@ def output_root(args: argparse.Namespace, experiment: str) -> Path:
     return args.output or Path("logs") / "q2" / args.family / experiment
 
 
+def read_rows(path: Path, encoding: str | None = None) -> Iterator[dict[str, Any]]:
+    """The rows of a JSONL file, read lazily; blank lines are skipped."""
+    return (
+        json.loads(line)
+        for line in path.read_text(encoding=encoding).splitlines()
+        if line.strip()
+    )
+
+
 def completed_keys(path: Path) -> set[tuple[Any, ...]]:
     if not path.is_file():
         return set()
     result: set[tuple[Any, ...]] = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            row = json.loads(line)
-            if {"domain", "layer", "alpha", "condition"} <= row.keys():
-                result.add(
-                    (row["domain"], row["layer"], row["alpha"], row["condition"])
-                )
+    for row in read_rows(path, "utf-8"):
+        if {"domain", "layer", "alpha", "condition"} <= row.keys():
+            result.add((row["domain"], row["layer"], row["alpha"], row["condition"]))
     return result
 
 
@@ -88,19 +92,17 @@ def completed_item_keys(path: Path) -> set[tuple[Any, ...]]:
     if not path.is_file():
         return set()
     result: set[tuple[Any, ...]] = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            row = json.loads(line)
-            if {"domain", "layer", "alpha", "condition", "item_id"} <= row.keys():
-                result.add(
-                    (
-                        row["domain"],
-                        row["layer"],
-                        row["alpha"],
-                        row["condition"],
-                        row["item_id"],
-                    )
+    for row in read_rows(path, "utf-8"):
+        if {"domain", "layer", "alpha", "condition", "item_id"} <= row.keys():
+            result.add(
+                (
+                    row["domain"],
+                    row["layer"],
+                    row["alpha"],
+                    row["condition"],
+                    row["item_id"],
                 )
+            )
     return result
 
 
@@ -110,10 +112,7 @@ def validation_scores(
     grouped: dict[tuple[Any, ...], list[bool]] = {}
     if not path.is_file():
         return []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        row = json.loads(line)
+    for row in read_rows(path, "utf-8"):
         if row.get("domain") != domain or (
             conditions is not None and row.get("condition") not in conditions
         ):
@@ -129,6 +128,19 @@ def validation_scores(
         }
         for key, values in grouped.items()
     ]
+
+
+def persisted_correct(
+    path: Path, domain: str
+) -> dict[tuple[Any, ...], dict[str, bool]]:
+    """The stored correctness of each item, per (domain, layer, alpha, condition)."""
+    result: dict[tuple[Any, ...], dict[str, bool]] = {}
+    if path.is_file():
+        for row in read_rows(path):
+            if row.get("domain") == domain and "correct" in row:
+                config = (row["domain"], row["layer"], row["alpha"], row["condition"])
+                result.setdefault(config, {})[row["item_id"]] = bool(row["correct"])
+    return result
 
 
 def require_bases(
@@ -282,26 +294,6 @@ def load_items(domain: str, limit: int | None, tiny: bool):
     return result
 
 
-def write_manifest(root: Path, args: argparse.Namespace, experiment: str) -> None:
-    atomic_write_json(
-        root / "manifest.json",
-        {
-            "experiment": experiment,
-            "family": args.family,
-            "scale": args.scale,
-            "seed": 42,
-            "greedy": True,
-            "model_repo": None,
-            "model_revision": None,
-            "dataset_revision": None,
-            "pool_fingerprints": {},
-            "params_digest": None,
-            "code_contract_hash": None,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        },
-    )
-
-
 def write_identity_manifest(run_dir: Path, identity: dict[str, Any]) -> None:
     path = run_dir / "manifest.json"
     if path.is_file():
@@ -336,24 +328,3 @@ def file_hash(path: Path) -> str | None:
 
 def append(path: Path, row: dict[str, Any]) -> None:
     append_jsonl(path, row)
-
-
-def start_uploader(args: argparse.Namespace, root: Path):
-    """Optional background uploader enabled by --upload-to / POSTDYN_UPLOAD_TO."""
-    handle = uploader_from_args(getattr(args, "upload_to", None), ROOT)
-    if handle:
-        handle.start()
-    return handle
-
-
-def finish_uploader(handle, output: Path) -> None:
-    """Submit the run tree (append-only artifacts) and drain the worker."""
-    if handle is None:
-        return
-    handle.submit_tree(output, relative_to=ROOT)
-    summary = handle.finish()
-    print(
-        f"upload: {summary['uploaded']} uploaded, "
-        f"{summary['skipped']} skipped, "
-        f"{summary['failed']} failed"
-    )

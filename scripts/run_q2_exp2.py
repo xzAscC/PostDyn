@@ -209,16 +209,34 @@ def item_subsims(
     return vals, subsims, k_i
 
 
+def solution_row(
+    item: Any,
+    text: str,
+    benchmark: str,
+    states: torch.Tensor,
+    K: int,
+    high_vectors: torch.Tensor,
+    low_vectors: torch.Tensor,
+) -> dict[str, Any]:
+    vals, (subsim_high, subsim_low), _ = item_subsims(
+        states, K, high_vectors, low_vectors
+    )
+    return {
+        "item_id": item.id,
+        "correct": bool(verify(benchmark, text, item.reference)),
+        "V_i": float(vals.sum().item()) if vals.numel() else 0.0,
+        "subsim_high": subsim_high,
+        "subsim_low": subsim_low,
+        "n_sentences": int(states.shape[0]),
+    }
+
+
 def _run_vllm_hybrid(args, root, q1, effective_selection, cfg, load_runtime):
     mode = getattr(args, "engine", "hf")
     gen_only = mode == "vllm-gen"
     capture_only = mode == "vllm-capture"
     """vLLM generation + HF prefill-only capture (protocol-equivalent exp2)."""
-    import gc
-
     from postdyn import vllm_steering  # env vars before vllm
-    from postdyn.bench import apply_chat_template
-    from postdyn.extract import capture_sequences_hiddens
 
     repo, revision = common.checkpoint_pairs(args.family, (args.model,), args.sft_lr)[0]
     if not capture_only:
@@ -252,7 +270,7 @@ def _phase_generate(args, root, repo, revision) -> None:
         _, items = common.load_items(domain, args.limit, False)
         gpath = root / f"gen_{domain}.jsonl"
         done = (
-            {json.loads(x)["item_id"] for x in gpath.read_text().splitlines()}
+            {row["item_id"] for row in common.read_rows(gpath)}
             if gpath.is_file()
             else set()
         )
@@ -297,14 +315,10 @@ def _phase_capture(args, root, q1, effective_selection, cfg, load_runtime):
         K = cfg.d_model // 3
         u_high, u_low = eig[1][:, :K], eig[1][:, -K:]
         _, items = common.load_items(domain, args.limit, False)
-        gen_rows = {
-            json.loads(x)["item_id"]: json.loads(x)
-            for x in gen_paths[domain].read_text().splitlines()
-            if x.strip()
-        }
+        gen_rows = {row["item_id"]: row for row in common.read_rows(gen_paths[domain])}
         path = root / f"solutions_{domain}.jsonl"
         done = (
-            {json.loads(x)["item_id"] for x in path.read_text().splitlines()}
+            {row["item_id"] for row in common.read_rows(path)}
             if path.is_file()
             else set()
         )
@@ -325,21 +339,11 @@ def _phase_capture(args, root, q1, effective_selection, cfg, load_runtime):
                     {layer: cap},
                     len(row_gen["prompt_ids"]),
                 )
-                vals, (subsim_high, subsim_low), _ = item_subsims(
-                    states, K, u_high, u_low
+                row = solution_row(
+                    item, row_gen["text"], BENCHMARKS[domain], states, K, u_high, u_low
                 )
-                row = {
-                    "item_id": item.id,
-                    "correct": bool(
-                        verify(BENCHMARKS[domain], row_gen["text"], item.reference)
-                    ),
-                    "V_i": float(vals.sum().item()) if vals.numel() else 0.0,
-                    "subsim_high": subsim_high,
-                    "subsim_low": subsim_low,
-                    "n_sentences": int(states.shape[0]),
-                }
                 common.append(path, row)
-        rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+        rows = list(common.read_rows(path))
         summaries[domain] = group_summary(rows)
     return summaries
 
@@ -347,7 +351,7 @@ def _phase_capture(args, root, q1, effective_selection, cfg, load_runtime):
 def run_with(args: argparse.Namespace, load_runtime) -> None:
     cfg = common.family_config(args.family, args.scale)
     root = common.output_root(args, f"exp2_{args.model}")
-    uploader = common.start_uploader(args, common.ROOT)
+    uploader = common.start_uploader(args.upload_to, common.ROOT)
     q1 = args.q1_root
     root.mkdir(parents=True, exist_ok=True)
     selected_path = (
@@ -389,7 +393,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
             )
             if summaries is not None:
                 atomic_write_json(root / "summary.json", summaries)
-            common.finish_uploader(uploader, root)
+            common.finish_uploader(uploader, root, common.ROOT)
             return
         model, tokenizer = load_runtime()
         summaries: dict[str, Any] = {}
@@ -412,7 +416,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
 
             path = root / f"solutions_{domain}.jsonl"
             done = (
-                {json.loads(x)["item_id"] for x in path.read_text().splitlines()}
+                {row["item_id"] for row in common.read_rows(path)}
                 if path.is_file()
                 else set()
             )
@@ -440,24 +444,20 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
                         generation.captured or {},
                         generation.prompt_token_len,
                     )
-                    vals, (subsim_high, subsim_low), _ = item_subsims(
-                        states, K, u_high, u_low
+                    row = solution_row(
+                        item,
+                        generation.text,
+                        BENCHMARKS[domain],
+                        states,
+                        K,
+                        u_high,
+                        u_low,
                     )
-                    row = {
-                        "item_id": item.id,
-                        "correct": bool(
-                            verify(BENCHMARKS[domain], generation.text, item.reference)
-                        ),
-                        "V_i": float(vals.sum().item()) if vals.numel() else 0.0,
-                        "subsim_high": subsim_high,
-                        "subsim_low": subsim_low,
-                        "n_sentences": int(states.shape[0]),
-                    }
                     common.append(path, row)
-            rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+            rows = list(common.read_rows(path))
             summaries[domain] = group_summary(rows)
         atomic_write_json(root / "summary.json", summaries)
-        common.finish_uploader(uploader, root)
+        common.finish_uploader(uploader, root, common.ROOT)
 
 
 def run(args: argparse.Namespace) -> None:

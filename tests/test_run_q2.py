@@ -580,3 +580,49 @@ def test_exp2_identity_includes_sft_lr(tmp_path: Path) -> None:
     assert identity["checkpoints"] == exp2.common.checkpoint_pairs(
         "32b", (args.model,), "5e-5"
     )
+
+
+@pytest.mark.parametrize("name", ["run_q2_exp1", "run_q2_exp2", "run_q2_exp3"])
+def test_q2_uploads_the_run_tree_and_logs_the_summary(
+    name: str, tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = load_script(name)
+    calls: list[tuple[object, ...]] = []
+
+    class FakeUploader:
+        def __init__(self, repo_id, state_path):
+            calls.append(("init", repo_id, state_path))
+
+        def start(self):
+            calls.append(("start",))
+
+        def submit_tree(self, path, relative_to):
+            calls.append(("tree", path, relative_to))
+
+        def finish(self):
+            calls.append(("finish",))
+            return {"uploaded": 3, "skipped": 1, "failed": 0, "failures": []}
+
+    monkeypatch.setattr("postdyn.uploader.ArtifactUploader", FakeUploader)
+    monkeypatch.delenv("POSTDYN_UPLOAD_TO", raising=False)
+    output = tmp_path / "out"
+    args = module.parse_args(
+        [
+            *("--family", "7b", "--scale", "tiny", "--q1-root", str(tmp_path / "q1")),
+            *("--domains", "math", "--limit", "2", "--device", "cpu"),
+            *("--output", str(output), "--upload-to", "me/repo"),
+        ]
+    )
+    module.run_with(
+        args, lambda: (module.common.TinyModel(), module.common.TinyTokenizer())
+    )
+    root = module.common.ROOT
+    assert calls == [
+        ("init", "me/repo", root / ".upload_state.json"),
+        ("start",),
+        ("tree", output, root),
+        ("finish",),
+    ]
+    line = "upload: 3 uploaded, 1 skipped, 0 failed\n"
+    assert capsys.readouterr().out.endswith(line)
+    assert (output / "run.log").read_text().endswith(line)

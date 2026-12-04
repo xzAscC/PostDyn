@@ -129,6 +129,105 @@ def test_q1_rejects_checkpoint_manifest_mismatch(tmp_path: Path) -> None:
         q1.main(_run_args(output))
 
 
+def test_q1_manifest_key_order_and_resume_mismatch_text(tmp_path: Path) -> None:
+    output = tmp_path / "q1"
+    assert q1.main(_run_args(output)) == 0
+    manifest_path = output / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    assert list(manifest) == [
+        "model_repo",
+        "model_revision",
+        "dataset_revision",
+        "seed",
+        "params_digest",
+        "created_at",
+        "family",
+        "scale",
+        "checkpoints",
+        "layers",
+        "domains",
+        "n",
+        "actual_n",
+        "pool_fingerprints",
+        "short_pool_domains",
+        "sft_lr",
+        "dtype",
+        "quantization",
+        "max_length",
+        "token_budget",
+        "attention_budget",
+        "batch_size",
+        "device",
+    ]
+    manifest.update(layers=[7], domains=["x"], actual_n={}, device="x")
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit) as error:
+        q1.main(_run_args(output))
+    assert str(error.value) == (
+        "resume manifest mismatch for domains, layers, device; "
+        "pick a fresh --output directory"
+    )
+
+
+class _FakeUploader:
+    calls: list[tuple[object, ...]] = []
+
+    def __init__(self, repo_id: str, state_path: Path) -> None:
+        self.calls.append(("init", repo_id, state_path))
+
+    def start(self) -> None:
+        self.calls.append(("start",))
+
+    def submit(self, path: Path, relative_to: Path) -> None:
+        self.calls.append(("submit", Path(path), relative_to))
+
+    def submit_tree(self, path: Path, relative_to: Path) -> None:
+        self.calls.append(("tree", path, relative_to))
+
+    def finish(self) -> dict[str, object]:
+        self.calls.append(("finish",))
+        return {"uploaded": 3, "skipped": 1, "failed": 0, "failures": []}
+
+
+def test_q1_and_robustness_upload_the_run_and_print_the_summary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr("postdyn.uploader.ArtifactUploader", _FakeUploader)
+    monkeypatch.setattr(_FakeUploader, "calls", [])
+    monkeypatch.delenv("POSTDYN_UPLOAD_TO", raising=False)
+    line = "upload: 3 uploaded, 1 skipped, 0 failed"
+
+    output = tmp_path / "q1"
+    assert q1.main([*_run_args(output), "--upload-to", "me/repo"]) == 0
+    calls = _FakeUploader.calls
+    assert calls[:2] == [
+        ("init", "me/repo", q1.ROOT / ".upload_state.json"),
+        ("start",),
+    ]
+    assert len([call for call in calls if call[0] == "submit"]) == 4 * 2 * 2 * 2
+    assert calls[-2:] == [("tree", output, q1.ROOT), ("finish",)]
+    printed = capsys.readouterr().out
+    assert printed.index("summary: ") < printed.index(line)
+    assert printed.endswith(line + "\n")
+    assert (output / "run.log").read_text().endswith(line + "\n")
+
+    calls.clear()
+    output = tmp_path / "robustness"
+    args = ["--family", "7b", "--scale", "tiny", "--checkpoint", "rlvr"]
+    args += ["--domain", "math", "--repeats", "2", "--output", str(output)]
+    assert robustness.main([*args, "--limit", "6", "--upload-to", "me/repo"]) == 0
+    assert calls[:2] == [
+        ("init", "me/repo", robustness.ROOT / ".upload_state.json"),
+        ("start",),
+    ]
+    assert len([call for call in calls if call[0] == "submit"]) == 2 * 2 * 2
+    assert calls[-2:] == [("tree", output, robustness.ROOT), ("finish",)]
+    assert capsys.readouterr().out.endswith(line + "\n")
+    assert line not in (output / "7b" / "rlvr" / "math" / "run.log").read_text()
+
+
 def test_q1_resume_identity_rejects_same_names_from_different_sft_schedule(
     tmp_path: Path,
 ) -> None:
@@ -594,6 +693,39 @@ def test_wait_for_inflight_units_sleeps_then_succeeds(
     sleeps.clear()
     awaited = q1._wait_for_inflight(run, "ck", "math", [0], {unit}, timeout_s=5.0)
     assert awaited == [] and not sleeps
+
+
+def test_q1_rechecks_missing_layers_after_waiting_for_transfers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = tmp_path / "q1"
+    assert q1.main(_run_args(output)) == 0
+    eig = output / "eigensystems"
+    arrived = (eig / "sft" / "0" / "math.safetensors").read_bytes()
+    (eig / "sft" / "0" / "math.safetensors").unlink()
+    (eig / "dpo" / "1" / "code.safetensors").unlink()
+    waits: list[tuple[str, str]] = []
+
+    def wait(run, checkpoint, domain, layers, completed, timeout_s):
+        waits.append((checkpoint, domain))
+        if (checkpoint, domain) == ("sft", "math"):
+            (eig / "sft" / "0" / "math.safetensors").write_bytes(arrived)
+        return []
+
+    extracted: list[tuple[int, ...]] = []
+    original = q1.extract_layer_hiddens
+
+    def extract(*args: object, **kwargs: object) -> dict[int, torch.Tensor]:
+        extracted.append(tuple(cast(list[int], args[3])))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(q1, "_wait_for_inflight", wait)
+    monkeypatch.setattr(q1, "extract_layer_hiddens", extract)
+    monkeypatch.setenv("POSTDYN_WAIT_FOR_TRANSFER", "1")
+    assert q1.main(_run_args(output)) == 0
+    assert sorted(waits) == [("dpo", "code"), ("sft", "math")]
+    assert extracted == [(1,)]
+    assert (eig / "dpo" / "1" / "code.safetensors").is_file()
 
 
 def test_processing_view_defers_fully_completed_checkpoints(

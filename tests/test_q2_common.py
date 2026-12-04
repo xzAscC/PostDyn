@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 from postdyn import bench
 
@@ -58,3 +61,31 @@ def test_load_items_threads_livecodebench_jsonl_env(monkeypatch, tmp_path) -> No
     val, test = mod.load_items("code", None, tiny=False)
     assert len(val) == 30 and len(test) == 10
     assert "Solve question" in val[0].prompt
+
+
+def test_jsonl_readers_skip_blank_lines_and_raise_on_a_cut_off_line(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "validation.jsonl"
+    row = {"domain": "math", "layer": 0, "alpha": 1.0, "condition": "high"}
+    row |= {"item_id": "a", "correct": True}
+    path.write_text(json.dumps(row) + "\n\n" + json.dumps(row | {"item_id": "b"}))
+    assert q2_common.completed_item_keys(path) == {
+        ("math", 0, 1.0, "high", "a"),
+        ("math", 0, 1.0, "high", "b"),
+    }
+    assert q2_common.completed_keys(path) == {("math", 0, 1.0, "high")}
+    assert q2_common.validation_scores(path, "math") == [
+        {"layer": 0, "alpha": 1.0, "condition": "high", "accuracy": 1.0}
+    ]
+    assert q2_common.validation_scores(path, "math", {"low"}) == []
+    path.write_text(json.dumps(row) + "\n" + json.dumps(row)[:20])
+    for read in (q2_common.completed_keys, q2_common.completed_item_keys):
+        with pytest.raises(json.JSONDecodeError):
+            read(path)
+    with pytest.raises(json.JSONDecodeError):
+        q2_common.validation_scores(path, "math")
+    missing = tmp_path / "missing.jsonl"
+    assert q2_common.completed_keys(missing) == set()
+    assert q2_common.completed_item_keys(missing) == set()
+    assert q2_common.validation_scores(missing, "math") == []
