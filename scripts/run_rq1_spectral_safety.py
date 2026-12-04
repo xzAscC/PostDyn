@@ -12,7 +12,6 @@ Computes the same three overlap metrics as run_rq1_spectral.py:
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -25,7 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 
 from postdyn.extract import OnlineCovariance, extract_layer_hiddens
-from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, tee_log
+from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, read_jsonl, tee_log
 from postdyn.spectra import eigensystem, energy_high_low
 
 LAYERS = (6, 17, 28)
@@ -156,15 +155,8 @@ def run(args: argparse.Namespace) -> int:
     )
     output = Path(args.output) if args.output else ROOT / "logs" / "rq1_spectral_safety"
     run_dir = RunDir(output)
-    completed = set()
     metrics_path = run_dir.path("metrics.jsonl")
-    if metrics_path.is_file():
-        with metrics_path.open(encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                completed.add(row["layer"])
+    completed = {row["layer"] for row in read_jsonl(metrics_path, repair=True)}
 
     print("Loading harmful responses (LLM-LAT/harmful-dataset rejected)...")
     pos_texts = _load_harmful(args.n)
@@ -193,6 +185,9 @@ def run(args: argparse.Namespace) -> int:
     }
     atomic_write_json(run_dir.path("manifest.json"), manifest)
 
+    def write_summary() -> None:
+        atomic_write_json(run_dir.path("summary.json"), {"manifest": manifest, "results": read_jsonl(metrics_path)})
+
     with tee_log(run_dir):
         from postdyn.config import CheckpointRef
 
@@ -206,6 +201,7 @@ def run(args: argparse.Namespace) -> int:
         try:
             need_any = any(layer not in completed for layer in layers)
             if not need_any:
+                write_summary()      # a job killed after its last layer has left none
                 print("All layers already complete, nothing to do.")
                 return 0
 
@@ -260,16 +256,7 @@ def run(args: argparse.Namespace) -> int:
         finally:
             release_model(model)
 
-        results: list[dict[str, Any]] = []
-        if metrics_path.is_file():
-            with metrics_path.open(encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        results.append(json.loads(line))
-        atomic_write_json(run_dir.path("summary.json"), {
-            "manifest": manifest,
-            "results": results,
-        })
+        write_summary()
         print(f"\nDone. Results: {run_dir.path('summary.json')}")
 
     return 0

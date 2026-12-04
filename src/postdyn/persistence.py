@@ -61,9 +61,10 @@ def read_jsonl(path: str | os.PathLike[str], repair: bool = False) -> list[Any]:
     job writes.
     """
     file = Path(path)
-    if not file.is_file():
+    try:
+        data = file.read_bytes()
+    except FileNotFoundError:
         return []
-    data = file.read_bytes()
     if data and not data.endswith(b"\n"):
         data = data[: data.rfind(b"\n") + 1]
         if repair:

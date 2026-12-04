@@ -118,3 +118,25 @@ class TestSafetyOverlapPipeline:
 
         assert ("safety", 6) in completed
         assert ("safety", 17) not in completed
+
+
+def test_a_finished_run_gets_its_summary_and_survives_a_cut_off_line(tmp_path, monkeypatch):
+    """A job killed after its last layer leaves no summary, and one killed while it writes leaves half a line."""
+    from types import SimpleNamespace
+
+    import transformers
+
+    from postdyn import models
+    from scripts import run_rq1_spectral_safety as runner
+
+    model = SimpleNamespace(config=SimpleNamespace(hidden_size=4))
+    monkeypatch.setattr(models, "load_model", lambda *args: model)
+    monkeypatch.setattr(models, "release_model", lambda model: None)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *args: object())
+    monkeypatch.setattr(runner, "_load_harmful", lambda n: ["x"])
+    monkeypatch.setattr(runner, "_load_benign", lambda n: ["y"])
+    rows = [{"domain": "safety", "layer": layer} for layer in (6, 17)]
+    (tmp_path / "metrics.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows) + '{"domain": "saf')
+    assert runner.run(runner.parse_args(["--output", str(tmp_path), "--layers", "6,17", "--device", "cpu"])) == 0
+    assert json.loads((tmp_path / "summary.json").read_text())["results"] == rows
+    assert (tmp_path / "metrics.jsonl").read_text().endswith('"layer": 17}\n')

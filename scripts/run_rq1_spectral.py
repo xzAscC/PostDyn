@@ -17,7 +17,6 @@ Results are persisted incrementally as JSON after each (domain, layer) unit.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -30,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 
 from postdyn.extract import OnlineCovariance, extract_layer_hiddens
-from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, tee_log
+from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, read_jsonl, tee_log
 from postdyn.spectra import eigensystem, energy_high_low
 
 
@@ -175,15 +174,8 @@ def run(args: argparse.Namespace) -> int:
     )
     output = Path(args.output) if args.output else ROOT / "logs" / "rq1_spectral"
     run_dir = RunDir(output)
-    completed = set()
     metrics_path = run_dir.path("metrics.jsonl")
-    if metrics_path.is_file():
-        with metrics_path.open(encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                completed.add((row["domain"], row["layer"]))
+    completed = {(row["domain"], row["layer"]) for row in read_jsonl(metrics_path, repair=True)}
 
     manifest = {
         "model": MODEL_REPO,
@@ -292,15 +284,9 @@ def run(args: argparse.Namespace) -> int:
             release_model(model)
 
         # Write summary
-        results: list[dict[str, Any]] = []
-        if metrics_path.is_file():
-            with metrics_path.open(encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        results.append(json.loads(line))
         atomic_write_json(run_dir.path("summary.json"), {
             "manifest": manifest,
-            "results": results,
+            "results": read_jsonl(metrics_path),
         })
         print(f"\nDone. Results: {run_dir.path('summary.json')}")
 
