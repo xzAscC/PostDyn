@@ -1,0 +1,21 @@
+scripts/plot_pass_metrics.py
+  s_29310f8ef1ec85::t_b3d92bba4cd750 18-20,23-24,220-246,282,284-285,292-299,308-310,312,316-328,348-351,357-358
+tests/test_checkpoint_pass.py
+  s_29310f8ef1ec85::t_2aada970877dee 298-323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7307cc5a1e28b7576d7825275dddf95869e85532",
+  "prompts": {},
+  "sessions": {
+    "s_29310f8ef1ec85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac03c18d-c2e0-4020-a6e2-926bdad251d7",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
