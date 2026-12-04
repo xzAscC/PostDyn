@@ -1,0 +1,36 @@
+scripts/run_rq1_measurements.py
+  s_cede24b19d49bb::t_ab70ab39989f00 23,26,139,143-145,148,191-192
+  s_4cc8f6476df7b2::t_d3003ff3279915 193,204,226
+scripts/plot_rq1_mean_variance.py
+  s_cede24b19d49bb::t_ab70ab39989f00 33,45
+tests/test_rq1_measurements.py
+  s_cede24b19d49bb::t_b3e75bbddc8999 5,25-107
+  s_4cc8f6476df7b2::t_31ddda008a8213 108-109
+tests/test_plot_rq1_mean_variance.py
+  s_cede24b19d49bb::t_b3e75bbddc8999 3,15-35,37
+  s_4cc8f6476df7b2::t_7bab390b247022 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "603bdd5fd41d60ba679f0a21e074531c7e1de0ce",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    },
+    "s_cede24b19d49bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ec9-1d47-7073-902d-4e1d9ec8f82f",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
