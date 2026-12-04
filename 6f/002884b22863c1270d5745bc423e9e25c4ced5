@@ -1,0 +1,27 @@
+scripts/run_rq1_dim_projection.py
+  s_4cc8f6476df7b2::t_662de94eafa43e 25,115,266
+scripts/run_rq1_spectral.py
+  s_4cc8f6476df7b2::t_14bf25eb9aa691 32,178,289
+scripts/run_rq1_spectral_safety.py
+  s_4cc8f6476df7b2::t_9e735fcaefe45b 27,159,188-190,204,259
+src/postdyn/persistence.py
+  s_4cc8f6476df7b2::t_0d03d83ed55604 64-66
+tests/test_rq1_spectral_safety.py
+  s_4cc8f6476df7b2::t_36fd5a7cc4dfe0 121-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f002884b22863c1270d5745bc423e9e25c4ced5",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
