@@ -1,0 +1,23 @@
+scripts/run_svd_dynamics.py
+  s_4cc8f6476df7b2::t_5d201bd3a18c53 12-13,98-100,102,169,235-236,265-268
+src/postdyn/svd_features.py
+  s_4cc8f6476df7b2::t_21b9f4bc27d5ec 7-9
+tests/test_svd_dynamics.py
+  s_4cc8f6476df7b2::t_a2207f98059adc 287-289,317,325-329,334,343,347-360
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a77b14cf38fcd4fd5cbdca1b30c596ec50fa643c",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
