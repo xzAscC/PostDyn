@@ -1,6 +1,6 @@
 """Figures of the singular-component dynamics (run_svd_dynamics.py), one PDF each.
 
-  svd_shares.pdf     where the update lands: layer x segment, attention and MLP, as multiples of an even split
+  svd_shares.pdf     where the update lands: layer x segment, attention and MLP, the share s (white: even split)
   svd_overlap.pdf    overlap of the top write subspace with the previous checkpoint, per layer
   svd_halfstep.pdf   first step at which the overlap with the final subspace reaches one half, per layer
   svd_classes.pdf    the five classes of the top components relative to the previous checkpoint, over training
@@ -42,6 +42,30 @@ PARTS = {"down": "MLP $W_{down}$", "ov": "Attention OV"}
 KINDS = {"W": "$W_t$", "dW": "$\\Delta W_t$"}
 FULL = 5.5      # inches: the text width the figures are drawn for
 LINEAR_FROM = 1000      # from this step on the checkpoints are 1000 steps apart
+SHARE_SPAN = 4      # the colours of an update-share heat map run from 1/4 to 4 times an even split
+
+
+def share_norm(groups: int) -> LogNorm:
+    """Colours of the update share s on a log scale, white at an even split 1/groups; a share more than
+    SHARE_SPAN times off takes the end colour."""
+    even = 1 / groups
+    return LogNorm(even / SHARE_SPAN, even * SHARE_SPAN)
+
+
+def share_colorbar(fig: Figure, image: Any, axes: Any, groups: int, shares: np.ndarray, **kwargs: Any) -> None:
+    """Colour bar of the share s itself, in percent, ticked at 1/4, 1/2, 1, 2 and 4 times an even split. An end
+    gets an arrow when some of the drawn `shares` lie beyond it (they take the end colour)."""
+    factors = [1 / 4, 1 / 2, 1, 2, 4]
+    ticks = [factor / groups for factor in factors]
+    percent = [100 * tick for tick in ticks]
+    labels = [(f"{x:.0f}" if x >= 10 else f"{x:.2g}") + (f" = 1/{groups}" if factor == 1 else "") for x, factor in zip(percent, factors)]
+    low, high = bool((shares < ticks[0]).any()), bool((shares > ticks[-1]).any())
+    extend = {(False, False): "neither", (True, False): "min", (False, True): "max", (True, True): "both"}[low, high]
+    bar = fig.colorbar(image, ax=axes, ticks=ticks, extend=extend, **kwargs)
+    bar.minorticks_off()
+    bar.set_ticklabels(labels)
+    bar.set_label("Update Share s (%)")
+    bar.outline.set_visible(False)
 
 
 def _style() -> None:
@@ -149,16 +173,15 @@ def fig_shares(records: list[dict[str, Any]]) -> Figure:
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.2), layout="constrained", sharey=True)
     image = None
     for ax, (part, title) in zip(axes, {"attn": "(a) Attention", "mlp": "(b) MLP"}.items()):
-        grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] * groups for r in segments] for layer in range(layers)])
+        grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] for r in segments] for layer in range(layers)])
         edges = _x([segments[0]["prev"], *steps])
-        image = ax.pcolormesh(edges, np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r", norm=LogNorm(0.25, 4), rasterized=True)
+        image = ax.pcolormesh(edges, np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r", norm=share_norm(groups), rasterized=True)
         ax.set_title(title)
         _step_axis(ax, [segments[0]["prev"], *steps])
-        ax.set_yticks(range(0, layers, 2))
+        ax.set_yticks(range(0, layers, 2 if layers <= 16 else 4))
     axes[0].set_ylabel("Layer")
-    bar = fig.colorbar(image, ax=axes, shrink=0.9, pad=0.02, ticks=[0.25, 0.5, 1, 2, 4], format="%g")
-    bar.set_label("Update Share (× Even Split)")
-    bar.outline.set_visible(False)
+    drawn = np.array([value for r in segments for value in r["shares"]["share"].values()])
+    share_colorbar(fig, image, axes, groups, drawn, shrink=0.9, pad=0.02)
     return fig
 
 

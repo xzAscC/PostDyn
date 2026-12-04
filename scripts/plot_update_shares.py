@@ -2,8 +2,8 @@
 in the config and one cell per segment; all cells are equally wide and labelled with the step at the segment's end.
 
   update_shares.pdf  (run_update_shares.py) top row: the attention's part of the update per weight (an even split
-                     is 50%). Below: the share of each layer's attention and MLP, as multiples of an even split
-                     over all groups.
+                     is 50%). Below: the share s of each layer's attention and MLP; white is an even split over
+                     all groups.
   chain_classes.pdf  (run_svd_dynamics.py --chain, with --dynamics) the five classes of the top components
                      relative to the previous checkpoint of the chain, for W_t and for dW_t = W_t - W_0, where
                      W_0 is the first checkpoint of the chain.
@@ -27,7 +27,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from postdyn.svd_dynamics import CLASSES  # noqa: E402
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
-from scripts.plot_svd_dynamics import CLASS_COLORS, FULL, KINDS, MUTED, PARTS, _style  # noqa: E402
+from scripts.plot_svd_dynamics import CLASS_COLORS, FULL, KINDS, MUTED, PARTS, _style, share_colorbar, share_norm  # noqa: E402
 
 Chains = list[tuple[str, list[dict[str, Any]]]]
 
@@ -106,19 +105,17 @@ def fig_shares(chains: Chains) -> Figure:
         top.set_title(title, fontsize=7)
         top.grid(axis="y")
         for ax, part in zip(grids, ("attn", "mlp")):
-            grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] * 2 * layers for r in records]
-                             for layer in range(layers)])
+            grid = np.array([[r["shares"]["share"][f"L{layer}.{part}"] for r in records] for layer in range(layers)])
             image = ax.pcolormesh(np.arange(count + 1), np.arange(layers + 1) - 0.5, grid, cmap="RdBu_r",
-                                  norm=LogNorm(0.25, 4), rasterized=True)
+                                  norm=share_norm(2 * layers), rasterized=True)
             ax.set_yticks(range(0, layers, 8 if layers > 16 else 2))
         _cells(axes[:, column], [r["step"] for r in records])
     axes[0, 0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
     axes[1, 0].set_ylabel("Attention Layer")
     axes[2, 0].set_ylabel("MLP Layer")
     fig.supxlabel("Step at the End of the Segment, within Its Stage", fontsize=8)
-    bar = fig.colorbar(image, ax=axes[1:, :], shrink=0.9, pad=0.015, ticks=[0.25, 0.5, 1, 2, 4], format="%g")
-    bar.set_label("Update Share (× Even Split)")
-    bar.outline.set_visible(False)
+    drawn = np.array([value for _, records in chains for r in records for value in r["shares"]["share"].values()])
+    share_colorbar(fig, image, axes[1:, :], 2 * layers, drawn, shrink=0.9, pad=0.015)
     return fig
 
 

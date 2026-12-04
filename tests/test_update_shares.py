@@ -93,6 +93,12 @@ def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path
     fig = plot.fig_shares(chains)
     assert len(fig.axes) == 3 * 2 + 1      # per chain the attention's part and two heat maps; the colour bar
     assert [ax.get_xlim() for ax in fig.axes[4:6]] == [(0.0, 3.0), (0.0, 1.0)]      # one cell per segment
+    # the heat maps hold the share s itself (sums to 1 over the four groups), not a multiple of an even split
+    cells = fig.axes[2].collections[0].get_array()
+    assert (float(cells.min()), float(cells.max())) == pytest.approx((0.375, 0.375))
+    bar = fig.axes[-1]
+    assert bar.get_ylabel() == "Update Share s (%)"
+    assert [t.get_text() for t in bar.get_yticklabels()] == ["6.2", "12", "25 = 1/4", "50", "100"]
 
 
 def test_a_pickled_checkpoint_gets_a_safetensors_copy(tmp_path: Path) -> None:
