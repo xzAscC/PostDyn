@@ -77,7 +77,7 @@ def identity_for(args: argparse.Namespace) -> dict[str, Any]:
 def run_with(args: argparse.Namespace, load_runtime) -> None:
     cfg = common.family_config(args.family, args.scale)
     output = common.output_root(args, f"exp3_{args.model}")
-    uploader = common.start_uploader(args.upload_to, common.ROOT)
+    uploader = common.start_uploader(getattr(args, "upload_to", None), common.ROOT)
     output.mkdir(parents=True, exist_ok=True)
     common.write_identity_manifest(
         output,

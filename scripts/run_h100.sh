@@ -6,7 +6,7 @@
 # on demand into HF_HOME. HF_HOME keeps all downloads in the local cache.
 set -euo pipefail
 
-FAMILY="${1:?usage: run_h100.sh 7b|32b}"
+case "${1:-}" in 7b | 32b) FAMILY=$1 ;; *) echo "usage: run_h100.sh 7b|32b" >&2 && exit 2 ;; esac
 cd "$(dirname "$0")/.."
 export HF_HOME="${POSTDYN_HF_HOME:-$PWD/hf_cache}"
 RUN=""

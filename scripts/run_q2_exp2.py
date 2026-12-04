@@ -351,7 +351,7 @@ def _phase_capture(args, root, q1, effective_selection, cfg, load_runtime):
 def run_with(args: argparse.Namespace, load_runtime) -> None:
     cfg = common.family_config(args.family, args.scale)
     root = common.output_root(args, f"exp2_{args.model}")
-    uploader = common.start_uploader(args.upload_to, common.ROOT)
+    uploader = common.start_uploader(getattr(args, "upload_to", None), common.ROOT)
     q1 = args.q1_root
     root.mkdir(parents=True, exist_ok=True)
     selected_path = (

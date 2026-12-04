@@ -278,7 +278,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
         output,
         identity_for(args),
     )
-    uploader = common.start_uploader(args.upload_to, common.ROOT)
+    uploader = common.start_uploader(getattr(args, "upload_to", None), common.ROOT)
     if args.scale == "tiny":
         common.tiny_bases(q1_root, args.domains, cfg.layers, (args.model,))
     run_dir = RunDir(output)
