@@ -465,13 +465,16 @@ class Pass:
         # built on the device and filled from the safetensors files: no accelerate, no random init on the CPU
         with torch.device(self.device):
             model = AutoModelForCausalLM.from_config(model_config(folder), torch_dtype=dtype)
-        expected = {name for name, _ in model.named_parameters()}
+        weights = dict(model.named_parameters())
+        expected = set(weights)
         loaded: set[str] = set()
         for file in sorted(folder.glob("*.safetensors")):
-            state = {k: v.to(dtype) for k, v in load_file(str(file), device=self.device).items() if k in expected}
-            _ = model.load_state_dict(state, strict=False)
-            loaded |= set(state)
-            del state
+            # one tensor at a time: a whole file on the GPU beside the model does not fit (Pythia 12b, A100 40GB)
+            with safe_open(str(file), "pt", device=self.device) as handle, torch.no_grad():
+                for key in handle.keys():
+                    if key in weights:
+                        weights[key].copy_(handle.get_tensor(key).to(dtype))
+                        loaded.add(key)
         if hasattr(model, "tie_weights"):
             model.tie_weights()
         missing = {name for name in expected - loaded if "lm_head" not in name and "embed_out" not in name}
