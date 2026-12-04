@@ -6,11 +6,11 @@
                  and of OV with a text class; (f) per layer, at its relative depth, the first step from which the
                  top write subspace of W_down overlaps the final one by at least one half.
 
-  svd_families.pdf  (with --pretrain) the attention's part of the update side by side: (a) the sizes given as
-                    runs, (b) other models in a stage of pretraining (a chain of run_update_shares.py).
+  svd_families.pdf  (with --chains) the attention's part of the update side by side: the sizes given as runs,
+                    and models trained in stages (run_update_shares.py), on log and on linear step axes.
 
   uv run python scripts/plot_svd_sizes.py logs/svd/pythia-70m logs/svd/pythia-160m --figs figs/svd/sizes \\
-      --pretrain "OLMo 2 1B=logs/svd/olmo2-1b-shares/stage1.jsonl"
+      --chains "OLMo 2 1B=logs/svd/olmo2-1b-shares:configs/olmo2_1b_chains.json"
 A run's features are read from <run>-features when that folder exists; the models are drawn in the order given.
 """
 
@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts import plot_svd_features as features  # noqa: E402
+from scripts import plot_update_shares as chains_plot  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, _log_steps_y, _step_axis, _style, _x  # noqa: E402
 
 Series = tuple[list[int], list[float]]
@@ -107,26 +108,88 @@ def fig_sizes(runs: dict[str, Path]) -> Figure:
     return fig
 
 
-def fig_families(runs: dict[str, Path], chains: dict[str, Path]) -> Figure:
-    """The attention's part of the update per weight over training, one line per model: (a) runs of
-    run_svd_dynamics.py (the Pythia sizes), (b) chains of run_update_shares.py (<chain>.jsonl, one stage of
-    pretraining each). The two panels share the y axis; each point is a segment, drawn at its later step."""
-    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.3), layout="constrained", sharey=True)
-    olmo = {name: [json.loads(line) for line in Path(file).read_text().splitlines()] for name, file in chains.items()}
-    panels = [(axes[0], "(a) Pythia", {name: dynamics.load(run) for name, run in runs.items()},
-               plt.get_cmap("plasma")(np.linspace(0, 0.82, len(runs))), None),
-              (axes[1], "(b) OLMo, First Stage of Pretraining", olmo, ["#007E80", "#B77544", "#7A5CA3"], "o")]
-    for ax, title, models, colors, marker in panels:
-        for (name, records), color in zip(models.items(), colors):
-            steps, part = attention_part(sorted(records, key=lambda r: r["step"]))
-            ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, marker=marker, markersize=2, label=name)
-        drawn = np.concatenate([line.get_xdata() for line in ax.lines])
-        _step_axis(ax, [int(drawn.min()), int(drawn.max())], spacing=ax is axes[0])
+# The columns of the OLMo panel, in training order; a stage title of a chains file goes to the column of its name,
+# or to the one SAME_COLUMN gives (OLMo 2's first round of RL sits under the RL of OLMo 3).
+STAGES = ["Pre 1", "Pre 2", "Pre 3", "SFT", "DPO", "RL", "RL 2", "RL-Zero"]
+SAME_COLUMN = {"RL 1": "RL"}
+
+
+def _step_ticks(ax: Any, log: bool, count: int = 2) -> None:
+    """Few ticks on a narrow axis of steps, labelled 1k, 48k, 1.4M."""
+    from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullLocator
+
+    ax.xaxis.set_major_locator(LogLocator(numticks=3) if log else MaxNLocator(count, integer=True))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: chains_plot.step_label(int(round(x)))))
+
+
+def fig_families(runs: dict[str, Path], models: dict[str, list[tuple[str, list[dict[str, Any]]]]]) -> Figure:
+    """The attention's part of the update per weight over training, one line per model and one point per segment
+    (at its later step). Left: runs of run_svd_dynamics.py (the Pythia sizes); right: models whose training is a
+    list of stages (title, records of run_update_shares.py), one column per stage with its own steps. The top row
+    has log x axes, the bottom row linear ones; all panels share the y axis. A stage of one segment without a step
+    count (checkpoints 0 and 1 only) is a line across its column."""
+    # one grid, so that the rows line up: the Pythia column, an empty gap, one column per stage
+    fig, axes = plt.subplots(2, 2 + len(STAGES), figsize=(FULL, 3.9), layout="constrained", sharey=True,
+                             gridspec_kw={"width_ratios": [5, 0.2, 2.5] + [1] * (len(STAGES) - 2) + [1.2]})
+    pythia, olmo = axes[:, 0], axes[:, 2:]
+    for ax in axes[:, 1]:
+        ax.set_axis_off()
+    pythia[0].set_title("Pythia", fontsize=7)
+    pale = plt.get_cmap("plasma")(np.linspace(0, 0.82, len(runs)))
+    drawn: list[float] = []      # every value drawn, for the common y axis
+    for (name, run), color in zip(runs.items(), pale):
+        steps, part = attention_part(dynamics.load(run))
+        drawn += part
+        for ax in pythia:
+            ax.plot(_x(steps), 100 * np.array(part), color=color, linewidth=0.9, label=name)
+    _step_axis(pythia[0], [int(min(pythia[0].lines[0].get_xdata())), int(max(pythia[0].lines[0].get_xdata()))])
+    pythia[0].set_xlabel("")
+    pythia[1].set_xlim(0, max(pythia[1].lines[0].get_xdata()))
+    _step_ticks(pythia[1], log=False, count=4)
+    pythia[1].set_xlabel("Training Step")
+    pythia[0].set_ylabel("Log Step Axis\nAttention's Part (%)", linespacing=0.9)
+    pythia[1].set_ylabel("Linear Step Axis\nAttention's Part (%)", linespacing=0.9)
+    colors = ["#007E80", "#B77544", "#7A5CA3"]
+    for column, stage in enumerate(STAGES):
+        top, bottom = olmo[:, column]
+        ends = []
+        for (name, chains), color in zip(models.items(), colors):
+            for title, records in chains:
+                if SAME_COLUMN.get(title, title) != stage:
+                    continue
+                steps, part = attention_part(sorted(records, key=lambda r: r["step"]))
+                drawn += part
+                for ax in (top, bottom):
+                    if steps == [1]:      # the whole stage is one segment: no steps to place it at
+                        ax.plot([0, 1], [100 * part[0]] * 2, color=color, linewidth=0.9, transform=ax.get_yaxis_transform())
+                        ax.plot([0.5], [100 * part[0]], color=color, marker="o", markersize=2, transform=ax.get_yaxis_transform())
+                    else:
+                        ax.plot(steps, 100 * np.array(part), color=color, linewidth=0.9, marker="o", markersize=1.8, label=name)
+                ends += [] if steps == [1] else steps
+        top.set_title(stage, fontsize=6.5)
+        if ends:
+            top.set_xscale("log")
+            top.set_xlim(min(ends) / 1.4, max(ends) * 1.4)
+            _step_ticks(top, log=True)
+            bottom.set_xlim(0, max(ends) * 1.05)
+            _step_ticks(bottom, log=False)
+        else:
+            for ax in (top, bottom):
+                ax.set_xticks([])
+        for ax in (top, bottom):
+            ax.tick_params(axis="x", labelsize=6, labelrotation=90)
+    olmo[1, 0].set_xlabel("OLMo: Step within Its Stage", loc="left")
+    every = [*pythia, *olmo.ravel()]
+    values = 100 * np.array(drawn)
+    for ax in every:
+        ax.set_ylim(np.floor(values.min() / 5) * 5 - 2, np.ceil(values.max() / 5) * 5 + 2)
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
         ax.grid(axis="y")
-        ax.legend(title=title, ncols=len(models), loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
-                  handlelength=1.2, columnspacing=0.9)
-    axes[0].set_ylabel("Attention's Part\nof the Update (%)", linespacing=0.9)
+        if ax not in pythia:
+            ax.tick_params(labelleft=False)
+    seen = {label: handle for ax in every for handle, label in zip(*ax.get_legend_handles_labels())}
+    fig.legend(seen.values(), seen.keys(), loc="outside upper center", ncols=len(seen), handlelength=1.2, columnspacing=0.9)
     return fig
 
 
@@ -134,14 +197,19 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", help="output directories of run_svd_dynamics.py, from small to large")
     parser.add_argument("--figs", default="figs/svd/sizes")
-    parser.add_argument("--pretrain", action="append", default=[], metavar="NAME=CHAIN",
-                        help="a model's chain of run_update_shares.py (<chain>.jsonl) for svd_families.pdf")
+    parser.add_argument("--chains", action="append", default=[], metavar="NAME=RUN:CONFIG",
+                        help="a model trained in stages: the output of run_update_shares.py and its chains file")
     args = parser.parse_args(argv)
     _style()
     runs = {Path(run).name.removeprefix("pythia-"): Path(run) for run in args.runs}
     figures = {"svd_sizes": fig_sizes(runs)}
-    if args.pretrain:
-        figures["svd_families"] = fig_families(runs, dict(item.split("=", 1) for item in args.pretrain))
+    if args.chains:
+        models = {}
+        for item in args.chains:
+            name, run_config = item.split("=", 1)
+            run, config = run_config.rsplit(":", 1)
+            models[name] = chains_plot.load(run, json.loads(Path(config).read_text()))
+        figures["svd_families"] = fig_families(runs, models)
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     for name, fig in figures.items():
