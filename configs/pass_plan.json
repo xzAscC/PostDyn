@@ -805,7 +805,15 @@
    ],
    "parts": 4,
    "stop": 1.6,
-   "nice": 500
+   "nice": 500,
+   "loss_on": {
+    "cluster": "ascend",
+    "partition": "debug-nextgen,debug-quad,nextgen,quad,preemptible-nextgen,preemptible-quad",
+    "hours": 1.0,
+    "stop": 0.75,
+    "mem": "64G",
+    "nice": 500
+   }
   },
   {
    "config": "configs/pythia_chains.json",
