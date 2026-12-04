@@ -1,0 +1,19 @@
+src/postdyn/persistence.py
+  s_4cc8f6476df7b2::t_62a989965bbd71 73-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8cd3e990de1ffaf7ac142c33730d9803dc75f4c8",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
