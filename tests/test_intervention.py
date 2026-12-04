@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from helpers import tiny_gpt2
 from postdyn.intervention import (
     matched_random_basis,
     mean_hidden_norm,
@@ -137,18 +138,6 @@ def test_replace_basis_matches_spec_formula() -> None:
 from postdyn.intervention import _layer  # noqa: E402
 
 
-def _tiny_gpt2():
-    transformers = pytest.importorskip("transformers")
-    try:
-        model = transformers.AutoModelForCausalLM.from_pretrained(
-            "sshleifer/tiny-gpt2", local_files_only=True
-        )
-    except (OSError, RuntimeError) as exc:
-        pytest.skip(f"tiny-gpt2 is not cached: {exc}")
-    model.eval()
-    return model
-
-
 def _block_outputs(model, layer, tokens):
     captured = {}
 
@@ -166,7 +155,7 @@ def _block_outputs(model, layer, tokens):
 def test_ablation_hook_touches_only_last_prompt_token() -> None:
     from postdyn.intervention import register_ablation_hook
 
-    model = _tiny_gpt2()
+    model = tiny_gpt2()
     tokens = [10, 11, 12, 13, 14]
     baseline = _block_outputs(model, 0, tokens)
     handle = register_ablation_hook(
@@ -182,7 +171,7 @@ def test_ablation_hook_touches_only_last_prompt_token() -> None:
 def test_ablation_hook_leaves_single_token_decode_steps_untouched() -> None:
     from postdyn.intervention import register_ablation_hook
 
-    model = _tiny_gpt2()
+    model = tiny_gpt2()
     tokens = [42]
     baseline = _block_outputs(model, 0, tokens)
     handle = register_ablation_hook(
@@ -198,7 +187,7 @@ def test_replacement_hook_touches_only_last_prompt_token() -> None:
     from postdyn.intervention import procrustes_align, register_replacement_hook
 
     torch.manual_seed(3)
-    model = _tiny_gpt2()
+    model = tiny_gpt2()
     d = model.config.n_embd
     k = d // 2
     u_from, _ = torch.linalg.qr(torch.randn(d, k))
