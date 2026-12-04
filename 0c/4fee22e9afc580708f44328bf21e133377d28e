@@ -1,0 +1,23 @@
+src/postdyn/persistence.py
+  s_4cc8f6476df7b2::t_578bdbed2dd170 5,14,24,37,46-74,111-118,133,158
+src/postdyn/weight_diff.py
+  s_4cc8f6476df7b2::t_9e736a80fe5738 28,315
+tests/test_persistence.py
+  s_4cc8f6476df7b2::t_a47cc404a2cd17 15,18,92-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0c4fee22e9afc580708f44328bf21e133377d28e",
+  "prompts": {},
+  "sessions": {
+    "s_4cc8f6476df7b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d1c5fa2-329e-4867-9e90-6a0d5c09a331",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
