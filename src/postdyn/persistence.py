@@ -70,7 +70,8 @@ def read_jsonl(path: str | os.PathLike[str], repair: bool = False) -> list[Any]:
         if repair:
             with file.open("r+b") as handle:
                 _ = handle.truncate(len(data))
-    return [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
+    # at "\n" only: text may hold other line separators (U+2028), which str.splitlines() would cut at
+    return [json.loads(line) for line in data.decode("utf-8").split("\n") if line.strip()]
 
 
 def append_jsonl(path: str | os.PathLike[str], record: object) -> None:

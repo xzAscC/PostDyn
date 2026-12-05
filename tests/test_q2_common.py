@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import sys
+import json
 from pathlib import Path
 
-from postdyn import bench
+import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from postdyn import bench
+from postdyn.persistence import close_all_jsonl_handles
 
 import scripts.q2_common as q2_common
 
@@ -58,3 +59,39 @@ def test_load_items_threads_livecodebench_jsonl_env(monkeypatch, tmp_path) -> No
     val, test = mod.load_items("code", None, tiny=False)
     assert len(val) == 30 and len(test) == 10
     assert "Solve question" in val[0].prompt
+
+
+def test_jsonl_readers_skip_blank_lines_and_raise_on_a_cut_off_line(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "validation.jsonl"
+    row = {"domain": "math", "layer": 0, "alpha": 1.0, "condition": "high"}
+    row |= {"item_id": "a", "correct": True}
+    path.write_text(json.dumps(row) + "\n\n" + json.dumps(row | {"item_id": "b"}))
+    assert q2_common.completed_item_keys(path) == {
+        ("math", 0, 1.0, "high", "a"),
+        ("math", 0, 1.0, "high", "b"),
+    }
+    assert q2_common.completed_keys(path) == {("math", 0, 1.0, "high")}
+    assert q2_common.validation_scores(path, "math") == [
+        {"layer": 0, "alpha": 1.0, "condition": "high", "accuracy": 1.0}
+    ]
+    assert q2_common.validation_scores(path, "math", {"low"}) == []
+    path.write_text(json.dumps(row) + "\n" + json.dumps(row)[:20])
+    for read in (q2_common.completed_keys, q2_common.completed_item_keys):
+        with pytest.raises(json.JSONDecodeError):
+            read(path)
+    with pytest.raises(json.JSONDecodeError):
+        q2_common.validation_scores(path, "math")
+    missing = tmp_path / "missing.jsonl"
+    assert q2_common.completed_keys(missing) == set()
+    assert q2_common.completed_item_keys(missing) == set()
+    assert q2_common.validation_scores(missing, "math") == []
+
+
+def test_rows_with_unicode_line_separators_survive_a_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "gen_math.jsonl"
+    row = {"item_id": "a", "text": "one\u2028two\u0085three\u2029four"}
+    q2_common.append(path, row)
+    close_all_jsonl_handles()
+    assert list(q2_common.read_rows(path, "utf-8")) == [row]

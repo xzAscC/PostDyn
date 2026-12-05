@@ -1,23 +1,13 @@
 from __future__ import annotations
 
 import json
-import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 
+from helpers import load_script
 from postdyn.persistence import close_all_jsonl_handles
-
-ROOT = Path(__file__).parents[1]
-
-
-def load_script(name: str):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _fake_runtime(monkeypatch, tmp_path: Path, item_count: int = 5):
@@ -136,6 +126,98 @@ def test_exp2_resume_appends_no_duplicates(monkeypatch, tmp_path: Path) -> None:
 
     assert len(path.read_text().splitlines()) == first_count
     assert calls == [["item-0", "item-1"], ["item-2", "item-3"], ["item-4"]]
+
+
+SOLUTION_ROW = (
+    '{"item_id": "%s", "correct": true, "V_i": 1.0, "subsim_high": 0.25, '
+    '"subsim_low": 0.5, "n_sentences": 1}'
+)
+
+
+def test_exp2_writes_solution_rows_with_fixed_fields(
+    monkeypatch, tmp_path: Path
+) -> None:
+    exp2, args, output, _, _ = _fake_runtime(monkeypatch, tmp_path, item_count=2)
+    exp2.run(args)
+    close_all_jsonl_handles()
+    lines = (output / "solutions_math.jsonl").read_text().splitlines()
+    assert lines == [SOLUTION_ROW % "item-0", SOLUTION_ROW % "item-1"]
+
+
+def test_exp2_vllm_phases_resume_from_their_files(monkeypatch, tmp_path: Path) -> None:
+    import sys
+
+    from postdyn import extract, vllm_steering
+
+    exp2, args, output, _, _ = _fake_runtime(monkeypatch, tmp_path, item_count=3)
+    items = [
+        SimpleNamespace(id=f"item-{index}", prompt=f"p{index}", reference="r")
+        for index in range(3)
+    ]
+    monkeypatch.setattr(exp2.common, "load_items", lambda *args: ([], items))
+    engines: list[dict] = []
+
+    class FakeLLM:
+        def __init__(self, **kwargs):
+            engines.append(kwargs)
+            self.llm_engine = SimpleNamespace(shutdown=lambda: None)
+
+    class FakeAutoTokenizer:
+        @staticmethod
+        def from_pretrained(repo, revision=None):
+            return exp2.common.TinyTokenizer()
+
+    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=FakeLLM))
+    monkeypatch.setitem(
+        sys.modules, "transformers", SimpleNamespace(AutoTokenizer=FakeAutoTokenizer)
+    )
+    prompts: list[str] = []
+
+    def generate_with_ids(llm, batch, max_tokens):
+        prompts.extend(batch)
+        return [(f"text {prompt}", [1, 2], [3]) for prompt in batch]
+
+    monkeypatch.setattr(vllm_steering, "generate_with_ids", generate_with_ids)
+    output.mkdir(parents=True)
+    (output / "gen_math.jsonl").write_text(
+        json.dumps(
+            {"item_id": "item-0", "text": "t", "prompt_ids": [5], "out_ids": [6]}
+        )
+        + "\n"
+    )
+    exp2._phase_generate(args, output, "repo", "rev")
+    close_all_jsonl_handles()
+    assert prompts == ["p1", "p2"]
+    assert engines[0]["model"] == "repo" and engines[0]["max_model_len"] == 4096
+    generated = (output / "gen_math.jsonl").read_text().splitlines()
+    assert generated[1:] == [
+        '{"item_id": "item-%d", "text": "text p%d", "prompt_ids": [1, 2], '
+        '"out_ids": [3]}' % (index, index)
+        for index in (1, 2)
+    ]
+
+    sequences: list[list[int]] = []
+
+    def capture(model, full_ids, layer):
+        sequences.extend(full_ids)
+        return [torch.zeros((3, 8)) for _ in full_ids]
+
+    monkeypatch.setattr(extract, "capture_sequences_hiddens", capture)
+    _write_done(output, ["item-0"])
+    cfg = exp2.common.family_config("7b", "tiny")
+    summaries = exp2._phase_capture(
+        args,
+        output,
+        args.q1_root,
+        {"math": {"layer": 0, "alpha": 1.0}},
+        cfg,
+        lambda: (object(), object()),
+    )
+    close_all_jsonl_handles()
+    assert sequences == [[1, 2, 3], [1, 2, 3]]
+    assert summaries["math"]["correct"]["n"] == 3
+    lines = (output / "solutions_math.jsonl").read_text().splitlines()
+    assert lines[1:] == [SOLUTION_ROW % "item-1", SOLUTION_ROW % "item-2"]
 
 
 def _exp3_args(tmp_path: Path):

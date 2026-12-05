@@ -43,13 +43,10 @@ def test_detection_score_is_the_share_of_examples_classified_correctly() -> None
 def test_runner_labels_sampled_features_with_any_language_model(tmp_path) -> None:  # type: ignore[no-untyped-def]
     import importlib
     import json
-    import sys
-    from pathlib import Path
 
     import torch
     from safetensors.torch import save_file
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
 
     _ = torch.manual_seed(0)
@@ -102,10 +99,7 @@ def test_runner_labels_sampled_features_with_any_language_model(tmp_path) -> Non
 def test_label_figures_follow_the_scores_and_the_categories_over_training(tmp_path) -> None:  # type: ignore[no-untyped-def]
     import importlib
     import json
-    import sys
-    from pathlib import Path
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     plot = importlib.import_module("scripts.plot_svd_features")
     folder = tmp_path / "run" / "labels"
     folder.mkdir(parents=True)

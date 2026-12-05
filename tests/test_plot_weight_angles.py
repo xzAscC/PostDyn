@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.plot_weight_angles import angle_rows, layer_curves, main  # noqa: E402
+from scripts.plot_weight_angles import angle_rows, layer_curves, main
 
 
 def _write(run_dir: Path, label: str, rows: list[dict], done: bool = True) -> None:

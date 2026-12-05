@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -10,8 +9,7 @@ from safetensors.torch import save_file
 
 from postdyn.persistence import close_all_jsonl_handles
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.run_weight_diff import build_tasks, main, ready  # noqa: E402
+from scripts.run_weight_diff import build_tasks, main, ready
 
 
 def _ckpt(root: Path, w: torch.Tensor) -> dict[str, str]:

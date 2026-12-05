@@ -27,7 +27,7 @@ from postdyn.models import (
     release_model,
     start_prefetch,
 )
-from postdyn.uploader import uploader_from_args
+from postdyn.uploader import finish_uploader, start_uploader
 from postdyn.persistence import (
     RunDir,
     append_jsonl,
@@ -258,6 +258,21 @@ def _eigensystem_complete(
     )
 
 
+def _missing_layers(
+    run: RunDir,
+    checkpoint: str,
+    domain: str,
+    layers: list[int],
+    completed: set[tuple[str, int, str]],
+) -> list[int]:
+    return [
+        layer
+        for layer in layers
+        if (checkpoint, layer, domain) not in completed
+        or not _eigensystem_complete(run, checkpoint, layer, domain)
+    ]
+
+
 def _processing_order(
     names: list[str],
     completed_units: set[tuple[str, int, str]],
@@ -471,29 +486,34 @@ def run(args: argparse.Namespace) -> int:
     run_dir = RunDir(output)
     completed = run_dir.completed_units()
     manifest = run_dir.manifest()
+    fields = {
+        "family": args.family,
+        "scale": args.scale,
+        "checkpoints": [[c.repo, c.revision] for c in checkpoints],
+        "layers": layers,
+        "domains": domains,
+        "n": n_by_domain,
+        "actual_n": actual_n_by_domain,
+        "pool_fingerprints": pool_fingerprints,
+        "short_pool_domains": sorted(short_domains),
+        "sft_lr": args.sft_lr,
+        "dtype": args.dtype,
+        "quantization": args.quantization,
+        "max_length": args.max_length,
+        "token_budget": args.token_budget,
+        "attention_budget": args.attention_budget,
+        "batch_size": args.batch_size,
+        "device": args.device,
+    }
     manifest_path = run_dir.path("manifest.json")
     if manifest_path.is_file():
         previous = json.loads(manifest_path.read_text(encoding="utf-8"))
-        expected = {
-            "family": args.family,
-            "scale": args.scale,
-            "checkpoints": [[c.repo, c.revision] for c in checkpoints],
-            "domains": domains,
-            "layers": layers,
-            "n": n_by_domain,
-            "pool_fingerprints": pool_fingerprints,
-            "sft_lr": args.sft_lr,
-            "dtype": args.dtype,
-            "quantization": args.quantization,
-            "max_length": args.max_length,
-            "token_budget": args.token_budget,
-            "attention_budget": args.attention_budget,
-            "batch_size": args.batch_size,
-            "device": args.device,
-        }
-        mismatches = [
-            key for key, value in expected.items() if previous.get(key) != value
-        ]
+        resume_keys = (
+            "family", "scale", "checkpoints", "domains", "layers", "n",
+            "pool_fingerprints", "sft_lr", "dtype", "quantization", "max_length",
+            "token_budget", "attention_budget", "batch_size", "device"
+        )
+        mismatches = [key for key in resume_keys if previous.get(key) != fields[key]]
         if mismatches:
             raise SystemExit(
                 "resume manifest mismatch for "
@@ -509,31 +529,9 @@ def run(args: argparse.Namespace) -> int:
             f"short domain pools: {details}; rematerialize larger pools or pass "
             "--allow-short-pool"
         )
-    manifest.update(
-        {
-            "family": args.family,
-            "scale": args.scale,
-            "checkpoints": [[c.repo, c.revision] for c in checkpoints],
-            "layers": layers,
-            "domains": domains,
-            "n": n_by_domain,
-            "actual_n": actual_n_by_domain,
-            "pool_fingerprints": pool_fingerprints,
-            "short_pool_domains": sorted(short_domains),
-            "sft_lr": args.sft_lr,
-            "dtype": args.dtype,
-            "quantization": args.quantization,
-            "max_length": args.max_length,
-            "token_budget": args.token_budget,
-            "attention_budget": args.attention_budget,
-            "batch_size": args.batch_size,
-            "device": args.device,
-        }
-    )
+    manifest.update(fields)
     atomic_write_json(run_dir.path("manifest.json"), manifest)
-    uploader = uploader_from_args(args.upload_to, ROOT)
-    if uploader:
-        uploader.start()
+    uploader = start_uploader(args.upload_to, ROOT)
     with tee_log(run_dir):
         pending_joins: dict[str, Any] = {}
         fully_done = {
@@ -564,14 +562,9 @@ def run(args: argparse.Namespace) -> int:
                 pending_joins[upcoming.name] = start_prefetch(upcoming)
             try:
                 for domain in domains:
-                    missing = [
-                        layer
-                        for layer in layers
-                        if (checkpoint.name, layer, domain) not in completed
-                        or not _eigensystem_complete(
-                            run_dir, checkpoint.name, layer, domain
-                        )
-                    ]
+                    missing = _missing_layers(
+                        run_dir, checkpoint.name, domain, layers, completed
+                    )
                     hidden = {}
                     if (
                         missing
@@ -585,14 +578,9 @@ def run(args: argparse.Namespace) -> int:
                             completed,
                             float(os.environ.get("POSTDYN_WAIT_TIMEOUT", "21600")),
                         )
-                        missing = [
-                            layer
-                            for layer in layers
-                            if (checkpoint.name, layer, domain) not in completed
-                            or not _eigensystem_complete(
-                                run_dir, checkpoint.name, layer, domain
-                            )
-                        ]
+                        missing = _missing_layers(
+                            run_dir, checkpoint.name, domain, layers, completed
+                        )
                     if missing:
                         # One forward pass per (checkpoint, domain) covers all
                         # layers; token-budget batching bounds the transient
@@ -658,14 +646,7 @@ def run(args: argparse.Namespace) -> int:
                         prune_revision_cache(checkpoint)
         _write_analysis(run_dir, checkpoints, layers, domains)
         print(f"summary: {run_dir.path('analysis', 'summary.json')}")
-        if uploader:
-            uploader.submit_tree(output, relative_to=ROOT)
-            upload_summary = uploader.finish()
-            print(
-                f"upload: {upload_summary['uploaded']} uploaded, "
-                f"{upload_summary['skipped']} skipped, "
-                f"{upload_summary['failed']} failed"
-            )
+        finish_uploader(uploader, output, ROOT)
     return 0
 
 

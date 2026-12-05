@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib
 import json
-import sys
 from pathlib import Path
 
 from postdyn import sft_data
@@ -17,8 +16,6 @@ from postdyn.sft_data import (
     select_problems,
     split_records,
 )
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def _row(uuid: str, **overrides: object) -> dict[str, object]:

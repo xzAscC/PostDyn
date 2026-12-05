@@ -3,11 +3,8 @@ from __future__ import annotations
 import json
 import math
 import sys
-from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.plot_rq1_mean_variance import w1_stats
 

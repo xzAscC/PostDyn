@@ -65,8 +65,13 @@ def ready(spec: dict[str, Any]) -> Path | None:
     return path if files and all(f.is_file() for f in set(files.values())) else None
 
 
+def _rows(path: Path) -> dict[str, dict]:
+    """The rows of a metrics file by tensor name; of a tensor written twice the last row counts."""
+    return {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+
+
 def summarize(path: Path) -> dict[str, float]:
-    rows = {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+    rows = _rows(path)
     numel = sum(r["numel"] for r in rows.values())
     summary = {"tensors": len(rows), "sparsity": 1 - sum(r["changed_tol"] for r in rows.values()) / numel}
     for key in MEAN_KEYS:
@@ -78,7 +83,7 @@ def summarize(path: Path) -> dict[str, float]:
 
 def summarize_angles(path: Path) -> dict[str, float]:
     """Mean over matrices (tensors with a row std) of the mean row angle and its bf16 floor."""
-    rows = {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+    rows = _rows(path)
     mats = [r for r in rows.values() if r.get("theta_std") is not None] or list(rows.values())
     return {"tensors": len(rows), "theta_mean": sum(r["theta_mean"] for r in mats) / len(mats),
             "theta_ulp": sum(r["theta_ulp"] for r in mats) / len(mats)}
@@ -86,7 +91,7 @@ def summarize_angles(path: Path) -> dict[str, float]:
 
 def summarize_spectral(path: Path) -> dict[str, float]:
     """Mean over matrices of the max top-k principal angles, spectrum drift and relative update norm."""
-    rows = {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+    rows = _rows(path)
     mats = [r for r in rows.values() if "nss" in r]
     summary: dict[str, float] = {"tensors": len(rows)}
     for key in ("pa_u_max", "pa_v_max", "nss", "rel_update_norm"):
@@ -98,7 +103,7 @@ def summarize_spectral(path: Path) -> dict[str, float]:
 
 def summarize_gini_nz(path: Path) -> dict[str, float]:
     """Share of changed entries over all tensors and mean over matrices of the Gini of the changed |dW|."""
-    rows = {r["name"]: r for r in map(json.loads, filter(str.strip, path.read_text().splitlines()))}
+    rows = _rows(path)
     summary: dict[str, float] = {"tensors": len(rows), "nonzero": sum(r["changed_tol"] for r in rows.values())
                                  / sum(r["numel"] for r in rows.values())}
     values = [r["gini_nz"] for r in rows.values() if len(r["shape"]) == 2 and r["gini_nz"] is not None]

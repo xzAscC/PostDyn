@@ -1,11 +1,7 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.download_checkpoints import checkpoint_list  # noqa: E402
-from scripts.make_weight_runs import RUNS, pick_steps  # noqa: E402
+from scripts.download_checkpoints import checkpoint_list
+from scripts.make_weight_runs import RUNS, pick_steps
 
 
 def test_pick_steps_matches_whole_name_and_drops_final() -> None:

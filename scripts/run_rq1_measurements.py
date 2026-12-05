@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 from safetensors.torch import load_file
 
-from postdyn.extract import OnlineCovariance, extract_layer_hiddens, extract_token_cosines
+from postdyn.extract import OnlineCovariance, extract_token_cosines
 from postdyn.persistence import RunDir, append_jsonl, atomic_safetensors, atomic_write_json, read_jsonl, tee_log
 from postdyn.spectra import (
     cosine_summary,
@@ -33,15 +33,18 @@ from postdyn.spectra import (
     split_indices,
     subspace_overlap_curve,
 )
-from scripts.run_rq1_dim_projection import (
-    _load_benign,
-    _load_domain_prompts,
-    _load_harmful,
-    _load_wikitext,
+from scripts.rq1_common import (
+    LAYERS,
+    MODEL_REPO,
+    add_extraction_args,
+    extract,
+    load_base_model,
+    load_benign,
+    load_domain_prompts,
+    load_harmful,
+    load_wikitext,
 )
 
-LAYERS = (6, 17, 28)
-MODEL_REPO = "allenai/Olmo-3-1025-7B"
 DOMAINS = {
     "math": "wikitext",
     "code": "wikitext",
@@ -114,12 +117,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--n-eval", type=int, default=1000)
     p.add_argument("--min-eval", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--batch-size", type=int, default=8)
-    p.add_argument("--max-length", type=int, default=2048)
-    p.add_argument("--token-budget", type=int, default=4096)
-    p.add_argument("--attention-budget", type=int, default=8_388_608)
-    p.add_argument("--dtype", default="bfloat16")
-    p.add_argument("--device", default="cuda")
+    add_extraction_args(p)
     p.add_argument("--layers", default=",".join(map(str, LAYERS)))
     p.add_argument("--domains", default=",".join(DOMAINS))
     p.add_argument("--output", default=str(ROOT / "logs" / "rq1_measurements"))
@@ -127,10 +125,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def run(args: argparse.Namespace) -> int:
-    from transformers import AutoTokenizer
-
-    from postdyn.config import CheckpointRef
-    from postdyn.models import load_model, release_model
+    from postdyn.models import release_model
 
     layers = [int(x) for x in args.layers.split(",")]
     domains = args.domains.split(",")
@@ -151,15 +146,14 @@ def run(args: argparse.Namespace) -> int:
         texts: dict[str, list[str]] = {}
         n_total = args.n_est + args.n_eval
         for dom in todo:
-            texts[dom] = _load_harmful(n_total) if dom == "safety" else _load_domain_prompts(dom, n_total)
+            texts[dom] = load_harmful(n_total) if dom == "safety" else load_domain_prompts(dom, n_total)
             ref = DOMAINS[dom]
             if ref not in texts:
-                texts[ref] = (_load_wikitext if ref == "wikitext" else _load_benign)(n_total)
+                texts[ref] = (load_wikitext if ref == "wikitext" else load_benign)(n_total)
         for name, t in texts.items():
             print(f"{name}: {len(t)} texts")
 
-        model = load_model(CheckpointRef("base", MODEL_REPO, "main", "base"), args.dtype, None, args.device)
-        tok = AutoTokenizer.from_pretrained(MODEL_REPO)
+        model, tok = load_base_model(args)
         try:
             last: dict[str, dict[int, torch.Tensor]] = {}
             splits: dict[str, tuple[list[int], list[int]]] = {}
@@ -167,11 +161,7 @@ def run(args: argparse.Namespace) -> int:
             def states(name: str) -> dict[int, torch.Tensor]:
                 if name not in last:
                     t0 = time.monotonic()
-                    last[name] = extract_layer_hiddens(
-                        model, tok, texts[name], layers, args.batch_size, args.max_length,
-                        token_budget=args.token_budget, attention_budget=args.attention_budget,
-                        return_device=args.device,
-                    )
+                    last[name] = extract(model, tok, texts[name], layers, args)
                     n = len(texts[name])
                     n_eval = max(min(args.n_eval, n - args.n_est), min(args.min_eval, n))
                     splits[name] = split_indices(n, n_eval / n, args.seed)

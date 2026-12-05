@@ -4,52 +4,16 @@ from __future__ import annotations
 
 import importlib
 import json
-import sys
 from pathlib import Path
 
-import pyarrow as pa
-import pyarrow.parquet as pq
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-
-def _write_shard(path: Path, source: str, start: int, count: int) -> None:
-    rows = [
-        {
-            "dataset_source": source,
-            "id": f"{source}-{index}",
-            "messages": [{"role": "user", "content": f"prompt {index}"}],
-        }
-        for index in range(start, start + count)
-    ]
-    table = pa.Table.from_pylist(
-        rows,
-        schema=pa.schema(
-            [
-                pa.field("dataset_source", pa.string()),
-                pa.field("id", pa.string()),
-                pa.field(
-                    "messages",
-                    pa.list_(
-                        pa.struct(
-                            [
-                                pa.field("role", pa.string()),
-                                pa.field("content", pa.string()),
-                            ]
-                        )
-                    ),
-                ),
-            ]
-        ),
-    )
-    pq.write_table(table, path)
+from helpers import write_shard
 
 
 def _fixture(tmp_path: Path) -> tuple[Path, Path]:
     data_dir = tmp_path / "rev-fixture" / "data"
     data_dir.mkdir(parents=True)
-    _write_shard(data_dir / "one.parquet", "source-a", 0, 20)
-    _write_shard(data_dir / "two.parquet", "source-b", 0, 5)
+    write_shard(data_dir / "one.parquet", "source-a", 0, 20)
+    write_shard(data_dir / "two.parquet", "source-b", 0, 5)
     mapping_path = tmp_path / "mapping.json"
     mapping_path.write_text(json.dumps({"math": ["source-a"], "code": ["source-b"]}))
     return mapping_path, data_dir

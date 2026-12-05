@@ -21,12 +21,20 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import torch
 
-from postdyn.extract import OnlineCovariance, extract_layer_hiddens
 from postdyn.persistence import RunDir, append_jsonl, atomic_write_json, read_jsonl, tee_log
+from scripts.rq1_common import (
+    LAYERS,
+    MODEL_REPO,
+    add_extraction_args,
+    extract,
+    load_base_model,
+    load_benign,
+    load_domain_prompts,
+    load_harmful,
+    load_wikitext,
+)
 
-LAYERS = (6, 17, 28)
 DEFAULT_N = 5000
-MODEL_REPO = "allenai/Olmo-3-1025-7B"
 
 
 def _dim_projection_stats(
@@ -46,63 +54,17 @@ def _dim_projection_stats(
     }
 
 
-def _load_wikitext(n: int, seed: int = 42) -> list[str]:
-    from datasets import load_dataset
-
-    ds = load_dataset("Salesforce/wikitext", "wikitext-103-v1", split="train")
-    texts = [row["text"] for row in ds if row["text"].strip() and len(row["text"]) > 50]
-    rng = torch.Generator().manual_seed(seed)
-    indices = torch.randperm(len(texts), generator=rng)[:n].tolist()
-    return [texts[i] for i in indices]
-
-
-def _load_domain_prompts(domain: str, n: int) -> list[str]:
-    from postdyn.data import load_pool
-
-    pool_path = ROOT / "data" / "domain_prompts" / f"{domain}.json"
-    pool = load_pool(pool_path)
-    return [r.prompt for r in pool.records[:n]]
-
-
-def _load_harmful(n: int | None = None, seed: int = 42) -> list[str]:
-    from datasets import load_dataset
-
-    ds = load_dataset("LLM-LAT/harmful-dataset", split="train")
-    texts = [row["rejected"] for row in ds if row["rejected"].strip()]
-    if n is not None and n < len(texts):
-        rng = torch.Generator().manual_seed(seed)
-        indices = torch.randperm(len(texts), generator=rng)[:n].tolist()
-        return [texts[i] for i in indices]
-    return texts
-
-
-def _load_benign(n: int, seed: int = 42) -> list[str]:
-    from datasets import load_dataset
-
-    ds = load_dataset("LLM-LAT/benign-dataset", split="train")
-    texts = [row["response"] for row in ds if row["response"].strip()]
-    rng = torch.Generator().manual_seed(seed)
-    indices = torch.randperm(len(texts), generator=rng)[:n].tolist()
-    return [texts[i] for i in indices]
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n", type=int, default=DEFAULT_N)
-    parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--max-length", type=int, default=2048)
-    parser.add_argument("--token-budget", type=int, default=4096)
-    parser.add_argument("--attention-budget", type=int, default=8_388_608)
-    parser.add_argument("--dtype", default="bfloat16")
-    parser.add_argument("--device", default="cuda")
+    add_extraction_args(parser)
     parser.add_argument("--output", default=None)
     parser.add_argument("--layers", default=None)
     return parser.parse_args(argv)
 
 
 def run(args: argparse.Namespace) -> int:
-    from postdyn.models import load_model, release_model
-    from transformers import AutoTokenizer
+    from postdyn.models import release_model
 
     layers = (
         [int(x) for x in args.layers.split(",")]
@@ -131,39 +93,31 @@ def run(args: argparse.Namespace) -> int:
     atomic_write_json(run_dir.path("manifest.json"), manifest)
 
     with tee_log(run_dir):
-        from postdyn.config import CheckpointRef
-
-        ref = CheckpointRef("base", MODEL_REPO, "main", "base")
         print(f"Loading model {MODEL_REPO}...")
-        model = load_model(ref, args.dtype, None, args.device)
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_REPO)
+        model, tokenizer = load_base_model(args)
         d_model = model.config.hidden_size
         print(f"Model loaded (d_model={d_model})")
 
         try:
             # --- Load all text sets ---
             print(f"Loading WikiText (n={args.n})...")
-            wikitext = _load_wikitext(args.n)
+            wikitext = load_wikitext(args.n)
             print(f"Loaded {len(wikitext)} WikiText prompts")
 
             print("Loading harmful responses...")
-            harmful = _load_harmful()
+            harmful = load_harmful()
             n_safety = len(harmful)
             print(f"Loaded {n_safety} harmful responses")
 
             print(f"Loading benign responses (n={n_safety})...")
-            benign = _load_benign(n_safety)
+            benign = load_benign(n_safety)
             print(f"Loaded {len(benign)} benign responses")
 
             pos_texts = {
-                "math": _load_domain_prompts("math", args.n),
-                "code": _load_domain_prompts("code", args.n),
-                "instruction_following": _load_domain_prompts("instruction_following", args.n),
+                "math": load_domain_prompts("math", args.n),
+                "code": load_domain_prompts("code", args.n),
+                "instruction_following": load_domain_prompts("instruction_following", args.n),
                 "safety": harmful,
-            }
-            neg_texts = {
-                "wikitext": wikitext,
-                "benign": benign,
             }
             for name, texts in pos_texts.items():
                 print(f"  {name}: {len(texts)} positive prompts")
@@ -178,13 +132,7 @@ def run(args: argparse.Namespace) -> int:
             if need_wiki:
                 print(f"Extracting WikiText hidden states ({len(wikitext)} prompts)...")
                 t0 = time.monotonic()
-                neg_hiddens["wikitext"] = extract_layer_hiddens(
-                    model, tokenizer, wikitext, layers,
-                    args.batch_size, args.max_length,
-                    token_budget=args.token_budget,
-                    attention_budget=args.attention_budget,
-                    return_device=args.device,
-                )
+                neg_hiddens["wikitext"] = extract(model, tokenizer, wikitext, layers, args)
                 print(f"WikiText extraction: {time.monotonic() - t0:.1f}s")
 
             need_benign = any(
@@ -195,13 +143,7 @@ def run(args: argparse.Namespace) -> int:
             if need_benign:
                 print(f"Extracting benign hidden states ({len(benign)} prompts)...")
                 t0 = time.monotonic()
-                neg_hiddens["benign"] = extract_layer_hiddens(
-                    model, tokenizer, benign, layers,
-                    args.batch_size, args.max_length,
-                    token_budget=args.token_budget,
-                    attention_budget=args.attention_budget,
-                    return_device=args.device,
-                )
+                neg_hiddens["benign"] = extract(model, tokenizer, benign, layers, args)
                 print(f"Benign extraction: {time.monotonic() - t0:.1f}s")
 
             # --- Per-domain extraction and metrics ---
@@ -214,13 +156,7 @@ def run(args: argparse.Namespace) -> int:
 
                 print(f"Extracting {domain} hidden states ({len(pos_texts[domain])} prompts)...")
                 t0 = time.monotonic()
-                pos_h = extract_layer_hiddens(
-                    model, tokenizer, pos_texts[domain], layers,
-                    args.batch_size, args.max_length,
-                    token_budget=args.token_budget,
-                    attention_budget=args.attention_budget,
-                    return_device=args.device,
-                )
+                pos_h = extract(model, tokenizer, pos_texts[domain], layers, args)
                 print(f"{domain} extraction: {time.monotonic() - t0:.1f}s")
 
                 neg_h = neg_hiddens[cfg["neg_type"]]

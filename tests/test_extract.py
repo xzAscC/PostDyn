@@ -11,7 +11,6 @@ from postdyn.extract import (
     OnlineCovariance,
     _pad_encodings,
     extract_layer_hiddens,
-    iterate_prompt_batches,
 )
 from transformers import (
     AutoModelForCausalLM,
@@ -355,16 +354,6 @@ def test_extract_rejects_model_layer_count_as_requested_layer(
         )
 
 
-def test_iterate_prompt_batches_preserves_order_and_batch_sizes() -> None:
-    prompts = [f"prompt-{index}" for index in range(5)]
-
-    batches: list[list[str]] = list(iterate_prompt_batches(prompts, batch_size=2))
-
-    assert [len(batch) for batch in batches] == [2, 2, 1]
-    assert [prompt for batch in batches for prompt in batch] == prompts
-    assert all(isinstance(batch, list) for batch in batches)
-
-
 def test_extract_token_budget_preserves_order_and_shrinks_long_batches(
     tiny_model_and_tokenizer: tuple[object, object],
 ) -> None:
@@ -418,7 +407,7 @@ def test_pad_encodings_matches_batch_tokenization(
     tokenizer.padding_side = "left"
     texts = ["short", "a considerably longer prompt", "mid length"]
     encoded = [tokenizer(text, truncation=True, max_length=64) for text in texts]
-    padded = _pad_encodings(tokenizer, encoded, 64)
+    padded = _pad_encodings(tokenizer, encoded)
     expected = tokenizer(
         texts, return_tensors="pt", padding=True, truncation=True, max_length=64
     )

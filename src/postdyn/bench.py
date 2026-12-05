@@ -306,7 +306,7 @@ def generate(
                     ]
                     with torch.no_grad():
                         assert store is not None
-                        forward = model(
+                        model(
                             input_ids=generated,
                             attention_mask=full_mask,
                             use_cache=False,

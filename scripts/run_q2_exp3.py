@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -78,7 +77,7 @@ def identity_for(args: argparse.Namespace) -> dict[str, Any]:
 def run_with(args: argparse.Namespace, load_runtime) -> None:
     cfg = common.family_config(args.family, args.scale)
     output = common.output_root(args, f"exp3_{args.model}")
-    uploader = common.start_uploader(args, common.ROOT)
+    uploader = common.start_uploader(getattr(args, "upload_to", None), common.ROOT)
     output.mkdir(parents=True, exist_ok=True)
     common.write_identity_manifest(
         output,
@@ -92,43 +91,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
             common.require_bases(args.q1_root, domain, cfg.layers, args.model)
             common.require_bases(args.q1_root, domain, cfg.layers, other)
     with tee_log(RunDir(output)):
-        engine_llm = None
-        if getattr(args, "engine", "hf") == "vllm" and args.scale != "tiny":
-            from postdyn import vllm_steering  # noqa: F401  (env vars before vllm)
-
-            from vllm import LLM as _VllmLLM
-            from transformers import AutoTokenizer
-
-            repo, revision = common.checkpoint_pairs(args.family, (args.model,))[0]
-            engine_llm = _VllmLLM(
-                model=repo,
-                revision=revision,
-                dtype=args.dtype,
-                gpu_memory_utilization=0.92,
-                max_model_len=8192,
-                enforce_eager=True,
-                enable_chunked_prefill=False,
-                enable_prefix_caching=False,
-            )
-            tokenizer = AutoTokenizer.from_pretrained(repo, revision=revision)
-            model = None
-        else:
-            model, tokenizer = load_runtime()
-
-        def run_eval(
-            items, benchmark, layer, alpha, basis, cap, condition,
-            replacement=None, done_ids=None,
-        ):
-            if engine_llm is not None:
-                return exp1._evaluate_vllm(
-                    engine_llm, tokenizer, items, benchmark, layer, alpha,
-                    basis, cap, condition, replacement=replacement, done_ids=done_ids,
-                )
-            return exp1._evaluate(
-                model, tokenizer, items, benchmark, layer, alpha, basis,
-                args.batch_size, cap, condition, replacement=replacement,
-                done_ids=done_ids,
-            )
+        run_eval = exp1.evaluator(args, load_runtime)[0]
         selected: dict[str, dict[str, Any]] = {}
         alignment: dict[str, dict[int, float]] = {}
         for domain in args.domains:
@@ -147,22 +110,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
             scores = []
             validation_path = output / "validation.jsonl"
             completed = common.completed_item_keys(validation_path)
-            persisted_correct: dict[tuple[Any, ...], dict[str, bool]] = {}
-            if validation_path.is_file():
-                for line in validation_path.read_text().splitlines():
-                    if not line.strip():
-                        continue
-                    row = json.loads(line)
-                    if row.get("domain") == domain and "correct" in row:
-                        config = (
-                            row["domain"],
-                            row["layer"],
-                            row["alpha"],
-                            row["condition"],
-                        )
-                        persisted_correct.setdefault(config, {})[row["item_id"]] = bool(
-                            row["correct"]
-                        )
+            persisted_correct = common.persisted_correct(validation_path, domain)
             for layer in cfg.layers:
                 if all(
                     (domain, layer, ALPHA, SELECTION_CONDITION, item.id) in completed
@@ -232,10 +180,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
                 basis = u_own[choice["layer"]] if condition == "own_only" else None
                 path = output / f"eval_{domain}_{condition}.jsonl"
                 done = (
-                    {
-                        json.loads(line)["item_id"]
-                        for line in path.read_text().splitlines()
-                    }
+                    {row["item_id"] for row in common.read_rows(path)}
                     if path.is_file()
                     else set()
                 )
@@ -265,7 +210,7 @@ def run_with(args: argparse.Namespace, load_runtime) -> None:
         atomic_write_json(
             output / "summary.json", {"selected": selected, "alignment": alignment}
         )
-        common.finish_uploader(uploader, output)
+        common.finish_uploader(uploader, output, common.ROOT)
 
 
 def run(args: argparse.Namespace) -> None:

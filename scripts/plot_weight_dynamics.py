@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.plot_weight_diff import (  # noqa: E402
-    FAMILIES, INK, MATRICES, METRICS, MUTED, ROW_TITLES, RULE, SOURCE, STYLE, _style, load_rows, series,
+    FAMILIES, MATRICES, METRICS, MUTED, ROW_TITLES, RULE, SOURCE, STYLE, _style, finish, load_rows, series,
 )
 
 
@@ -103,7 +103,6 @@ def _band(mean: list[float], std: list[float], log: bool, top: float | None = No
 
 def plot_metric(logs: Path, metric: str, out: Path) -> None:
     import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
 
     _style(plt)
     ylabel, percent, log = METRICS[metric]
@@ -149,14 +148,7 @@ def plot_metric(logs: Path, metric: str, out: Path) -> None:
                 ax.set_ylabel(ROW_TITLES[row], fontweight="bold")
             if row == 1:
                 ax.set_xlabel("Training Step")
-    fig.supylabel(ylabel, fontsize=8, color=INK)
-    order = [c for c in STYLE if c in seen] + [c for c in seen if c not in STYLE]
-    handles = [Line2D([], [], color=seen[c][1], ls=seen[c][2], lw=0.9) for c in order]
-    fig.legend(handles, [seen[c][0] for c in order], loc="outside upper center", ncol=8, frameon=False,
-               fontsize=6.5, handlelength=2.2, columnspacing=1.0)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out)
-    plt.close(fig)
+    finish(fig, ylabel, seen, out)
 
 
 def main(argv: list[str] | None = None) -> None:

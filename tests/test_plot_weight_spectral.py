@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.plot_weight_spectral import main, matrix_mean, per_layer, spectral_rows  # noqa: E402
+from scripts.plot_weight_spectral import main, matrix_mean, per_layer, spectral_rows
 
 
 def _rows(scale: float, curves: bool) -> list[dict]:

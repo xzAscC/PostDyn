@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 H100_SCRIPTS = ("scripts/run_7b_h100.sh", "scripts/run_32b_h100.sh")
+PIPELINE = "scripts/run_h100.sh"  # both call it
 
 
 def run_dry_run(script: str | Path, **env_overrides: str) -> str:
@@ -21,7 +22,7 @@ def run_dry_run(script: str | Path, **env_overrides: str) -> str:
 
 
 def test_h100_scripts_pass_bash_n() -> None:
-    for script in H100_SCRIPTS:
+    for script in (*H100_SCRIPTS, PIPELINE):
         result = subprocess.run(
             ["bash", "-n", script], cwd=ROOT, capture_output=True, text=True
         )
@@ -34,6 +35,7 @@ def test_h100_scripts_dry_run_prints_complete_pipeline(tmp_path: Path) -> None:
         isolated_script = with_tmp / "scripts" / Path(script).name
         isolated_script.parent.mkdir(parents=True)
         shutil.copy2(ROOT / script, isolated_script)
+        shutil.copy2(ROOT / PIPELINE, isolated_script.parent)
 
         output = run_dry_run(isolated_script)
         needles = [
@@ -77,7 +79,7 @@ def test_h100_scripts_forward_env_flags() -> None:
 
 
 def test_h100_scripts_avoid_gpu_queue() -> None:
-    for script in H100_SCRIPTS:
+    for script in (*H100_SCRIPTS, PIPELINE):
         text = (ROOT / script).read_text()
         assert not re.search(r"^\s*[a-z-]*gpu-queue\s+", text, re.MULTILINE)
 

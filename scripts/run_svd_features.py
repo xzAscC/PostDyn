@@ -22,7 +22,6 @@ Checkpoints are independent, so --shard i/n lets n jobs share them.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path

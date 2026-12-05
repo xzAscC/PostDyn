@@ -18,7 +18,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 _logger = logging.getLogger(__name__)
 
@@ -183,6 +183,27 @@ def uploader_from_args(repo_id: str | None, root: Path) -> ArtifactUploader | No
     if not target:
         return None
     return ArtifactUploader(target, state_path=root / ".upload_state.json")
+
+
+def start_uploader(repo_id: str | None, root: Path) -> ArtifactUploader | None:
+    """Start the optional uploader of ``--upload-to`` / POSTDYN_UPLOAD_TO."""
+    handle = uploader_from_args(repo_id, root)
+    if handle:
+        handle.start()
+    return handle
+
+
+def finish_uploader(handle: ArtifactUploader | None, output: Path, root: Path) -> None:
+    """Submit the run tree (append-only artifacts) and drain the worker."""
+    if handle is None:
+        return
+    handle.submit_tree(output, relative_to=root)
+    summary = handle.finish()
+    print(
+        f"upload: {summary['uploaded']} uploaded, "
+        f"{summary['skipped']} skipped, "
+        f"{summary['failed']} failed"
+    )
 
 
 _FINAL_CHECKPOINTS = {"base", "sft", "dpo", "rlvr"}
