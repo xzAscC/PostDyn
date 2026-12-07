@@ -10,7 +10,9 @@ and "runs": chains for run_checkpoint_pass_osc.sh, in order of priority. Every t
     nothing it stops. A revision counts as fetched once any list's log names it, so a list that fetches the
     same revisions again in another way (dl_pythia_2.8b_v3.txt) has to be submitted by hand;
   - a run that is not complete and has no job gets one, once its first and last points and the next point it
-    needs are in the cache, at most --max jobs per run.
+    needs are in the cache, at most --max jobs per run. The driver counts records by step only: after a chain
+    changes, run its pass once by hand with --redo (its jobs stop at once on records of the old chain, and a
+    run whose old records cover every step counts as complete here).
 It stops when every run is complete. Its log: <root>/logs/drive-pass.log.
 
   nohup python3 scripts/drive_pass_osc.py configs/pass_plan.json >/dev/null 2>&1 &

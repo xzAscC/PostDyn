@@ -67,6 +67,12 @@ from scripts.run_update_shares import folder_of
 
 DETAIL_TAU = 0.5
 FILES = {"svd": "steps.jsonl", "shares": "shares.jsonl", "weights": "weights.jsonl", "loss": "loss.jsonl"}
+# what a record of each part depends on besides its own step (Pass.depends): the checkpoint at the step, the previous
+# two points, and the first and last point of the chain
+DEPENDS = {"svd": ("revision", "prev", "first", "first_revision", "final", "final_revision"),
+           "shares": ("revision", "prev"),
+           "weights": ("revision", "prev", "prev2", "first", "first_revision"),
+           "loss": ("revision",)}
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -291,33 +297,46 @@ class Pass:
         self.done: dict[str, set[int]] = {}
         for part, file in FILES.items():
             records = read_jsonl(self.out / file, repair=part in self.parts())
-            kept = [record for record in records if self.current(part, record)]
+            kept = self.current(part, records)
             if len(kept) < len(records) and part in self.parts():
                 if not args.redo:      # a record may be hours of work: none is removed unasked
-                    raise SystemExit(f"{self.out / file}: {len(records) - len(kept)} of {len(records)} records were made "
-                                     "for another list of checkpoints: use another --output, or --redo to make them again")
+                    message = (f"{self.out / file}: {len(records) - len(kept)} of {len(records)} records were made for "
+                               "another list of checkpoints: use another --output, or --redo to make them again")
+                    self.log(message)
+                    raise SystemExit(message)
                 write_jsonl(self.out / file, kept)
             self.done[part] = {record["step"] for record in kept}
         self.done["shares"].add(self.points[0]["step"])      # the first point opens no segment
         self.prev_svds: dict[tuple[str, str], Svd] | None = None      # decompositions of the previous point
         self.prev_index: int | None = None
 
-    def current(self, part: str, record: dict[str, Any]) -> bool:
-        """Whether a record was made for this chain: the same revision at its step, the same previous step (and the
-        one before for weights), and for svd the same first and final step. Records from before a key was written
-        are not checked on it."""
+    def depends(self, index: int) -> dict[str, Any]:
+        """What a record at this point of the chain was made from, under the keys of the records (DEPENDS)."""
         steps = [point["step"] for point in self.points]
-        if record["step"] not in steps:
-            return False
-        index = steps.index(record["step"])
-        before = [steps[index - back] if index >= back else None for back in (1, 2)]
-        if record.get("revision", self.points[index].get("revision")) != self.points[index].get("revision"):
-            return False
-        if part == "loss":
-            return True
-        if record.get("prev") != before[0] or record.get("prev2", before[1]) != before[1]:
-            return False
-        return part != "svd" or (record["final"] == steps[-1] and record.get("first", steps[0]) == steps[0])
+        return {"revision": self.points[index].get("revision"),
+                "prev": steps[index - 1] if index else None, "prev2": steps[index - 2] if index > 1 else None,
+                "first": steps[0], "first_revision": self.points[0].get("revision"),
+                "final": steps[-1], "final_revision": self.points[-1].get("revision")}
+
+    def current(self, part: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The records of one part made for this chain (see DEPENDS). A record from before a key was written is
+        not checked on it, except that the file tells two of them where it holds the records needed: the first
+        step is that of the record without a previous step, and prev2 the previous step of the previous record."""
+        steps = [point["step"] for point in self.points]
+        prevs = {record["step"]: record.get("prev") for record in records}
+        first = next((record["step"] for record in records if record.get("prev") is None), None)
+        kept = []
+        for record in records:
+            if record["step"] not in steps:
+                continue
+            made = self.depends(steps.index(record["step"]))
+            implied = {"first": first} if first is not None else {}
+            if record.get("prev") in prevs:
+                implied["prev2"] = prevs[record["prev"]]
+            seen = {**made, **implied, **record}      # the record's own keys first, then what the file tells
+            if all(seen[key] == made[key] for key in DEPENDS[part]):
+                kept.append(record)
+        return kept
 
     def log(self, message: str) -> None:
         print(message, flush=True)
@@ -347,8 +366,8 @@ class Pass:
         parts = ["svd", "shares", "weights"] + (["loss"] if self.loss_sets or self.args.only else [])
         step = self.points[index]["step"]
         for part in parts:
-            records = read_jsonl(self.out / FILES[part])
-            if not any(r["step"] == step and self.current(part, r) for r in records) and not (
+            records = self.current(part, read_jsonl(self.out / FILES[part]))
+            if not any(record["step"] == step for record in records) and not (
                     part == "shares" and index == 0):
                 return False
         return True
@@ -358,7 +377,7 @@ class Pass:
     def final_bases(self, last: Checkpoint, base: Checkpoint) -> dict[tuple[str, str], torch.Tensor]:
         cached = self.out / "final.safetensors"
         # the bases hold for this first and last point only (a file from before this key was written: not checked)
-        ends = {"first": str(self.points[0]["step"]), "final": str(self.points[-1]["step"])}
+        ends = {key: str(value) for key, value in self.depends(0).items() if key.startswith(("first", "final"))}
         if cached.is_file():
             with safe_open(str(cached), "pt") as handle:
                 made_for = handle.metadata() or {}
@@ -387,8 +406,9 @@ class Pass:
     def svd_point(self, step: int, cur: Checkpoint, base: Checkpoint, prev_step: int | None, write: bool
                   ) -> dict[tuple[str, str], Svd]:
         """Decompose every matrix of one point; with write, also compare with the previous point and save."""
-        record: dict[str, Any] = {"step": step, "first": self.points[0]["step"], "final": self.points[-1]["step"],
-                                  "matrices": {}}
+        ends = {key: value for key, value in self.depends(0).items() if key.startswith(("first", "final"))}
+        revision = next(point.get("revision") for point in self.points if point["step"] == step)
+        record: dict[str, Any] = {"step": step, "revision": revision, **ends, "matrices": {}}
         if prev_step is not None:
             record["prev"] = prev_step
         tensors: dict[str, torch.Tensor] = {}
@@ -604,7 +624,8 @@ class Pass:
             self.pending_shares = None
             if p1 is not None and "shares" in self.parts() and (
                     step not in self.done["shares"] or (self.layout.neox and step not in self.done["svd"])):
-                self.pending_shares = {"chain": args.chain, "prev": steps[index - 1], "step": step, **self.shares(cur, p1)}
+                self.pending_shares = {"chain": args.chain, "prev": steps[index - 1], "step": step,
+                                       "revision": self.points[index].get("revision"), **self.shares(cur, p1)}
                 if step not in self.done["shares"]:
                     append_jsonl(self.out / "shares.jsonl", self.pending_shares)
                     self.done["shares"].add(step)
@@ -613,6 +634,7 @@ class Pass:
             if "weights" in self.parts() and step not in self.done["weights"]:
                 record = {"step": step, "revision": self.points[index].get("revision"),
                           "prev": steps[index - 1] if index else None, "prev2": steps[index - 2] if index > 1 else None,
+                          "first": steps[0], "first_revision": self.points[0].get("revision"),
                           "matrices": self.weights(step, [cur, p1, p2, base], self.prev_svds)}
                 append_jsonl(self.out / "weights.jsonl", record)
                 self.done["weights"].add(step)

@@ -75,7 +75,7 @@ def test_pass_matches_the_separate_scripts(tmp_path: Path, kind: str) -> None:
     mine, theirs = records(out / "steps.jsonl"), records(ref / "steps.jsonl")
     assert [r["step"] for r in mine] == [r["step"] for r in theirs] == [0, 10, 20, 30, 40]
     for a, b in zip(mine, theirs):
-        assert a.keys() == b.keys()
+        assert a.keys() - {"revision", "first_revision", "final_revision"} == b.keys()      # the pass names revisions
         assert a["matrices"].keys() == b["matrices"].keys()
         for name in a["matrices"]:
             for kind_ in ("W", "dW"):
@@ -242,6 +242,36 @@ def test_records_of_another_checkpoint_list_stop_the_run(tmp_path: Path) -> None
         ordered = lambda folder: sorted(records(folder / name), key=lambda r: r["step"])  # noqa: E731
         assert json.dumps(ordered(out), sort_keys=True) == json.dumps(ordered(fresh), sort_keys=True), name
     assert [r["prev2"] for r in records(fresh / "weights.jsonl")] == [None, None, 0]
+
+
+def test_records_name_what_they_were_made_from(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "llama", points=4)
+    common = ["--chain", "c", "--device", "cpu", "--dtype", "float64"]
+    out = tmp_path / "pass"
+    cp.main(["--config", str(config), "--output", str(out), *common])
+    points = json.loads(config.read_text())["chains"][0]["points"]
+
+    def run(points: list[dict]) -> cp.Pass:      # a job of the loss alone reads the other files without stopping
+        changed = tmp_path / "changed.json"
+        changed.write_text(json.dumps({"chains": [{"name": "c", "points": points}]}))
+        return cp.Pass(cp.argparse.Namespace(**{**vars(cp_args(common, out)), "config": str(changed), "only": "loss"}))
+
+    # the first point is another revision: every svd and weights record was made with the old one
+    other = [{**points[0], "revision": "other"}, *points[1:]]
+    assert run(other).current("svd", records(out / "steps.jsonl")) == []
+    assert run(other).current("weights", records(out / "weights.jsonl")) == []
+    assert len(run(points).current("svd", records(out / "steps.jsonl"))) == 4
+    # records written before these keys: the file tells their first point and W_{t-2}
+    newer = {"revision", "prev2", "first", "first_revision", "final_revision"}
+    for name in ("steps.jsonl", "weights.jsonl", "shares.jsonl"):
+        (out / name).write_text("".join(json.dumps({k: v for k, v in r.items() if k not in newer}) + "\n"
+                                        for r in records(out / name)))
+    # step 10 leaves: step 30 keeps its previous step 20, but its W_{t-2} was step 10 and is now step 0
+    weights = run([p for p in points if p["step"] != 10]).current("weights", records(out / "weights.jsonl"))
+    assert [r["step"] for r in weights] == [0]
+    # step 0 leaves: no record was made with the new first point as W_0
+    assert run(points[1:]).current("weights", records(out / "weights.jsonl")) == []
+    assert run(points[1:]).current("svd", records(out / "steps.jsonl")) == []
 
 
 def test_a_stray_single_file_beside_the_shards_is_not_read(tmp_path: Path) -> None:
