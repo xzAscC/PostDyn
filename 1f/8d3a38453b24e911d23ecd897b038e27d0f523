@@ -1,0 +1,31 @@
+tests/test_checkpoint_pass.py
+  s_b33e5da361e65c::t_e57076215b1bc2 152-165
+  s_b33e5da361e65c::t_88714bb0ee8097 282-304
+scripts/run_checkpoint_pass.py
+  s_b33e5da361e65c::t_7d3ce38cc5915f 49
+  s_b33e5da361e65c::t_76aed8d250effd 69
+  s_b33e5da361e65c::t_90aca12f454317 313,315-317
+  s_b33e5da361e65c::t_62f9a7e8f1fab4 280-284
+scripts/drive_pass_osc.py
+  s_b33e5da361e65c::t_65161daedf8fca 60
+scripts/merge_pass_parts.py
+  s_b33e5da361e65c::t_e2aeb9f036dcce 16,19,21,23,32,34,64,66-67
+scripts/plot_pass_metrics.py
+  s_b33e5da361e65c::t_70c162613c7e81 54,119,142,230,256,263,294-295,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f8d3a38453b24e911d23ecd897b038e27d0f523",
+  "prompts": {},
+  "sessions": {
+    "s_b33e5da361e65c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "627d2eed-42fb-49e4-a13e-bb65e3898db0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
