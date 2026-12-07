@@ -1,0 +1,274 @@
+scripts/run_checkpoint_pass.py
+  s_b33e5da361e65c::t_c352bcb43725eb 356-357
+tests/test_svd_dynamics.py
+  s_b33e5da361e65c::t_7d1205db54d86f 525-535
+  s_b33e5da361e65c::t_91edfdc4f369ee 522-524
+  s_b33e5da361e65c::t_b5b2e9e824b9f2 536-538
+  s_b33e5da361e65c::t_39a038b45756ae 286-290,312-364,539-540
+AGENTS.md
+  s_b33e5da361e65c::t_9e97be842c93f4 20-23
+pyproject.toml
+  s_b33e5da361e65c::t_8773f7a990f123 29
+scripts/download_checkpoints.py
+  s_b33e5da361e65c::t_05ea8500cf569c 1,3-5,7-45,47-57
+scripts/download_pythia_checkpoints.py
+  s_b33e5da361e65c::t_7333fccfc8d36d 1-40
+scripts/download_pythia_osc.sh
+  s_b33e5da361e65c::t_872c1639bf50ac 26
+scripts/drive_svd_osc.sh
+  s_b33e5da361e65c::t_2842cdf3ee4303 80,83
+scripts/make_passk_hybrid.py
+  s_b33e5da361e65c::t_8731a3ae4ebae6 1-15
+scripts/make_weight_runs.py
+  s_b33e5da361e65c::t_02a5b86c239619 1-91
+scripts/plot_rq1_mean_variance.py
+  s_b33e5da361e65c::t_dcb372571cfd68 1-87
+scripts/plot_rq1_token_cosines.py
+  s_b33e5da361e65c::t_a9f468fe1df8a0 1-89
+scripts/plot_weight_angles.py
+  s_b33e5da361e65c::t_e35b428f8e0eff 1-153
+scripts/plot_weight_diff.py
+  s_b33e5da361e65c::t_28ea9167c1b60d 1-175
+scripts/plot_weight_dynamics.py
+  s_b33e5da361e65c::t_b854b971f23af2 1-171
+scripts/plot_weight_spectral.py
+  s_b33e5da361e65c::t_2ec5c1a4b95ed2 1-194
+scripts/prepare_sft_data.py
+  s_b33e5da361e65c::t_2bd7304179f052 1-112
+scripts/prepare_sft_data_osc.sh
+  s_b33e5da361e65c::t_e8539513e52b7e 1-23
+scripts/q2_common.py
+  s_b33e5da361e65c::t_da65812d34597c 9,17,72-81,86-88,96-104,106,116,134-146
+scripts/rq1_common.py
+  s_b33e5da361e65c::t_d9d32c7fab6343 1-161
+scripts/run_32b_h100.sh
+  s_b33e5da361e65c::t_fe52602f438a65 2-3
+scripts/run_7b_h100.sh
+  s_b33e5da361e65c::t_f7b32fdf31f51c 2-3
+scripts/run_h100.sh
+  s_b33e5da361e65c::t_8a1b36866e281e 1-84
+scripts/run_passk.py
+  s_b33e5da361e65c::t_5c9027e32df1b7 1-318
+scripts/run_passk_osc.sh
+  s_b33e5da361e65c::t_e9b0e9aad4d837 1-114
+scripts/run_q1.py
+  s_b33e5da361e65c::t_03cc00c7313cc3 30,261-275,489-507,511-516,532,534,565-567,581-583,649
+scripts/run_q1_robustness.py
+  s_b33e5da361e65c::t_c290d12deda769 21,115,299
+scripts/run_q2_exp1.py
+  s_b33e5da361e65c::t_a8060532bae0b6 204-271,281,289,314,391,427
+scripts/run_q2_exp2.py
+  s_b33e5da361e65c::t_2e9e081f79cba0 212-233,273,318,321,342-343,346,354,396,419,447-454,457,460
+scripts/run_q2_exp3.py
+  s_b33e5da361e65c::t_ee0b265587991a 80,94,113,183,213
+scripts/run_rq1_dim_projection.py
+  s_b33e5da361e65c::t_8ee2a35fab066e 1-214
+scripts/run_rq1_dim_projection_osc.sh
+  s_b33e5da361e65c::t_70cc2a31cff652 1-38
+scripts/run_rq1_measurements.py
+  s_b33e5da361e65c::t_c1c5c77e5d8d34 1-226
+scripts/run_rq1_measurements_osc.sh
+  s_b33e5da361e65c::t_ccf9e07d05ea0e 1-29
+scripts/run_rq1_spectral.py
+  s_b33e5da361e65c::t_151f1f8d89d69c 1-185
+scripts/run_rq1_spectral_osc.sh
+  s_b33e5da361e65c::t_1d58018b97f20c 1-38
+scripts/run_rq1_spectral_safety.py
+  s_b33e5da361e65c::t_29bf03810468ee 1-153
+scripts/run_rq1_spectral_safety_osc.sh
+  s_b33e5da361e65c::t_1b7bfdaf06501d 1-31
+scripts/run_spectrum.py
+  s_b33e5da361e65c::t_1a3913be2e724b 1-511
+scripts/run_spectrum_osc.sh
+  s_b33e5da361e65c::t_3eedb368e7a22c 1-49
+scripts/run_svd_dynamics.py
+  s_b33e5da361e65c::t_ae14857536c2b8 12-13,45,97-115,118-120,122,177,243-244,269-282,295-296
+scripts/run_svd_features.py
+  s_b33e5da361e65c::t_775bcbcb26d2f6 34,37,184
+scripts/run_update_shares.py
+  s_b33e5da361e65c::t_c9290a1dfaf4df 12-13,35,88-98,118
+scripts/run_weight_diff.py
+  s_b33e5da361e65c::t_50feaacce92f07 1-216
+scripts/run_weight_diff_osc.sh
+  s_b33e5da361e65c::t_a3d10e594df51c 1-28
+scripts/upload_artifacts.py
+  s_b33e5da361e65c::t_9ea467a116845a 42-43
+src/postdyn/bench.py
+  s_b33e5da361e65c::t_75134089efb63e 309
+src/postdyn/extract.py
+  s_b33e5da361e65c::t_7e38614edec0fc 143,292,303,308,426-486
+src/postdyn/hybrid.py
+  s_b33e5da361e65c::t_38c5541c1600a5 1-105
+src/postdyn/passk.py
+  s_b33e5da361e65c::t_551b5461a6d889 1-209
+src/postdyn/persistence.py
+  s_b33e5da361e65c::t_675139ea559537 5,14,24,37,46-76,113-120,135,160
+src/postdyn/sft_data.py
+  s_b33e5da361e65c::t_72cd4ad06a2355 1-180
+src/postdyn/spectra.py
+  s_b33e5da361e65c::t_a189877b80bdaa 121-275,278,281-287
+src/postdyn/spectrum.py
+  s_b33e5da361e65c::t_20bbf1b79976d2 1-269
+src/postdyn/svd_features.py
+  s_b33e5da361e65c::t_6a71d79cbabed2 7-9
+src/postdyn/uploader.py
+  s_b33e5da361e65c::t_699544f3c0ca20 21,188-208
+src/postdyn/verifiers.py
+  s_b33e5da361e65c::t_19d1ebf81a3354 25-26,123-125,134-137,140-141,148-149,153,155,203-208,213-218,229-231,250,266-269
+src/postdyn/vllm_steering.py
+  s_b33e5da361e65c::t_996cc4ce057357 27,115-189,232,237
+src/postdyn/weight_diff.py
+  s_b33e5da361e65c::t_800cef8e7c503d 1-376
+tests/helpers.py
+  s_b33e5da361e65c::t_20808d00420a7c 1-65
+tests/test_capture.py
+  s_b33e5da361e65c::t_e57521ad35f3ac 9,25,48,54,65
+tests/test_domain_mapping.py
+  s_b33e5da361e65c::t_b9ab3f1901b4eb 8,44-46,116-117,133-136
+tests/test_extract.py
+  s_b33e5da361e65c::t_fab4635f8f5040 410
+tests/test_h100_scripts.py
+  s_b33e5da361e65c::t_299cf7957d7c4a 12,25,38,82
+tests/test_hybrid.py
+  s_b33e5da361e65c::t_af62f5c73ae7ea 1-163
+tests/test_intervention.py
+  s_b33e5da361e65c::t_ee984e2143eced 5,158,174,190
+tests/test_make_weight_runs.py
+  s_b33e5da361e65c::t_c7dbc46c281b49 1-49
+tests/test_materialize_pools.py
+  s_b33e5da361e65c::t_2a51bdc2bc36ca 9,15-16
+tests/test_passk.py
+  s_b33e5da361e65c::t_8f0c3891791057 1-568
+tests/test_persistence.py
+  s_b33e5da361e65c::t_54d058369c0892 15,18,92-121
+tests/test_plot_rq1_mean_variance.py
+  s_b33e5da361e65c::t_0dea510224c00a 1-43
+tests/test_plot_rq1_token_cosines.py
+  s_b33e5da361e65c::t_bf01a6cb41e25f 1-17
+tests/test_plot_weight_angles.py
+  s_b33e5da361e65c::t_abfeeb44a5e102 1-47
+tests/test_plot_weight_diff.py
+  s_b33e5da361e65c::t_0e42ce8cb35c81 1-58
+tests/test_plot_weight_dynamics.py
+  s_b33e5da361e65c::t_55b8f0a4ddf135 1-124
+tests/test_plot_weight_spectral.py
+  s_b33e5da361e65c::t_bfa347d5508498 1-56
+tests/test_q2_batch_resume.py
+  s_b33e5da361e65c::t_09acafed2f413f 9,131-222
+tests/test_q2_common.py
+  s_b33e5da361e65c::t_0649db38d1d858 3,6,8-9,62-97
+tests/test_q2_exp1_resume.py
+  s_b33e5da361e65c::t_9c310f01be1ceb 10
+tests/test_q2_orchestrator.py
+  s_b33e5da361e65c::t_cc84714067346d 9
+tests/test_rq1_dim_projection.py
+  s_b33e5da361e65c::t_ffeb3e76698b43 1-114
+tests/test_rq1_measurements.py
+  s_b33e5da361e65c::t_bdc2a028c38fc6 1-236
+tests/test_rq1_spectral.py
+  s_b33e5da361e65c::t_5ed5b79b1d8637 1-95
+tests/test_rq1_spectral_safety.py
+  s_b33e5da361e65c::t_5eb3d82c57d25f 1-88
+tests/test_run_q1.py
+  s_b33e5da361e65c::t_99c222792c5005 129-227,695-727
+tests/test_run_q2.py
+  s_b33e5da361e65c::t_b287c379a217e1 12,572-617
+tests/test_run_spectrum.py
+  s_b33e5da361e65c::t_759ebaa8d221ab 1-163
+tests/test_run_weight_diff.py
+  s_b33e5da361e65c::t_95a0841c436c25 1-174
+tests/test_sft_data.py
+  s_b33e5da361e65c::t_d1815cac2488d2 1-224
+tests/test_spectral_overlap.py
+  s_b33e5da361e65c::t_52f48f4235ec1e 1-94
+tests/test_spectrum.py
+  s_b33e5da361e65c::t_683104923aa54e 1-184
+tests/test_svd_features.py
+  s_b33e5da361e65c::t_5183f24b4513f5 95,109-118
+tests/test_token_cosines_extract.py
+  s_b33e5da361e65c::t_a61edf7ad270c4 1-35
+tests/test_train_data.py
+  s_b33e5da361e65c::t_bda5560ccfe177 1-82
+tests/test_train_deferred_log.py
+  s_b33e5da361e65c::t_bb9375298bd709 1-56
+tests/test_train_evaluate.py
+  s_b33e5da361e65c::t_a50191da4bb5c6 1-58
+tests/test_train_model.py
+  s_b33e5da361e65c::t_86f74cd1786505 1-43
+tests/test_train_raft.py
+  s_b33e5da361e65c::t_ab50bf1483e1d9 1-45
+tests/test_train_reward.py
+  s_b33e5da361e65c::t_a818a8650243c3 1-19
+tests/test_train_rl_script.py
+  s_b33e5da361e65c::t_612b6d043b614c 1-175
+tests/test_train_rloff.py
+  s_b33e5da361e65c::t_f4aa32306986d3 1-107
+tests/test_train_schedule.py
+  s_b33e5da361e65c::t_1474de7a37ba7e 1-76
+tests/test_train_upload.py
+  s_b33e5da361e65c::t_f66a9da696fb6f 1-49
+tests/test_update_shares.py
+  s_b33e5da361e65c::t_1233c6fd6146de 75-89
+tests/test_upload_artifacts.py
+  s_b33e5da361e65c::t_a4cae571342b0e 65-110
+tests/test_verifiers.py
+  s_b33e5da361e65c::t_ab4764987810ba 6,8,47,74,103-105,107,113-177,750,763-766
+tests/test_vllm_steering.py
+  s_b33e5da361e65c::t_abe6da936e11b9 7-8,40-102
+tests/test_weight_diff.py
+  s_b33e5da361e65c::t_7a774d6681145c 1-272
+train/sft/__init__.py
+  s_b33e5da361e65c::t_24edc3b808ba5e 1
+train/sft/common_osc.sh
+  s_b33e5da361e65c::t_03fe18d5abc3b2 1-84
+train/sft/data.py
+  s_b33e5da361e65c::t_abc0bf0f75f10c 1-141
+train/sft/deferred_log.py
+  s_b33e5da361e65c::t_2c6e75bd8f5b7e 1-61
+train/sft/eval_osc.sh
+  s_b33e5da361e65c::t_13f62b15e76067 1-28
+train/sft/evaluate.py
+  s_b33e5da361e65c::t_e0b02b4c6be76f 1-216
+train/sft/model.py
+  s_b33e5da361e65c::t_2b1d8a83abd509 1-66
+train/sft/plugin.py
+  s_b33e5da361e65c::t_0b35edc6d031ca 1-197
+train/sft/raft.py
+  s_b33e5da361e65c::t_c66ed1e4d79fd7 1-45
+train/sft/reward.py
+  s_b33e5da361e65c::t_fb9df5f52dc78c 1-22
+train/sft/rloff.py
+  s_b33e5da361e65c::t_e24998d3dca96f 1-34
+train/sft/rloff_osc.sh
+  s_b33e5da361e65c::t_c2ff42bc62ac16 1-63
+train/sft/rlon_osc.sh
+  s_b33e5da361e65c::t_285c6855c48044 1-95
+train/sft/schedule.py
+  s_b33e5da361e65c::t_cb81f458d2b599 1-95
+train/sft/sft_main.py
+  s_b33e5da361e65c::t_8d10f6b73a27cb 1-20
+train/sft/soff_osc.sh
+  s_b33e5da361e65c::t_53435babb58593 1-54
+train/sft/son_osc.sh
+  s_b33e5da361e65c::t_ff27316e1c9157 1-78
+train/sft/upload.py
+  s_b33e5da361e65c::t_747487679e92f5 1-72
+train/sft/upload_osc.sh
+  s_b33e5da361e65c::t_67890293d36a1a 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5ab40190c5d1bcbd3583eec7970c7b91942d2f2d",
+  "prompts": {},
+  "sessions": {
+    "s_b33e5da361e65c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "627d2eed-42fb-49e4-a13e-bb65e3898db0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
