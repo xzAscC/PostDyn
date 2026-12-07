@@ -23,7 +23,7 @@ export UV_CACHE_DIR=/fs/scratch/PAS2324/zhu.3944/cache/uv
 cd "$ROOT/code"
 for repo in "${@:-EleutherAI/pythia-160m EleutherAI/pythia-70m}"; do
     for r in $repo; do
-        "$HOME/.local/bin/uv" run --no-project --with huggingface_hub python scripts/download_checkpoints.py "$r"
+        "$HOME/.local/bin/uv" run --no-project --with huggingface_hub python scripts/download_pythia_checkpoints.py "$r"
     done
 done
 echo "=== downloads complete $(date -Is) ==="

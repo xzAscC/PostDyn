@@ -72,6 +72,21 @@ def test_runner_writes_the_share_of_every_segment_of_a_chain(tmp_path: Path) -> 
     assert second["shares"]["q"]["L1.mlp"] == pytest.approx(4.0, rel=0.05)
 
 
+def test_records_of_pairs_that_are_no_longer_neighbours_are_dropped(tmp_path: Path) -> None:
+    main = importlib.import_module("scripts.run_update_shares").main
+    for name, scale in (("a", 0.0), ("b", 1.0), ("c", 2.0)):
+        _checkpoint(tmp_path / name, {"mlp": scale})
+    points = [{"step": 0, "path": str(tmp_path / "a")}, {"step": 10, "path": str(tmp_path / "b")},
+              {"step": 20, "path": str(tmp_path / "c")}]
+    argv = ["--config", str(tmp_path / "chains.json"), "--output", str(tmp_path / "out"), "--device", "cpu"]
+    (tmp_path / "chains.json").write_text(json.dumps({"chains": [{"name": "toy", "points": points}]}))
+    main(argv)
+    (tmp_path / "chains.json").write_text(json.dumps({"chains": [{"name": "toy", "points": points[::2]}]}))
+    main(argv)
+    records = [json.loads(line) for line in (tmp_path / "out" / "toy.jsonl").read_text().splitlines()]
+    assert [(r["prev"], r["step"]) for r in records] == [(0, 20)]
+
+
 def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path: Path) -> None:
     plot = importlib.import_module("scripts.plot_update_shares")
     assert [plot.step_label(s) for s in (25, 1000, 1375, 47684, 1413814)] == ["25", "1k", "1.4k", "48k", "1.4M"]

@@ -3,13 +3,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 
+from helpers import write_shard
 from postdyn.data import (
     DomainPool,
-    PromptRecord,
     build_pool,
     enumerate_sources,
     load_domain_rows,
@@ -17,38 +15,6 @@ from postdyn.data import (
     load_pool,
     materialize_pools,
 )
-
-
-def _write_shard(path: Path, source: str, start: int, count: int) -> None:
-    rows = [
-        {
-            "dataset_source": source,
-            "id": f"{source}-{index}",
-            "messages": [{"role": "user", "content": f"prompt {index}"}],
-        }
-        for index in range(start, start + count)
-    ]
-    table = pa.Table.from_pylist(
-        rows,
-        schema=pa.schema(
-            [
-                pa.field("dataset_source", pa.string()),
-                pa.field("id", pa.string()),
-                pa.field(
-                    "messages",
-                    pa.list_(
-                        pa.struct(
-                            [
-                                pa.field("role", pa.string()),
-                                pa.field("content", pa.string()),
-                            ]
-                        )
-                    ),
-                ),
-            ]
-        ),
-    )
-    pq.write_table(table, path)
 
 
 @pytest.fixture
@@ -75,9 +41,9 @@ def source_rows() -> dict[str, dict[str, list[dict[str, object]]]]:
 
 
 def test_enumerate_sources_merges_parquet_shard_counts(tmp_path: Path) -> None:
-    _write_shard(tmp_path / "one.parquet", "source-a", 0, 2)
-    _write_shard(tmp_path / "two.parquet", "source-a", 2, 1)
-    _write_shard(tmp_path / "three.parquet", "source-b", 0, 4)
+    write_shard(tmp_path / "one.parquet", "source-a", 0, 2)
+    write_shard(tmp_path / "two.parquet", "source-a", 2, 1)
+    write_shard(tmp_path / "three.parquet", "source-b", 0, 4)
     assert enumerate_sources(tmp_path) == {"source-a": 3, "source-b": 4}
 
 
@@ -147,8 +113,8 @@ def test_domain_pool_is_frozen() -> None:
 
 
 def test_load_domain_rows_filters_to_mapped_sources(tmp_path: Path) -> None:
-    _write_shard(tmp_path / "one.parquet", "source-a", 0, 3)
-    _write_shard(tmp_path / "two.parquet", "source-b", 0, 2)
+    write_shard(tmp_path / "one.parquet", "source-a", 0, 3)
+    write_shard(tmp_path / "two.parquet", "source-b", 0, 2)
     revision, rows = load_domain_rows({"math": ["source-a"]}, tmp_path)
     assert set(rows) == {"math"}
     assert set(rows["math"]) == {"source-a"}
@@ -164,10 +130,10 @@ def test_materialize_pools_streams_and_matches_build_pool(
     mapping_path.write_text(json.dumps({"math": ["source-a"], "code": ["source-b"]}))
     data_dir = tmp_path / "rev-abc" / "data"
     data_dir.mkdir(parents=True)
-    _write_shard(data_dir / "one.parquet", "source-a", 0, 30)
-    _write_shard(data_dir / "two.parquet", "source-a", 30, 10)
-    _write_shard(data_dir / "three.parquet", "source-b", 0, 5)
-    _write_shard(data_dir / "four.parquet", "source-unmapped", 0, 4)
+    write_shard(data_dir / "one.parquet", "source-a", 0, 30)
+    write_shard(data_dir / "two.parquet", "source-a", 30, 10)
+    write_shard(data_dir / "three.parquet", "source-b", 0, 5)
+    write_shard(data_dir / "four.parquet", "source-unmapped", 0, 4)
     out_dir = tmp_path / "pools"
     materialize_pools(mapping_path, out_dir, n=12, snapshot_dir=data_dir)
 

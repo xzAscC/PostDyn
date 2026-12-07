@@ -1,40 +1,57 @@
-"""Download Pythia step checkpoints (model.safetensors + config.json) into the local Hugging Face cache.
+"""Download the checkpoints listed in configs/weight_runs.json into the Hugging Face cache.
 
-One file at a time, 3 s between requests, early steps first, files already in the cache are skipped without a
-request, and the run stops at the first HTTP 429/503 (try again later with a longer wait).
-Usage: download_checkpoints.py <repo> [max_checkpoints]   (HF_USE_TOKEN=1 sends the stored token: higher rate limits)
+One checkpoint at a time, one file at a time, 3 s between checkpoints, in config order so
+that GPU jobs (run_weight_diff.py --wait-minutes) can start on early runs while later
+runs download. Already cached files are skipped.
 """
-import os, re, sys, time
-from huggingface_hub import HfApi, hf_hub_download
-from huggingface_hub.utils import HfHubHTTPError
 
-REPO = sys.argv[1]
-LIMIT = int(sys.argv[2]) if len(sys.argv) > 2 else None
-UA = 'weight-analysis checkpoint download (one file at a time)'
-WAIT = 3
-TOKEN = None if os.environ.get('HF_USE_TOKEN') else False      # None: the stored token; False: anonymous
+from __future__ import annotations
 
-api = HfApi(token=TOKEN, user_agent=UA)
-steps = sorted(int(b.name[4:]) for b in api.list_repo_refs(REPO).branches if re.fullmatch(r'step\d+', b.name))
-steps = steps[:LIMIT] if LIMIT else steps
-print(f'{REPO}: {len(steps)} checkpoints', flush=True)
-done = t0 = 0
-start = time.time()
-for step in steps:
-    for name in ('config.json', 'model.safetensors'):
-        kw = dict(repo_id=REPO, filename=name, revision=f'step{step}')
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from huggingface_hub import snapshot_download
+
+# Metadata first: a checkpoint counts as complete only once its index and every shard exist,
+# so the index must not be the last file to arrive.
+META_PATTERNS = ["*.json", "*.txt", "*.jinja", "*.model", "*.py"]
+
+
+def checkpoint_list(runs: list[dict[str, Any]], which: str) -> list[tuple[str, str]]:
+    """(repo, revision) pairs in run order: each run's start, then its final or intermediates."""
+    seen: list[tuple[str, str]] = []
+    for run in runs:
+        ends = [run["final"]] if which == "final" else run["intermediates"]
+        for spec in [run["start"], *ends]:
+            key = (spec["repo"], spec["revision"])
+            if key not in seen:
+                seen.append(key)
+    return seen
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="configs/weight_runs.json")
+    parser.add_argument("--runs", nargs="*")
+    parser.add_argument("--which", choices=["final", "intermediate"], default="intermediate")
+    args = parser.parse_args(argv)
+    runs = json.loads(Path(args.config).read_text())["runs"]
+    if args.runs:
+        runs = [r for r in runs if r["name"] in args.runs]
+    for repo, revision in checkpoint_list(runs, args.which):
+        t0 = time.time()
         try:
-            hf_hub_download(**kw, local_files_only=True)        # in the cache already: no request
-            continue
-        except Exception:
-            pass
-        time.sleep(WAIT)
-        try:
-            hf_hub_download(**kw, token=TOKEN, user_agent=UA)
-        except HfHubHTTPError as e:
-            code = getattr(e.response, 'status_code', None)
-            print(f'step{step} {name}: HTTP {code}; stopping', flush=True)
-            sys.exit(3 if code in (429, 503) else 1)
-    done += 1
-    print(f'step{step} ok ({done}/{len(steps)}, {time.time() - start:.0f} s)', flush=True)
-print('all done', flush=True)
+            snapshot_download(repo, revision=revision, allow_patterns=META_PATTERNS, max_workers=1)
+            path = snapshot_download(repo, revision=revision, allow_patterns=["*.safetensors"], max_workers=1)
+            print(f"OK {repo}@{revision} {time.time() - t0:.0f}s {path}", flush=True)
+        except Exception as exc:
+            print(f"FAIL {repo}@{revision}: {exc}", flush=True)
+        time.sleep(3)
+    print("DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()

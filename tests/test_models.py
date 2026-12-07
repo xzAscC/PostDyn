@@ -51,12 +51,6 @@ def test_config_preflight_rejects_wrong_architecture_before_weight_load(
     from_pretrained.assert_not_called()
 
 
-def test_hidden_dimension_and_layer_count_read_model_config() -> None:
-    model = SimpleNamespace(config=SimpleNamespace(d_model=4096, n_layers=32))
-    assert models.hidden_dimension(model) == 4096
-    assert models.layer_count(model) == 32
-
-
 def test_release_model_empties_cuda_cache_and_drops_reference(monkeypatch) -> None:
     empty_cache = Mock()
     monkeypatch.setattr(torch.cuda, "empty_cache", empty_cache)

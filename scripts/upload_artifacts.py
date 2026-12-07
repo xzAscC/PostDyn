@@ -39,14 +39,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    repo = args.repo or uploader.os.environ.get("POSTDYN_UPLOAD_TO")
-    if not repo:
+    handle = uploader.start_uploader(args.repo, ROOT)
+    if handle is None:
         print("error: --repo or POSTDYN_UPLOAD_TO is required", file=sys.stderr)
         return 2
-    handle = uploader.ArtifactUploader(
-        repo, state_path=ROOT / ".upload_state.json"
-    )
-    handle.start()
     for item in args.paths:
         handle.submit_tree(ROOT / item, relative_to=ROOT)
     summary = handle.finish()

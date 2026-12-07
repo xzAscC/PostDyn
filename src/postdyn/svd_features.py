@@ -4,8 +4,9 @@ Component i of a matrix W = U diag(s) V^T is active on a token by the part of th
 lies along its write direction: a_i = u_i . (W z) = s_i v_i . z, with z the module's input at that token.
 Its positive and its negative side count as two features, as an SVD fixes a component only up to a sign.
 
-The corpus has the classes qa, math, coding and general with the same number of tokens each, cut into windows
-of equal width; a document is one source text (a Pile document, or one window of packed benchmark questions).
+The corpus has the classes qa, math, coding and general with the same number of windows each, of equal width;
+a document is one source text (a Pile document, or one window of packed benchmark questions). A window of
+questions holds whole questions only and is not always full, so qa has about a tenth fewer tokens.
 A feature's class comes from its top tokens, the N tokens of the corpus with the largest activation: the share
 of them in each class (class_counts), and how far the largest share is above the largest share after the
 classes of the documents are shuffled (permutation_level), since top tokens that sit in one long document

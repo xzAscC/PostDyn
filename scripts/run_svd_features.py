@@ -22,7 +22,6 @@ Checkpoints are independent, so --shard i/n lets n jobs share them.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -32,10 +31,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 import torch
-from safetensors.torch import load_file, save_file
+from safetensors.torch import load_file
 from transformers import GPTNeoXForCausalLM
 
-from postdyn.persistence import atomic_write_json
+from postdyn.persistence import atomic_safetensors, atomic_write_json
 from postdyn.svd_dynamics import head_columns
 from postdyn.svd_features import TEXT_CLASSES, TopTokens, class_counts, classify, distinct_docs, permutation_level
 from scripts.run_svd_dynamics import find_checkpoints
@@ -182,7 +181,7 @@ def main(argv: list[str] | None = None) -> None:
         record = {"step": step, "labels": {
             name: {str(c): int((block == c).sum()) for c in range(-1, len(TEXT_CLASSES))}
             for name, block in (("down", labels[:down]), ("ov", labels[down:]))}}
-        save_file(tensors, str(target))
+        atomic_safetensors(target, tensors)      # a file that exists is complete: a preempted job leaves none
         atomic_write_json(out / "records" / f"step{step}.json", record)
         log(f"step {step} {time.time() - start:.1f} s {record['labels']}")
     log(f"shard {args.shard} done" + (f", {missing} checkpoints without a basis" if missing else ""))

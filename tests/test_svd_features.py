@@ -92,7 +92,7 @@ def _checkpoints(root: Path, steps: list[int]) -> GPTNeoXConfig:
     return config
 
 
-def test_runner_saves_the_activation_of_each_feature_on_its_top_tokens(tmp_path: Path) -> None:
+def test_runner_saves_the_activation_of_each_feature_on_its_top_tokens(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root, out, feats = tmp_path / "ckpt", tmp_path / "svd", tmp_path / "features"
     _checkpoints(root, [0, 1, 2])
     importlib.import_module("scripts.run_svd_dynamics").main(["--root", str(root), "--output", str(out), "--device", "cpu"])
@@ -106,6 +106,16 @@ def test_runner_saves_the_activation_of_each_feature_on_its_top_tokens(tmp_path:
     argv = ["--root", str(root), "--basis-dir", str(out / "basis"), "--corpus", str(tmp_path / "corpus.safetensors"),
             "--output", str(feats), "--device", "cpu", "--top", "8", "--keep", "4", "--batch", "5"]
     main = importlib.import_module("scripts.run_svd_features").main
+
+    def killed(_tensors: object, name: str) -> None:
+        _ = Path(name).write_bytes(b"half a file")
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:      # a job killed while it writes: no file that would count as done
+        patch.setattr("postdyn.persistence.save_file", killed)
+        with pytest.raises(KeyboardInterrupt):
+            main([*argv, "--shard", "0/2"])
+    assert list((feats / "steps").iterdir()) == []
     main([*argv, "--shard", "0/2"])
     assert sorted(p.name for p in (feats / "steps").iterdir()) == ["step0.safetensors", "step2.safetensors"]
     main(argv)

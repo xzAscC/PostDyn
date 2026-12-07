@@ -353,7 +353,8 @@ class Pass:
     def svd_point(self, step: int, cur: Checkpoint, base: Checkpoint, prev_step: int | None, write: bool
                   ) -> dict[tuple[str, str], Svd]:
         """Decompose every matrix of one point; with write, also compare with the previous point and save."""
-        record: dict[str, Any] = {"step": step, "final": self.points[-1]["step"], "matrices": {}}
+        record: dict[str, Any] = {"step": step, "first": self.points[0]["step"], "final": self.points[-1]["step"],
+                                  "matrices": {}}
         if prev_step is not None:
             record["prev"] = prev_step
         tensors: dict[str, torch.Tensor] = {}

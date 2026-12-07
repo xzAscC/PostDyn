@@ -12,8 +12,10 @@ from postdyn.persistence import (
     append_jsonl,
     atomic_write_json,
     load_eigensystem,
+    read_jsonl,
     save_eigensystem,
     tee_log,
+    write_jsonl,
 )
 
 
@@ -85,6 +87,36 @@ def test_atomic_write_json_evicts_cached_jsonl_handle(tmp_path: Path) -> None:
     assert atomic_value == {"b": 2}
     lines = text.splitlines()
     assert json.loads(lines[-1]) == {"c": 3}
+
+
+def test_read_jsonl_leaves_out_a_line_cut_off_by_a_killed_job(tmp_path: Path) -> None:
+    path = tmp_path / "records.jsonl"
+    assert read_jsonl(path) == []
+    path.write_text('{"a": 1}\n{"b": 2}\n{"c": ')
+    assert read_jsonl(path) == [{"a": 1}, {"b": 2}]
+    assert path.read_text().endswith('{"c": ')      # a file that another job may still write is left alone
+    assert read_jsonl(path, repair=True) == [{"a": 1}, {"b": 2}]
+    append_jsonl(path, {"c": 3})      # the next record starts a new line
+    assert read_jsonl(path) == [{"a": 1}, {"b": 2}, {"c": 3}]
+
+
+def test_read_jsonl_splits_records_at_newlines_only(tmp_path: Path) -> None:
+    """Text may hold other line separators, which are written as they are (ensure_ascii=False)."""
+    path = tmp_path / "rows.jsonl"
+    rows = [{"text": "a\u2028b\u2029c\x85d"}, {"text": "e"}]
+    for row in rows:
+        append_jsonl(path, row)
+    assert read_jsonl(path) == rows
+
+
+def test_write_jsonl_replaces_the_file_under_an_open_append_handle(tmp_path: Path) -> None:
+    path = tmp_path / "records.jsonl"
+    for value in range(3):
+        append_jsonl(path, {"a": value})
+    write_jsonl(path, [{"a": 0}])
+    append_jsonl(path, {"a": 5})      # goes to the new file, not to the replaced one
+    assert read_jsonl(path) == [{"a": 0}, {"a": 5}]
+    assert [p.name for p in tmp_path.iterdir()] == ["records.jsonl"]
 
 
 def test_rundir_paths_completed_units_and_manifest(tmp_path: Path) -> None:
