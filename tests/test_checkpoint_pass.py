@@ -261,11 +261,13 @@ def test_records_name_what_they_were_made_from(tmp_path: Path) -> None:
     assert run(other).current("svd", records(out / "steps.jsonl")) == []
     assert run(other).current("weights", records(out / "weights.jsonl")) == []
     assert len(run(points).current("svd", records(out / "steps.jsonl"))) == 4
-    # records written before these keys: the file tells their first point and W_{t-2}
-    newer = {"revision", "prev2", "first", "first_revision", "final_revision"}
-    for name in ("steps.jsonl", "weights.jsonl", "shares.jsonl"):
-        (out / name).write_text("".join(json.dumps({k: v for k, v in r.items() if k not in newer}) + "\n"
+    # records written before these keys: the file tells their first point, its revision and W_{t-2}
+    newer = {"steps.jsonl": {"revision", "first", "first_revision", "final_revision"},
+             "weights.jsonl": {"prev2", "first", "first_revision"}, "shares.jsonl": {"revision"}}
+    for name, keys in newer.items():
+        (out / name).write_text("".join(json.dumps({k: v for k, v in r.items() if k not in keys}) + "\n"
                                         for r in records(out / name)))
+    assert run(other).current("weights", records(out / "weights.jsonl")) == []
     # step 10 leaves: step 30 keeps its previous step 20, but its W_{t-2} was step 10 and is now step 0
     weights = run([p for p in points if p["step"] != 10]).current("weights", records(out / "weights.jsonl"))
     assert [r["step"] for r in weights] == [0]

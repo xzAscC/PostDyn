@@ -320,17 +320,19 @@ class Pass:
 
     def current(self, part: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The records of one part made for this chain (see DEPENDS). A record from before a key was written is
-        not checked on it, except that the file tells two of them where it holds the records needed: the first
-        step is that of the record without a previous step, and prev2 the previous step of the previous record."""
+        not checked on it, except that the file tells some of them where it holds the records needed: the first
+        step and its revision are those of the record without a previous step, and prev2 is the previous step of
+        the previous record."""
         steps = [point["step"] for point in self.points]
         prevs = {record["step"]: record.get("prev") for record in records}
-        first = next((record["step"] for record in records if record.get("prev") is None), None)
+        opener = next((record for record in records if record.get("prev") is None), None)
         kept = []
         for record in records:
             if record["step"] not in steps:
                 continue
             made = self.depends(steps.index(record["step"]))
-            implied = {"first": first} if first is not None else {}
+            implied = {} if opener is None else {"first": opener["step"]} | (
+                {"first_revision": opener["revision"]} if "revision" in opener else {})
             if record.get("prev") in prevs:
                 implied["prev2"] = prevs[record["prev"]]
             seen = {**made, **implied, **record}      # the record's own keys first, then what the file tells
