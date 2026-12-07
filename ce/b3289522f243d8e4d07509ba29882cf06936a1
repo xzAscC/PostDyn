@@ -1,0 +1,23 @@
+scripts/drive_pass_osc.py
+  s_b33e5da361e65c::t_75b8480fd37a6e 13-15
+scripts/run_checkpoint_pass.py
+  s_b33e5da361e65c::t_2585cc2501fbc2 70-75,300,303-306,313-314,316-339,369-370,380,409-411,627-628,637
+tests/test_checkpoint_pass.py
+  s_b33e5da361e65c::t_493ff197843b7b 78,247-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ceb3289522f243d8e4d07509ba29882cf06936a1",
+  "prompts": {},
+  "sessions": {
+    "s_b33e5da361e65c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "627d2eed-42fb-49e4-a13e-bb65e3898db0",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
