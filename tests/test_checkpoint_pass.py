@@ -203,6 +203,7 @@ def cp_args(common: list[str], out: Path):
     parser.add_argument("--loss-data", nargs="*")
     args = parser.parse_args([*common, "--output", str(out)])
     args.gram_from, args.hold, args.wait, args.hours, args.delete, args.part = 1500, "cpu", 0, None, False, "0/1"
+    args.redo = False
     args.loss_rows = None
     return args
 
@@ -219,6 +220,73 @@ def test_gqa_heads_read_their_value_head() -> None:
         assert torch.equal(w_o, state["model.layers.0.self_attn.o_proj.weight"][:, head * size:(head + 1) * size])
         group = head // (heads // kv)
         assert torch.equal(w_v, state["model.layers.0.self_attn.v_proj.weight"][group * size:(group + 1) * size])
+
+
+def test_records_of_another_checkpoint_list_stop_the_run(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "llama", points=5)
+    data = loss_set(tmp_path)
+    common = ["--chain", "c", "--device", "cpu", "--dtype", "float64", "--loss-data", f"pre={data}"]
+    out = tmp_path / "pass"
+    cp.main(["--config", str(config), "--output", str(out), *common])
+    # steps 20 and 40 leave the chain: 30 has another previous point, and every record another final point
+    chains = json.loads(config.read_text())
+    chains["chains"][0]["points"] = [p for p in chains["chains"][0]["points"] if p["step"] not in (20, 40)]
+    shorter = tmp_path / "shorter.json"
+    shorter.write_text(json.dumps(chains))
+    with pytest.raises(SystemExit, match="another list of checkpoints"):
+        cp.main(["--config", str(shorter), "--output", str(out), *common])
+    cp.main(["--config", str(shorter), "--output", str(out), *common, "--redo"])
+    fresh = tmp_path / "fresh"
+    cp.main(["--config", str(shorter), "--output", str(fresh), *common])
+    for name in ("steps.jsonl", "weights.jsonl", "shares.jsonl", "loss.jsonl"):
+        ordered = lambda folder: sorted(records(folder / name), key=lambda r: r["step"])  # noqa: E731
+        assert json.dumps(ordered(out), sort_keys=True) == json.dumps(ordered(fresh), sort_keys=True), name
+    assert [r["prev2"] for r in records(fresh / "weights.jsonl")] == [None, None, 0]
+
+
+def test_a_stray_single_file_beside_the_shards_is_not_read(tmp_path: Path) -> None:
+    model, other = tiny("llama"), tiny("llama")
+    with torch.no_grad():
+        for param in other.parameters():
+            param.add_(1.0)
+    folder = tmp_path / "snapshot"
+    model.save_pretrained(folder, safe_serialization=True, max_shard_size="20KB")
+    assert (folder / "model.safetensors.index.json").is_file()
+    save_file({k: v.contiguous() for k, v in other.state_dict().items()}, str(folder / "model.safetensors"))
+    name = "model.layers.1.mlp.down_proj.weight"
+    assert torch.equal(cp.Checkpoint(folder).get(name, "cpu", torch.float32), model.state_dict()[name])
+    assert (folder / "model.safetensors") not in cp.weight_files(folder)
+
+
+def test_a_download_keeps_one_copy_of_the_weights(tmp_path: Path) -> None:
+    from scripts import download_revisions
+
+    cache = tmp_path / "models--org--m"
+    (cache / "blobs").mkdir(parents=True)
+    links = {"c1": {"model.safetensors": "single", "pytorch_model.bin": "pickle", "model.safetensors.index.json": "index",
+                    "model-00001-of-00001.safetensors": "shard", "config.json": "config"},
+             "c2": {"model.safetensors": "single"}}
+    for commit, files in links.items():
+        (cache / "snapshots" / commit).mkdir(parents=True)
+        for file, blob in files.items():
+            (cache / "blobs" / blob).write_text(blob)
+            (cache / "snapshots" / commit / file).symlink_to(cache / "blobs" / blob)
+    download_revisions.drop_other_copies(cache / "snapshots" / "c1",
+                                         ["config.json", "model.safetensors.index.json", "model-*.safetensors"])
+    assert sorted(p.name for p in (cache / "snapshots" / "c1").iterdir()) == [
+        "config.json", "model-00001-of-00001.safetensors", "model.safetensors.index.json"]
+    assert (cache / "blobs" / "single").exists()      # c2 still links to it
+    assert not (cache / "blobs" / "pickle").exists()
+
+
+def test_a_download_stream_stops_after_three_jobs_that_fetched_nothing() -> None:
+    from scripts import drive_pass_osc
+
+    tries: dict[str, int] = {}
+    seen: dict[str, int] = {}
+    fetched_at_each_job = [0, 5, 9, 9, 9, 9]      # three jobs fetched something, then three fetched nothing
+    counts = [drive_pass_osc.failed_in_a_row(tries, seen, "list", done) for done in fetched_at_each_job]
+    assert counts == [0, 0, 0, 1, 2, 3]
 
 
 def test_delete_revision_keeps_shared_blobs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

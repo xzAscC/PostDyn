@@ -46,7 +46,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
-from postdyn.persistence import append_jsonl, read_jsonl
+from postdyn.persistence import append_jsonl, read_jsonl, write_jsonl
 from postdyn.svd_dynamics import (
     CLASSES,
     GRAM_FROM,
@@ -108,6 +108,15 @@ def ready(point: dict[str, Any]) -> Path | None:
     return None
 
 
+def weight_files(folder: Path) -> list[Path]:
+    """The safetensors files of the checkpoint: the shards its index names, else model.safetensors. A snapshot may
+    hold another copy beside the shards (Pythia 2.8b: a model.safetensors that is the final model)."""
+    index = folder / "model.safetensors.index.json"
+    if index.is_file():
+        return [folder / name for name in sorted(set(json.loads(index.read_text())["weight_map"].values()))]
+    return [folder / "model.safetensors"]
+
+
 class Checkpoint:
     """Lazy, per-tensor access to the safetensors files of one checkpoint."""
 
@@ -115,7 +124,7 @@ class Checkpoint:
         self.folder = folder
         self.where: dict[str, Path] = {}
         self.shapes: dict[str, list[int]] = {}
-        for file in sorted(folder.glob("*.safetensors")):
+        for file in weight_files(folder):
             with safe_open(str(file), "pt") as handle:
                 for name in handle.keys():
                     self.where[name] = file
@@ -279,11 +288,36 @@ class Pass:
             self.loss_sets[name] = {key: value[: args.loss_rows] for key, value in load_file(file).items()}
         # a job killed while writing leaves half a line: that point is done again. The half line is cut from the
         # files of this job's parts only (repair), which no other job writes; another job's (--only) is just read.
-        self.done = {part: {record["step"] for record in read_jsonl(self.out / file, repair=part in self.parts())}
-                     for part, file in FILES.items()}
+        self.done: dict[str, set[int]] = {}
+        for part, file in FILES.items():
+            records = read_jsonl(self.out / file, repair=part in self.parts())
+            kept = [record for record in records if self.current(part, record)]
+            if len(kept) < len(records) and part in self.parts():
+                if not args.redo:      # a record may be hours of work: none is removed unasked
+                    raise SystemExit(f"{self.out / file}: {len(records) - len(kept)} of {len(records)} records were made "
+                                     "for another list of checkpoints: use another --output, or --redo to make them again")
+                write_jsonl(self.out / file, kept)
+            self.done[part] = {record["step"] for record in kept}
         self.done["shares"].add(self.points[0]["step"])      # the first point opens no segment
         self.prev_svds: dict[tuple[str, str], Svd] | None = None      # decompositions of the previous point
         self.prev_index: int | None = None
+
+    def current(self, part: str, record: dict[str, Any]) -> bool:
+        """Whether a record was made for this chain: the same revision at its step, the same previous step (and the
+        one before for weights), and for svd the same first and final step. Records from before a key was written
+        are not checked on it."""
+        steps = [point["step"] for point in self.points]
+        if record["step"] not in steps:
+            return False
+        index = steps.index(record["step"])
+        before = [steps[index - back] if index >= back else None for back in (1, 2)]
+        if record.get("revision", self.points[index].get("revision")) != self.points[index].get("revision"):
+            return False
+        if part == "loss":
+            return True
+        if record.get("prev") != before[0] or record.get("prev2", before[1]) != before[1]:
+            return False
+        return part != "svd" or (record["final"] == steps[-1] and record.get("first", steps[0]) == steps[0])
 
     def log(self, message: str) -> None:
         print(message, flush=True)
@@ -313,7 +347,8 @@ class Pass:
         parts = ["svd", "shares", "weights"] + (["loss"] if self.loss_sets or self.args.only else [])
         step = self.points[index]["step"]
         for part in parts:
-            if not any(record["step"] == step for record in read_jsonl(self.out / FILES[part])) and not (
+            records = read_jsonl(self.out / FILES[part])
+            if not any(r["step"] == step and self.current(part, r) for r in records) and not (
                     part == "shares" and index == 0):
                 return False
         return True
@@ -322,9 +357,14 @@ class Pass:
 
     def final_bases(self, last: Checkpoint, base: Checkpoint) -> dict[tuple[str, str], torch.Tensor]:
         cached = self.out / "final.safetensors"
+        # the bases hold for this first and last point only (a file from before this key was written: not checked)
+        ends = {"first": str(self.points[0]["step"]), "final": str(self.points[-1]["step"])}
         if cached.is_file():
-            loaded = load_file(str(cached))
-            return {tuple(key.split("|")): value for key, value in loaded.items()}      # type: ignore[misc]
+            with safe_open(str(cached), "pt") as handle:
+                made_for = handle.metadata() or {}
+            if all(made_for.get(key, value) == value for key, value in ends.items()):
+                loaded = load_file(str(cached))
+                return {tuple(key.split("|")): value for key, value in loaded.items()}      # type: ignore[misc]
         final: dict[tuple[str, str], torch.Tensor] = {}
         for layer in range(self.layout.layers):
             mats = self.layer_matrices(last, layer)
@@ -335,7 +375,9 @@ class Pass:
                 if not all(torch.equal(a, b) for a, b in zip(factors, bases[name])):
                     dw = decompose(difference(factors, bases[name]), self.args.gram_from)
                     final["dW", name] = dw.u[:, :k].float().cpu().contiguous()
-        save_file({"|".join(key): value for key, value in final.items()}, str(cached))
+        temporary = cached.with_name(f"{cached.name}.tmp{os.getpid()}")      # a killed job leaves no half file
+        save_file({"|".join(key): value for key, value in final.items()}, str(temporary), metadata=ends)
+        _ = temporary.replace(cached)
         return final
 
     def layer_matrices(self, checkpoint: Checkpoint, layer: int) -> dict[str, Factors]:
@@ -461,7 +503,7 @@ class Pass:
         weights = dict(model.named_parameters())
         expected = set(weights)
         loaded: set[str] = set()
-        for file in sorted(folder.glob("*.safetensors")):
+        for file in weight_files(folder):
             # one tensor at a time: a whole file on the GPU beside the model does not fit (Pythia 12b, A100 40GB)
             with safe_open(str(file), "pt", device=self.device) as handle, torch.no_grad():
                 for key in handle.keys():
@@ -570,7 +612,7 @@ class Pass:
             svds = self.svd_point(step, cur, base, steps[index - 1] if index else None, write=write) if heavy else {}
             if "weights" in self.parts() and step not in self.done["weights"]:
                 record = {"step": step, "revision": self.points[index].get("revision"),
-                          "prev": steps[index - 1] if index else None,
+                          "prev": steps[index - 1] if index else None, "prev2": steps[index - 2] if index > 1 else None,
                           "matrices": self.weights(step, [cur, p1, p2, base], self.prev_svds)}
                 append_jsonl(self.out / "weights.jsonl", record)
                 self.done["weights"].add(step)
@@ -615,6 +657,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--hours", type=float, help="stop starting new points after this many hours")
     parser.add_argument("--delete", action="store_true", help="remove passed points from the cache")
     parser.add_argument("--keep", help="file of '<repo> <revision>' lines that are never removed")
+    parser.add_argument("--redo", action="store_true",
+                        help="make again the records that were made for another list of checkpoints (default: stop)")
     parser.add_argument("--part", default="0/1", help="i/n: only the i-th of n consecutive blocks of points")
     parser.add_argument("--only", help="comma list of the parts this job does (svd, shares, weights, loss): "
                         "the rest is another job's, and a point leaves the cache once both are done")

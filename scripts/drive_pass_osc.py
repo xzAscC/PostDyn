@@ -6,7 +6,9 @@ and "runs": chains for run_checkpoint_pass_osc.sh, in order of priority. Every t
     revision of it has no "<repo>@<revision> ok" line in any download log. Before the job starts, the revisions
     already fetched go to <list>.fetched, so that the job skips them even when they have left the cache. A list
     whose name starts with "dl_pythia" waits while the Pythia checkpoints in the cache exceed --pythia-cap GB.
-    After an HTTP 429/503 the stream rests 45 minutes; after three failed jobs of one list it stops;
+    After an HTTP 429/503 the stream rests 45 minutes; after three jobs of one list in a row that fetched
+    nothing it stops. A revision counts as fetched once any list's log names it, so a list that fetches the
+    same revisions again in another way (dl_pythia_2.8b_v3.txt) has to be submitted by hand;
   - a run that is not complete and has no job gets one, once its first and last points and the next point it
     needs are in the cache, at most --max jobs per run.
 It stops when every run is complete. Its log: <root>/logs/drive-pass.log.
@@ -103,6 +105,14 @@ def sbatch(cluster: str, options: list[str], script: str, args: list[str]) -> st
     return (result.stdout.strip() or result.stderr.strip()).split(";")[0]
 
 
+def failed_in_a_row(tries: dict[str, int], seen: dict[str, int], listing: str, done: int) -> int:
+    """Jobs of a list in a row that fetched nothing: `done` (revisions fetched now) has not grown since the last
+    job of the list was submitted."""
+    tries[listing] = tries.get(listing, 0) + 1 if seen.get(listing) == done else 0
+    seen[listing] = done
+    return tries[listing]
+
+
 def fetched_revisions() -> set[str]:
     """'<repo> <revision>' of every revision a download job reported as fetched."""
     found: set[str] = set()
@@ -151,7 +161,8 @@ def main() -> None:
             runs.append({**block, **loss, "job": block["run"] + "-loss", "only": "loss",
                          "args": [*block["args"], "--only", "loss", *run["loss_on"].get("args", [])]})
     submitted: dict[str, int] = {}
-    tries: dict[str, int] = {}      # download jobs per list
+    tries: dict[str, int] = {}      # download jobs per list in a row that fetched nothing
+    seen: dict[str, int] = {}       # revisions of a list fetched when its last job was submitted
     stopped: set[str] = set()
     say(f"driver started with {args.plan}")
     while True:
@@ -172,15 +183,14 @@ def main() -> None:
                     break
                 if stem.startswith("dl_pythia") and cache_gb("EleutherAI--pythia") > args.pythia_cap:
                     break
-                if tries.get(listing, 0) >= 3:
+                if failed_in_a_row(tries, seen, listing, sum(line in fetched for line in wanted)) >= 3:
                     stopped.add(stream["name"])
-                    say(f"{name}: {listing} failed three times; the stream stops")
+                    say(f"{name}: three jobs of {listing} fetched nothing; the stream stops")
                     break
                 (ROOT / "code" / (listing + ".fetched")).write_text("".join(f"{line}\n" for line in wanted if line in fetched))
                 job = sbatch("cardinal", ["--partition=cpu", "--time=12:00:00", f"--job-name={name}",
                                           f"--output={ROOT}/logs/dl-{stem}-%j.out", f"--error={ROOT}/logs/dl-{stem}-%j.err"],
                              "scripts/download_revisions_osc.sh", [listing])
-                tries[listing] = tries.get(listing, 0) + 1
                 say(f"{name}: {listing} ({sum(line in fetched for line in wanted)}/{len(wanted)} fetched) -> job {job}")
                 break
         # runs

@@ -12,7 +12,7 @@
    "name": "olmo2_1b_dense",
    "lists": [
     "configs/dl_olmo2_1b_dense.txt",
-    "configs/dl_pythia_2.8b.txt",
+    "configs/dl_pythia_2.8b_v3.txt",
     "configs/dl_pythia_12b.txt"
    ]
   },
