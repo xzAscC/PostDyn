@@ -46,7 +46,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
-from postdyn.persistence import append_jsonl
+from postdyn.persistence import append_jsonl, read_jsonl
 from postdyn.svd_dynamics import (
     CLASSES,
     GRAM_FROM,
@@ -66,6 +66,7 @@ from postdyn.svd_dynamics import (
 from scripts.run_update_shares import folder_of
 
 DETAIL_TAU = 0.5
+FILES = {"svd": "steps.jsonl", "shares": "shares.jsonl", "weights": "weights.jsonl", "loss": "loss.jsonl"}
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -272,25 +273,17 @@ class Pass:
         self.out = Path(args.output)
         (self.out / "steps").mkdir(parents=True, exist_ok=True)
         self.device, self.dtype = args.device, getattr(torch, args.dtype)
-        self.done = {part: self.read_done(file) for part, file in
-                     (("svd", "steps.jsonl"), ("shares", "shares.jsonl"), ("weights", "weights.jsonl"), ("loss", "loss.jsonl"))}
-        self.done["shares"].add(self.points[0]["step"])      # the first point opens no segment
         self.loss_sets = {}
         for spec in args.loss_data or []:
             name, file = spec.split("=", 1)
             self.loss_sets[name] = {key: value[: args.loss_rows] for key, value in load_file(file).items()}
+        # a job killed while writing leaves half a line: that point is done again. The half line is cut from the
+        # files of this job's parts only (repair), which no other job writes; another job's (--only) is just read.
+        self.done = {part: {record["step"] for record in read_jsonl(self.out / file, repair=part in self.parts())}
+                     for part, file in FILES.items()}
+        self.done["shares"].add(self.points[0]["step"])      # the first point opens no segment
         self.prev_svds: dict[tuple[str, str], Svd] | None = None      # decompositions of the previous point
         self.prev_index: int | None = None
-
-    def read_done(self, file: str) -> set[int]:
-        path = self.out / file
-        steps: set[int] = set()
-        for line in path.read_text().splitlines() if path.is_file() else []:
-            try:      # a job killed while writing leaves half a line: that point is done again
-                steps.add(json.loads(line)["step"])
-            except (ValueError, KeyError):
-                pass
-        return steps
 
     def log(self, message: str) -> None:
         print(message, flush=True)
@@ -317,12 +310,11 @@ class Pass:
     def everything_done(self, index: int) -> bool:
         """Whether every part of the run, this job's or another's (--only), is done for this point, read again
         from the files: a point may leave the cache only then."""
-        files = ["steps.jsonl", "shares.jsonl", "weights.jsonl"] + (["loss.jsonl"] if self.loss_sets or self.args.only else [])
+        parts = ["svd", "shares", "weights"] + (["loss"] if self.loss_sets or self.args.only else [])
         step = self.points[index]["step"]
-        for file in files:
-            path = self.out / file
-            lines = path.read_text().splitlines() if path.is_file() else []
-            if not any(f'"step": {step},' in line for line in lines) and not (file == "shares.jsonl" and index == 0):
+        for part in parts:
+            if not any(record["step"] == step for record in read_jsonl(self.out / FILES[part])) and not (
+                    part == "shares" and index == 0):
                 return False
         return True
 

@@ -51,7 +51,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
-from scripts.merge_pass_parts import records  # noqa: E402
+from postdyn.persistence import read_jsonl  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _style  # noqa: E402
 
 KINDS = {"q_proj": "Q", "q": "Q", "k_proj": "K", "k": "K", "v_proj": "V", "v": "V", "o_proj": "O", "dense": "O",
@@ -116,7 +116,7 @@ def random_share(weights: list[dict[str, Any]]) -> float:
 
 def losses(run: Path) -> dict[int, dict[str, Any]]:
     """The loss records of a run by step, without those marked "excluded" (a checkpoint whose files are faulty)."""
-    return {r["step"]: r for r in records(run / "loss.jsonl") if "excluded" not in r}
+    return {r["step"]: r for r in read_jsonl(run / "loss.jsonl") if "excluded" not in r}
 
 
 def loss_sets(loss: list[dict[str, Any]]) -> list[str]:
@@ -139,7 +139,7 @@ def family(results: Path, prefix: str, config: dict[str, Any]) -> list[dict[str,
         run = results / f"{prefix}{chain['name']}"
         if "short" not in chain or not (run / "weights.jsonl").is_file():
             continue
-        weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
+        weights = sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"])
         loss = losses(run)
         if len(weights) > 1:
             columns.append({"title": chain["short"], "tokens": chain.get("tokens_per_step"), "weights": weights,
@@ -227,7 +227,7 @@ def fig_increments(columns: list[dict[str, Any]]) -> Any:
 def fig_size(run: Path, what: str) -> Any:
     """One Pythia size on a log axis of tokens, as the chain figures draw an OLMo family: `what` erank, the effective
     rank of each kind of matrix (mean over the layers) relative to step 0; or loss, on the pretraining data."""
-    weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
+    weights = sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"])
     steps = [r["step"] for r in weights]
     fig, ax = plt.subplots(figsize=(FULL, 2.4 if what == "erank" else 2.0), layout="constrained")
     if what == "erank":
@@ -253,14 +253,14 @@ def fig_size(run: Path, what: str) -> Any:
 
 def fig_sizes(results: Path, prefix: str, sizes: list[str], suffix: str) -> Any:
     runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
-    runs = [(size, run) for size, run in runs if records(run / "weights.jsonl")]      # sizes not yet measured are left out
+    runs = [(size, run) for size, run in runs if read_jsonl(run / "weights.jsonl")]      # sizes not yet measured are left out
     colors = plt.get_cmap("viridis")(np.linspace(0, 0.9, len(runs)))
     fig, axes = plt.subplots(2, 2, figsize=(FULL, 4.2), layout="constrained")
     panels = ["Loss, Pretraining Data", "Effective Rank of $W_{down}$\n/ Step 0",
               "cos($D_t$, $D_{t-1}$), $W_{down}$,\nwithout the Weight-Decay Part", "$D_t$ inside Top-$k$ of $\\Delta W_{t-1}$, $W_{down}$"]
     steps_all: list[int] = []
     for (size, run), color in zip(runs, colors):
-        weights = sorted(records(run / "weights.jsonl"), key=lambda r: r["step"])
+        weights = sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"])
         loss = losses(run)
         steps = [r["step"] for r in weights]
         steps_all += steps
@@ -291,8 +291,8 @@ def fig_families(results: Path, prefix: str, sizes: list[str], suffix: str,
     first stage of each OLMo family in `olmo` (title, family columns): one line per model. With `split`, Pythia
     and OLMo get a panel each, side by side, each with its own axes."""
     runs = [(size, results / f"{prefix}{size}{suffix}") for size in sizes]
-    lines = [(f"Pythia-{size}", PYTHIA_TOKENS, sorted(records(run / "weights.jsonl"), key=lambda r: r["step"]),
-              losses(run)) for size, run in runs if records(run / "weights.jsonl")]
+    lines = [(f"Pythia-{size}", PYTHIA_TOKENS, sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"]),
+              losses(run)) for size, run in runs if read_jsonl(run / "weights.jsonl")]
     colors = list(plt.get_cmap("viridis")(np.linspace(0, 0.9, len(lines))))
     lines += [(title, columns[0]["tokens"], columns[0]["weights"], columns[0]["loss"]) for title, columns in olmo]
     colors += OLMO_COLORS[:len(olmo)]
@@ -354,7 +354,7 @@ def main(argv: list[str] | None = None) -> None:
         dynamics.save(fig_sizes(Path(args.results), args.prefix, args.sizes, args.suffix), out, "pass_sizes")
         for size in args.sizes:
             run = Path(args.results) / f"{args.prefix}{size}{args.suffix}"
-            for what in ("erank", "loss") if records(run / "weights.jsonl") else ():
+            for what in ("erank", "loss") if read_jsonl(run / "weights.jsonl") else ():
                 dynamics.save(fig_size(run, what), out, f"{size}-pass_{what}")
         olmo = [(title, family(Path(args.results), prefix, json.loads(Path(config).read_text())))
                 for title, prefix, config in (spec.split("=") for spec in args.olmo)]

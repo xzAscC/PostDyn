@@ -149,6 +149,20 @@ def test_weights_and_loss_parts(tmp_path: Path) -> None:
     assert loss["pre"]["loss"] == pytest.approx(total / count, rel=1e-4)
 
 
+def test_a_cut_off_record_is_made_again_on_a_line_of_its_own(tmp_path: Path) -> None:
+    config = make_chain(tmp_path, "llama", points=3)
+    data = loss_set(tmp_path)
+    common = ["--config", str(config), "--chain", "c", "--device", "cpu", "--dtype", "float64",
+              "--loss-data", f"pre={data}"]
+    out = tmp_path / "pass"
+    cp.main([*common, "--output", str(out)])
+    whole = (out / "weights.jsonl").read_text()
+    last = whole.rstrip("\n").rfind("\n") + 1
+    (out / "weights.jsonl").write_text(whole[: last + 40])      # a job killed while it wrote the last record
+    cp.main([*common, "--output", str(out)])
+    assert (out / "weights.jsonl").read_text() == whole
+
+
 def test_parts_give_the_whole_chain(tmp_path: Path) -> None:
     config = make_chain(tmp_path, "neox", points=7)
     whole, parts = tmp_path / "whole", [tmp_path / "p0", tmp_path / "p1"]
@@ -263,6 +277,29 @@ def test_retrofit_config_is_olmo3(tmp_path: Path) -> None:
     assert type(retrofit) is type(plain)
     keep = lambda c: {k: v for k, v in c.to_dict().items() if k not in ("architectures", "transformers_version", "_name_or_path")}
     assert keep(retrofit) == keep(plain)
+
+
+def test_merge_joins_the_parts_of_a_chain(tmp_path: Path) -> None:
+    from scripts import merge_pass_parts
+
+    config = tmp_path / "chains.json"
+    config.write_text(json.dumps({"chains": [{"name": "c", "points": [{"step": s} for s in (0, 10, 20, 30)]}]}))
+    for i, steps in enumerate(([0, 10], [20, 30])):
+        part = tmp_path / f"x-c-p{i}"
+        (part / "steps").mkdir(parents=True)
+        for name in merge_pass_parts.FILES:
+            rows = [{"step": s, "prev": s - 10, "shares": {"q": {}}} for s in steps if s or name != "shares.jsonl"]
+            (part / name).write_text("".join(json.dumps(r) + "\n" for r in reversed(rows)))
+        (part / "steps" / f"step{steps[0]}.safetensors").write_bytes(b"x")
+    with (tmp_path / "x-c-p1" / "loss.jsonl").open("a") as handle:
+        handle.write('{"step": 40, "pr')      # a job stopped while it wrote this record
+    merge_pass_parts.main([str(tmp_path), "x-", "--config", str(config)])
+    whole = tmp_path / "x-c"
+    for name in merge_pass_parts.FILES:
+        expected = [s for s in (0, 10, 20, 30) if s or name != "shares.jsonl"]
+        assert [r["step"] for r in records(whole / name)] == expected, name
+    assert sorted(p.name for p in (whole / "steps").iterdir()) == ["step0.safetensors", "step20.safetensors"]
+    assert [r["step"] for r in records(tmp_path / "x-shares" / "c.jsonl")] == [10, 20, 30]
 
 
 def test_figures_leave_out_excluded_losses(tmp_path: Path) -> None:

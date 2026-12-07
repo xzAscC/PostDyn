@@ -13,19 +13,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from postdyn.persistence import read_jsonl, write_jsonl  # noqa: E402
+
 FILES = ("steps.jsonl", "weights.jsonl", "shares.jsonl", "loss.jsonl")
-
-
-def records(path: Path) -> list[dict]:
-    out = []
-    for line in path.read_text().splitlines() if path.is_file() else []:
-        try:
-            out.append(json.loads(line))
-        except ValueError:      # half a line from a job that was stopped while writing
-            pass
-    return out
 
 
 def join(parts: list[Path], target: Path) -> None:
@@ -34,9 +29,9 @@ def join(parts: list[Path], target: Path) -> None:
     for name in FILES:
         seen: dict[int, dict] = {}
         for part in parts:
-            for record in records(part / name):
+            for record in read_jsonl(part / name):      # without a half line of a stopped job
                 seen.setdefault(record["step"], record)
-        (target / name).write_text("".join(json.dumps(seen[step]) + "\n" for step in sorted(seen)))
+        write_jsonl(target / name, [seen[step] for step in sorted(seen)])
     for part in parts:
         for file in (part / "steps").glob("*.safetensors"):
             link = target / "steps" / file.name
@@ -66,10 +61,10 @@ def main(argv: list[str] | None = None) -> None:
             continue
         if parts:
             join(parts, whole)
-        found = [r for r in records(whole / "shares.jsonl") if "shares" in r]
+        found = [r for r in read_jsonl(whole / "shares.jsonl") if "shares" in r]
         if found and not args.no_shares:
-            (shares / f"{chain['name']}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in found))
-        print(f"{whole.name}: {len(records(whole / 'steps.jsonl'))} of {len(chain['points'])} points"
+            write_jsonl(shares / f"{chain['name']}.jsonl", found)
+        print(f"{whole.name}: {len(read_jsonl(whole / 'steps.jsonl'))} of {len(chain['points'])} points"
               + (f" from {len(parts)} parts" if parts else ""))
 
 

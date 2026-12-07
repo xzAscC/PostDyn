@@ -57,6 +57,7 @@ def ready(point: dict) -> bool:
 
 
 def done_steps(out: Path, name: str) -> set[int]:
+    # not postdyn.persistence.read_jsonl: that module imports torch, which the login node's Python does not have
     path = out / name
     if not path.is_file():
         return set()
