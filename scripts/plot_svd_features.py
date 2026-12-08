@@ -1,6 +1,7 @@
 """Figures of the classes of the top features over training (run_svd_features.py), one PDF each.
 
   feat_classes.pdf      share of the top features in each text class (qa, math, coding, general, not specific)
+  feat_classes-s0.7.pdf the same with another threshold on a feature's largest class share (SHARES; relabel)
   feat_transitions.pdf  what happens to a feature's class from one checkpoint to the next, for features whose
                         component has a partner among the previous checkpoint's top components (the matching
                         of run_svd_dynamics.py at threshold 0.5; a flipped partner swaps the two sides)
@@ -34,13 +35,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES  # noqa: E402
+from postdyn.svd_features import NOT_SPECIFIC, TEXT_CLASSES, classify  # noqa: E402
 from postdyn.svd_labels import CATEGORIES  # noqa: E402
-from scripts.plot_svd_dynamics import FULL, MUTED, _step_axis, _style, _x, excluded_steps  # noqa: E402
+from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _step_axis, _style, _x, excluded_steps  # noqa: E402
 
 LABELS = {"qa": "QA", "math": "Math", "coding": "Coding", "general": "General", "none": "Not Specific"}
 COLORS = {"qa": "#4C78A8", "math": "#B77544", "coding": "#3C8966", "general": "#8471AA", "none": "#C9D1D6"}
 PARTS = {"down": "MLP $W_{down}$", "ov": "Attention OV"}
+SHARES = (0.5, 0.7, 0.9)      # thresholds on the largest class share the five classes are drawn with (0.5: the run's own)
 CHANGES = ("same class", "other class", "gained a class", "lost its class", "stays not specific", "no partner")
 CHANGE_COLORS = {"same class": "#007E80", "other class": "#BD596B", "gained a class": "#3C8966",
                  "lost its class": "#B77544", "stays not specific": "#C9D1D6", "no partner": "#74818A"}
@@ -53,6 +55,15 @@ def load(run: str | Path, key: str = "label") -> tuple[dict[str, Any], dict[int,
     meta = json.loads((run / "meta.json").read_text())
     steps = sorted({int(p.stem[4:]) for p in (run / "steps").glob("step*.safetensors")} - excluded_steps(run))
     return meta, {step: load_file(str(run / "steps" / f"step{step}.safetensors"))[key] for step in steps}
+
+
+def relabel(run: str | Path, share: float) -> dict[int, torch.Tensor]:
+    """step -> class of every feature (features, 2) with the threshold `share` on its largest class share instead of
+    0.5, redone from the saved counts of its top tokens and its shuffled level (classify), so no model runs again."""
+    _, counts = load(run, "class_top")
+    _, level = load(run, "level")
+    return {step: classify(count.reshape(-1, count.shape[-1]).float(), level[step].reshape(-1), share).reshape(level[step].shape)
+            for step, count in counts.items()}
 
 
 def part_slice(meta: dict[str, Any], part: str) -> slice:
@@ -124,7 +135,7 @@ def fig_classes(meta: dict[str, Any], labels: dict[int, torch.Tensor]) -> Figure
                      labels=[LABELS[n] for n in names], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Top Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=len(names))
@@ -141,7 +152,7 @@ def fig_transitions(changes: dict[int, dict[str, np.ndarray]]) -> Figure:
                      labels=[c.capitalize() for c in CHANGES], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Top Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=3)
@@ -188,7 +199,7 @@ def fig_label_scores(labels: Labels) -> Figure:
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # chance: half of the examples are active
         ax.set_title(f"({letter}) {title}")
         ax.grid(axis="y")
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Detection Accuracy (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=2)
@@ -205,7 +216,7 @@ def fig_label_categories(labels: Labels) -> Figure:
                      labels=[names[c] for c in CATEGORIES], linewidth=0)
         ax.set_title(f"({letter}) {title}")
         ax.set_ylim(0, 100)
-        _step_axis(ax, steps)
+        _step_axis(ax, steps, tokens=PYTHIA_TOKENS)
     axes[0].set_ylabel("Labelled Features (%)")
     handles, legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, legend, loc="outside upper center", ncols=len(CATEGORIES))
@@ -258,6 +269,7 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(args.figs)
     out.mkdir(parents=True, exist_ok=True)
     figures = {"feat_classes": fig_classes(meta, labels)}
+    figures |= {f"feat_classes-s{share:g}": fig_classes(meta, relabel(args.run, share)) for share in SHARES if share != 0.5}
     if args.svd:
         figures["feat_transitions"] = fig_transitions(transitions(meta, labels, args.svd))
     if args.labels:

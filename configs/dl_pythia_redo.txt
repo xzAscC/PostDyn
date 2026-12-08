@@ -1,0 +1,4 @@
+EleutherAI/pythia-2.8b step51000 =shards
+EleutherAI/pythia-12b step56000 =auto
+EleutherAI/pythia-12b step57000 =auto
+EleutherAI/pythia-12b step59000 =auto

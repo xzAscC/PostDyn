@@ -3,6 +3,7 @@
   {
    "name": "stage1",
    "short": "Pre 1",
+   "tokens_per_step": 4194304,
    "title": "Pretraining, Stage 1",
    "points": [
     {
@@ -100,6 +101,7 @@
   {
    "name": "stage2",
    "short": "Pre 2",
+   "tokens_per_step": 2097152,
    "title": "Pretraining, Stage 2",
    "points": [
     {
@@ -132,6 +134,7 @@
   {
    "name": "stage3",
    "short": "Pre 3",
+   "tokens_per_step": 4194304,
    "title": "Pretraining, Stage 3",
    "points": [
     {

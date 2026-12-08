@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 from safetensors.torch import load_file, save_file
@@ -450,8 +451,29 @@ def test_runner_follows_a_chain_of_llama_style_checkpoints(tmp_path: Path) -> No
     assert [(title, len(run)) for title, run in found] == [("Toy", 3)]
     classes, overlap = plot.fig_classes(found), plot.fig_overlap(found)
     assert len(classes.axes) == 4 and all(ax.get_xlim() == (0.0, 2.0) for ax in classes.axes)      # W, dW of down, OV
-    assert len(classes.axes[0].patches) == 2 * 5 and len(classes.axes[2].patches) == 1 * 5      # dW: one segment less
+    assert all(len(ax.collections) == 5 for ax in classes.axes)      # one shape per class in every row
+    rows = importlib.import_module("scripts.plot_svd_dynamics").W_ROWS
+    only_w = plot.fig_classes(found, rows=rows)      # the "-wt" figures: the rows of W_t alone
+    assert [ax.get_ylabel().split("\n")[0] for ax in only_w.axes] == ["MLP $W_{down}$, $W_t$", "Attention OV, $W_t$"]
+    assert only_w.get_figheight() < classes.get_figheight() == pytest.approx(4.4)
+    dynamics = importlib.import_module("scripts.plot_svd_dynamics")
+    blocks = {kind: dynamics.class_segments(found[0][1], "down", kind) for kind in ("W", "dW")}
+    assert np.isnan(blocks["W"]).any(1).tolist() == [False, False]
+    assert np.isnan(blocks["dW"]).any(1).tolist() == [True, False]      # dW: the first segment stays empty
+    assert blocks["W"].sum(1) == pytest.approx([1.0, 1.0])
+    redone = dynamics.rethreshold(found[0][1], tmp_path / "out", 0.5)      # a chain's run: the same counts
+    in_tokens = plot.fig_classes(found, tokens={"Toy": 1000})      # the step of each segment's end, in tokens
+    assert [t.get_text() for t in in_tokens.axes[-1].get_xticklabels()] == ["9000"]
+    assert [r["matrices"] for r in redone] == [r["matrices"] for r in found[0][1]]
     assert len(overlap.axes) == 1 and len(overlap.axes[0].lines) == 2
+    # the rest of experiment a for chains: overlap with the previous checkpoint, half step, spectrum
+    prev = plot.fig_overlap_prev(found)
+    assert len(prev.axes) == 4 + 1 and all(len(ax.lines) == 2 for ax in prev.axes[:4])      # a line per layer; bar
+    half = plot.fig_halfstep(found)
+    assert len(half.axes) == 2 and all(len(ax.lines) == 2 for ax in half.axes)      # W_t, dW_t; W_down and OV
+    assert set(half.axes[0].lines[0].get_ydata()) <= {0, 1, 2}      # in a chain: the index of the checkpoint
+    spectrum = plot.fig_spectrum([(title, records, tmp_path / "out") for title, records in found])
+    assert len(spectrum.axes) == 2 and len({len(ax.lines) for ax in spectrum.axes} - {0}) == 1      # layers 0, 1
     # the rounding check reads the first segment of the same chain
     check = importlib.import_module("scripts.check_bf16_rounding")
     check.main(["--chain", str(chains), "toy", "--output", str(tmp_path / "bf16.jsonl"), "--scales", "1", "0.01",
@@ -476,24 +498,41 @@ def test_plots_are_written_from_a_run_and_the_helpers_read_it(tmp_path: Path) ->
     assert steps == [1, 2, 4, 8] and shares.shape == (4, 5)
     assert shares.sum(1) == pytest.approx(1.0)
     assert plots.per_layer(records[-1], "ov", "W", "overlap_final", 2) == pytest.approx([1.0, 1.0])
+    # other thresholds on p_j: redone from the saved tensors; the run's own one gives the run's counts
+    assert [r["matrices"] for r in plots.rethreshold(records, out, 0.5)] == [r["matrices"] for r in records]
+    strict = plots.rethreshold(records, out, 1.01)      # no p_j reaches it: every unmatched component is new
+    matches = [m for r in strict for e in r["matrices"].values() for kind in ("W", "dW")
+               for tau, m in e.get(kind, {}).get("match", {}).items() if float(tau) >= 0.5]
+    assert matches and all(m["mixed"] == 0 for m in matches)
+    assert plots.class_variant("0.5", 0.5) == "" and plots.class_variant("0.3", 0.25, linear=True) == "-lin-t0.3-p0.25"
+    chains = importlib.import_module("scripts.plot_update_shares")
+    assert chains.fig_classes([("", records)], log=True, linear=True).axes[0].get_xscale() == "linear"
+    assert [plots.token_label(t) for t in (2.1e6, 1e9, 4.19e9, 42e9, 1.3e12)] == ["2.1M", "1B", "4.2B", "42B", "1.3T"]
+    in_tokens = chains.fig_classes([("", records)], log=True, tokens={"": 3e8})      # ticks at powers of ten
+    assert [t.get_text() for t in in_tokens.axes[3].get_xticklabels()] == ["0", "1B"]
     plots.main([str(out), "--figs", str(figs)])
-    assert sorted(p.name for p in figs.iterdir()) == [
-        "svd_classes.pdf", "svd_halfstep.pdf", "svd_overlap.pdf", "svd_shares.pdf", "svd_spectrum.pdf"]
+    variants = {f"svd_classes{plots.class_variant(str(tau), inside, linear)}.pdf"
+                for tau in plots.TAUS for inside in plots.INSIDES for linear in (False, True)}
+    assert len(variants) == 18 and "svd_classes.pdf" in variants
+    only_w = {name.replace("svd_classes", "svd_classes-wt") for name in variants}      # e.g. svd_classes-wt-lin.pdf
+    assert sorted(p.name for p in figs.iterdir()) == sorted(variants | only_w | {
+        "svd_halfstep.pdf", "svd_overlap.pdf", "svd_overlap_final.pdf", "svd_shares.pdf", "svd_spectrum.pdf"})
 
 
 def test_the_shares_map_leaves_a_gap_between_segments_empty() -> None:
     import numpy as np
 
-    plots = importlib.import_module("scripts.plot_svd_dynamics")
+    chains = importlib.import_module("scripts.plot_update_shares")
     share = {f"L{layer}.{part}": 0.25 for layer in range(2) for part in ("attn", "mlp")}
 
     def record(prev: int, step: int) -> dict[str, object]:
         return {"step": step, "prev": prev, "shares": {"q": share, "share": share}, "matrices": {"L0.down": {}, "L1.down": {}}}
 
     # step 4 was excluded: the record of step 8 has no shares, and the segment 8 -> 16 starts after a gap
-    records = [record(0, 1), record(1, 2), {"step": 8, "prev": 4, "matrices": {"L0.down": {}, "L1.down": {}}}, record(8, 16)]
-    fig = plots.fig_shares(records)
-    mesh = fig.axes[0].collections[0]
+    records = [{"step": 0, "matrices": {}}, record(0, 1), record(1, 2),
+               {"step": 8, "prev": 4, "matrices": {"L0.down": {}, "L1.down": {}}}, record(8, 16)]
+    fig = chains.fig_shares([("", chains.segments_of(records))], log=True)
+    mesh = fig.axes[1].collections[0]      # fig.axes[0] holds the attention's part of the update
     assert mesh.get_coordinates()[0, :, 0].tolist() == [0.5, 1, 2, 8, 16]
     assert np.ma.getmaskarray(mesh.get_array()).reshape(2, 4)[:, 2].all()      # the column 2 -> 8 is not drawn
     assert not np.ma.getmaskarray(mesh.get_array()).reshape(2, 4)[:, [0, 1, 3]].any()

@@ -108,6 +108,28 @@ def test_figure_has_one_column_per_drawn_chain_and_one_cell_per_segment(tmp_path
     fig = plot.fig_shares(chains)
     assert len(fig.axes) == 3 * 2 + 1      # per chain the attention's part and two heat maps; the colour bar
     assert [ax.get_xlim() for ax in fig.axes[4:6]] == [(0.0, 3.0), (0.0, 1.0)]      # one cell per segment
+    # the heat maps hold the share s itself (sums to 1 over the four groups), not a multiple of an even split
+    cells = fig.axes[2].collections[0].get_array()
+    assert (float(cells.min()), float(cells.max())) == pytest.approx((0.375, 0.375))
+    bar = fig.axes[-1]
+    assert bar.get_ylabel() == "Update Share s (%)"
+    assert [t.get_text() for t in bar.get_yticklabels()] == ["6.2", "12", "25 = 1/4", "50", "100"]
+
+
+def test_long_chains_name_fewer_checkpoints_so_labels_do_not_overlap(tmp_path: Path) -> None:
+    plot = importlib.import_module("scripts.plot_update_shares")
+    share = {"L0.attn": 0.25, "L1.attn": 0.25, "L0.mlp": 0.25, "L1.mlp": 0.25}
+
+    def chain(count: int) -> list[dict[str, object]]:
+        return [{"prev": 10 * i, "step": 10 * (i + 1), "shares": {"q": share, "share": share}} for i in range(count)]
+
+    short = plot.fig_shares([("A", chain(9))])
+    assert len([t for t in short.axes[2].get_xticklabels() if t.get_text()]) == 3      # every fourth of nine
+    long = plot.fig_shares([("A", chain(190)), ("B", chain(30))])
+    named = [t.get_text() for t in long.axes[4].get_xticklabels() if t.get_text()]
+    every = plot._every([("A", [0] * 191), ("B", [0] * 31)])
+    assert every == 14 and len(named) == len(range(189, -1, -every)) == 14      # spaced as in SPACED cells
+    assert named[-1] == "1.9k"      # still counted from the last checkpoint
 
 
 def test_a_pickled_checkpoint_gets_a_safetensors_copy(tmp_path: Path) -> None:

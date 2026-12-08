@@ -1,0 +1,3 @@
+EleutherAI/pythia-2.8b step25000 =shards
+EleutherAI/pythia-2.8b step27000 =shards
+EleutherAI/pythia-2.8b step28000 =shards

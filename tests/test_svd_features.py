@@ -176,8 +176,14 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     changes = plots.transitions(meta, labels, out)
     assert list(changes) == [1, 2]
     assert changes[2]["down"].sum() == 2 * 3 * 2 and changes[2]["ov"].sum() == 2 * 4 * 1 * 2      # both sides of every top component
+    # another threshold on the class share: 0.5 gives the saved labels back; a higher one keeps a subset of them
+    assert all(torch.equal(plots.relabel(feats, 0.5)[step], labels[step].long()) for step in labels)
+    for step, high in plots.relabel(feats, 0.9).items():
+        kept = high != NOT_SPECIFIC
+        assert torch.equal(high[kept], labels[step].long()[kept])
     plots.main([str(feats), "--svd", str(out), "--figs", str(figs)])
-    assert sorted(p.name for p in figs.iterdir()) == ["feat_classes.pdf", "feat_transitions.pdf"]
+    assert sorted(p.name for p in figs.iterdir()) == ["feat_classes-s0.7.pdf", "feat_classes-s0.9.pdf", "feat_classes.pdf",
+                                                      "feat_transitions.pdf"]
     # several models side by side: this run twice, once with its features (the folder <run>-features) and once without
     sizes = importlib.import_module("scripts.plot_svd_sizes")
     _ = feats.rename(tmp_path / "svd-features")
@@ -190,6 +196,39 @@ def test_plots_follow_the_classes_and_their_changes(tmp_path: Path) -> None:
     assert [len(ax.lines) for ax in fig.axes] == [3, 2, 2, 1, 1, 2]      # the even split; features of one model only
     sizes.main([str(out), str(tmp_path / "other"), "--figs", str(figs)])
     assert (figs / "svd_sizes.pdf").is_file()
+    # the Pythia sizes next to models trained in stages (records of run_update_shares.py)
+    share = {"L0.attn": 0.3, "L0.mlp": 0.7}
+    record = lambda p, s: {"prev": p, "step": s, "shares": {"q": share, "share": share}}      # noqa: E731
+    (tmp_path / "staged").mkdir()
+    (tmp_path / "staged" / "pre.jsonl").write_text("".join(json.dumps(record(p, s)) + "\n" for p, s in ((1000, 2000), (0, 1000))))
+    (tmp_path / "staged" / "dpo.jsonl").write_text(json.dumps(record(0, 1)) + "\n")
+    config = {"chains": [{"name": "pre", "short": "Pre 1", "points": []}, {"name": "dpo", "short": "DPO", "points": []}]}
+    (tmp_path / "staged.json").write_text(json.dumps(config))
+    fig = sizes.fig_families({"small": out}, {"Other 1B": sizes.chains_plot.load(tmp_path / "staged", config)})
+    pre, dpo = fig.axes[2], fig.axes[2 + sizes.STAGES.index("DPO")]
+    assert len(fig.axes) == 2 * (2 + len(sizes.STAGES))      # rows log and linear: Pythia, a gap, one per stage
+    assert list(pre.lines[0].get_xdata()) == [0.5, 1] and list(pre.lines[0].get_ydata()) == pytest.approx([30, 30])      # by progress
+    assert list(dpo.lines[0].get_xdata()) == [0, 1]      # one segment without steps: across the column
+    staged = sizes.chains_plot.load(tmp_path / "staged", config)
+    one = sizes.fig_families({"small": out, "large": out}, {"Other 1B": staged}, rows=("linear",), split=None)
+    assert len(one.axes) == 2 + len(sizes.STAGES)      # one row: the linear axis only
+    assert one.axes[2].get_xscale() == "linear" and list(one.axes[2].lines[0].get_xdata()) == [0.5, 1]
+    assert any("r}$ = 1.00" in t.get_text() for t in one.axes[0].texts)      # one r over the whole run
+    same, mirrored = ([1, 2, 3, 4], [0.1, 0.3, 0.2, 0.4]), ([1, 2, 3, 4], [0.4, 0.2, 0.3, 0.1])
+    assert sizes.size_similarity([same, same], 2) == pytest.approx((1, 1))      # r of the phases before and after
+    assert sizes.size_similarity([same, mirrored], 2)[1] == pytest.approx(-1)
+    assert sizes.pair_r([same, mirrored], sizes.common_steps([same, mirrored])) == pytest.approx(-1)
+    shifted = ([2, 3, 4, 5], [0.3, 0.2, 0.4, 0.5])      # x of one curve at other places: compared where both are
+    assert sizes.aligned_r(same, same) == pytest.approx(1)
+    assert sizes.aligned_r(same, mirrored) == pytest.approx(-1)
+    assert sizes.aligned_r(same, shifted) == pytest.approx(1)      # both read 0.3, 0.2, 0.4 at x = 2, 3, 4
+    assert sizes.mean_aligned_r([same, mirrored]) == pytest.approx(-1)      # one pair: its r
+    assert sizes.mean_aligned_r([same, same, mirrored]) == pytest.approx(-1 / 3)      # pairs: 1, -1, -1
+    sizes.main([str(out), "--figs", str(figs), "--chains", f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
+    assert all((figs / f"svd_families{suffix}.pdf").is_file() for suffix in ("", "-log", "-lin"))
+    sizes.main([str(out), "--figs", str(tmp_path / "whole"), "--whole", "--chains",
+                f"Other 1B={tmp_path / 'staged'}:{tmp_path / 'staged.json'}"])
+    assert (tmp_path / "whole" / "svd_families-lin.pdf").is_file()
     # a checkpoint that does not belong to the run: left out, and the next step is not compared with it
     for run in (out, tmp_path / "svd-features"):
         (run / "excluded.json").write_text("[1]")
