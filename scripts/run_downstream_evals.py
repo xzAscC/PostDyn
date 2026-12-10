@@ -14,7 +14,8 @@ For each step it writes:
 The record is written after its items, so a step with a record is complete. --part i/n takes every n-th step
 of an order in which every prefix is spread evenly over the steps, so that a run cut short still covers the
 whole range; a job evaluates only steps without a record in any records-*.jsonl of the folder, and stops before
-a step that would not end within --stop-after seconds.
+a step that would not end within --stop-after seconds. A folder holds one configuration (CONFIG): a record
+made with another one stops the run.
 
 Environment: a separate venv from configs/lmeval_requirements.txt (lm-eval needs transformers 4.x; datasets 3.x
 runs the loading scripts of LogiQA and WikiText).
@@ -140,16 +141,33 @@ def summarize(results: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     return {"n_shot": dict(results.get("n-shot", {})), "tasks": tasks}, items
 
 
-def done_steps(folder: Path) -> set[int]:
-    """Steps with a record in any part's records file."""
-    return {r["step"] for f in folder.glob("records-*.jsonl") for r in read_jsonl(f)}
+CONFIG = ("model", "dtype", "limit", "batch_size", "rolling_batch_size", "tokenizer_revision", "lm_eval",
+          "transformers")      # what a record's numbers depend on; one folder holds one configuration
+
+
+def done_steps(folder: Path, meta: dict[str, Any] | None = None) -> set[int]:
+    """Steps with a record in any part's records file. With meta, a record made with another configuration (a
+    smoke test with --limit, another batch size, ...) stops the run: its step would count as done."""
+    steps = set()
+    for file in folder.glob("records-*.jsonl"):
+        for record in read_jsonl(file):
+            if meta is not None:
+                other = {key: (record.get(key), meta.get(key)) for key in CONFIG if record.get(key) != meta.get(key)}
+                if other:
+                    raise ValueError(f"{file} has step {record['step']} with another configuration "
+                                     f"(record, this run): {other}; use another --output")
+            steps.add(record["step"])
+    return steps
 
 
 def _write_items(path: Path, items: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
-    with gzip.open(temporary, "wt", encoding="utf-8") as handle:
-        json.dump(items, handle)
+    with open(temporary, "wb") as raw:
+        with gzip.open(raw, "wt", encoding="utf-8") as handle:
+            json.dump(items, handle)
+        raw.flush()
+        os.fsync(raw.fileno())
     os.replace(temporary, path)
 
 
@@ -159,7 +177,7 @@ def run(steps: list[int], output: Path, part: str, evaluate: Callable[[int], dic
     tag = f"p{part.split('/')[0]}"
     records = output / f"records-{tag}.jsonl"
     read_jsonl(records, repair=True)       # only this job writes it: cut a line a killed job left half-written
-    done = done_steps(output)
+    done = done_steps(output, meta)
     todo = [step for step in part_of(steps, part) if step not in done]
     print(f"[{tag}] {len(todo)} steps to do", flush=True)
     start, longest = clock(), 0.0
@@ -244,11 +262,14 @@ def main(argv: list[str] | None = None) -> None:
     output = Path(args.output)
     with tee_log(output):
         import lm_eval
+        import torch
         import transformers
 
         print(f"{time.strftime('%F %T')} {args.model} part {args.part} -> {output} ({vars(args)})", flush=True)
-        meta = {"model": args.model, "dtype": args.dtype, "limit": args.limit, "lm_eval": lm_eval.__version__,
-                "transformers": transformers.__version__}
+        meta = {"model": args.model, "dtype": args.dtype, "limit": args.limit, "batch_size": args.batch_size,
+                "rolling_batch_size": args.rolling_batch_size, "tokenizer_revision": args.tokenizer_revision,
+                "lm_eval": lm_eval.__version__, "transformers": transformers.__version__,
+                "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else "cpu"}
         run(parse_steps(args.steps), output, args.part, make_evaluate(args), meta, stop_after=args.stop_after)
 
 

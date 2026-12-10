@@ -20,6 +20,8 @@ ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
 MODEL=$1 PARTS=$2
 shift 2
 export HF_HOME=/fs/scratch/PAS2324/zhu.3944/hf HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+# datasets 3.x cannot read what datasets 4.x (the project's env) caches: lm-eval's task data has its own cache
+export HF_DATASETS_CACHE=/fs/scratch/PAS2324/zhu.3944/hf/datasets-lmeval
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 LIMIT=$(squeue -h -j "${SLURM_JOB_ID:-0}" -o %L 2>/dev/null || true)     # time left, [d-]hh:mm:ss or mm:ss
 SECONDS_LEFT=$(python3 -c "

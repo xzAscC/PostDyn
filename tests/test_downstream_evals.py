@@ -130,3 +130,13 @@ def test_run_stops_before_a_step_that_would_not_fit_in_the_time_left(tmp_path: P
 
     de.run([1000, 2000, 3000], tmp_path, "0/1", evaluate, meta={}, stop_after=240.0, clock=lambda: next(clock))
     assert len(de.done_steps(tmp_path)) == 1
+
+
+def test_run_refuses_a_folder_with_records_of_another_configuration(tmp_path: Path):
+    de.run([1000, 2000], tmp_path, "0/1", lambda step: fake_results(step), meta={"model": "m", "limit": 20})
+    with pytest.raises(ValueError, match="another configuration"):
+        de.run([1000, 2000, 3000], tmp_path, "0/1", lambda step: fake_results(step), meta={"model": "m", "limit": None})
+    # a key outside CONFIG (the GPU's name) may differ
+    de.run([1000, 2000, 3000], tmp_path, "0/1", lambda step: fake_results(step),
+           meta={"model": "m", "limit": 20, "gpu": "other"})
+    assert de.done_steps(tmp_path) == {1000, 2000, 3000}
