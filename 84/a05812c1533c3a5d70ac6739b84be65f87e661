@@ -1,0 +1,21 @@
+scripts/run_downstream_evals.py
+  s_ff8971fa545901::t_9ef28d62f19798 199-200,236,239-240
+scripts/run_downstream_evals_osc.sh
+  s_ff8971fa545901::t_a44a8bee059ec3 40-41,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "84a05812c1533c3a5d70ac6739b84be65f87e661",
+  "prompts": {},
+  "sessions": {
+    "s_ff8971fa545901": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dde7d7fc-5927-42a7-b991-8d500edb3f4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
