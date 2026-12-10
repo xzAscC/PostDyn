@@ -1,0 +1,25 @@
+configs/lmeval_requirements.txt
+  s_ff8971fa545901::t_d1f5bd9e87fee8 4
+scripts/run_downstream_evals.py
+  s_ff8971fa545901::t_eb9b64713fc9bd 17-18,144-160,166-170,180,265,269-272
+scripts/run_downstream_evals_osc.sh
+  s_ff8971fa545901::t_cad69ebae72a56 23-24
+tests/test_downstream_evals.py
+  s_ff8971fa545901::t_1dcb149954cb9a 133-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e654dc53b56b56d4d28ae81ecd6f25c70f2086c9",
+  "prompts": {},
+  "sessions": {
+    "s_ff8971fa545901": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dde7d7fc-5927-42a7-b991-8d500edb3f4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
