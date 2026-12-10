@@ -37,10 +37,12 @@ STOP=()
 if [ "$SECONDS_LEFT" -gt 1200 ]; then STOP=(--stop-after $((SECONDS_LEFT - 600))); fi
 IFS=, read -r -a PART_LIST <<< "$PARTS"
 export OMP_NUM_THREADS=$(( ${SLURM_CPUS_PER_TASK:-16} / ${#PART_LIST[@]} > 0 ? ${SLURM_CPUS_PER_TASK:-16} / ${#PART_LIST[@]} : 1 ))
+SHARE=()      # the parts share the GPU's memory: each caps its own (a 3.9 GB batch of 3 processes ran out of 16 GB)
+if [ "${#PART_LIST[@]}" -gt 1 ]; then SHARE=(--memory-fraction "$(python3 -c "print(0.95 / ${#PART_LIST[@]})")"); fi
 PIDS=()
 for PART in "${PART_LIST[@]}"; do
     python scripts/run_downstream_evals.py --model "EleutherAI/$MODEL" --part "$PART" \
-        --output "$ROOT/results/downstream/$MODEL" "${STOP[@]}" "$@" &
+        --output "$ROOT/results/downstream/$MODEL" "${STOP[@]}" "${SHARE[@]}" "$@" &
     PIDS+=($!)
 done
 STATUS=0

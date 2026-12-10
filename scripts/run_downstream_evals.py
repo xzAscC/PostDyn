@@ -196,6 +196,8 @@ def make_evaluate(args: argparse.Namespace) -> Callable[[int], dict[str, Any]]:
     loaded = [(manager.load(TASKS), args.batch_size), (manager.load(ROLLING), args.rolling_batch_size)]
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.tokenizer_revision)
     dtype = getattr(torch, args.dtype)
+    if args.memory_fraction:
+        torch.cuda.set_per_process_memory_fraction(args.memory_fraction)
 
     def gold_index(task: Any, doc: dict[str, Any]) -> int:
         """The correct choice as lm-eval's multiple-choice scoring finds it (api/task.py, process_results)."""
@@ -231,9 +233,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output", required=True)
     parser.add_argument("--dtype", default="float32")
     parser.add_argument("--tokenizer-revision", default="main")
-    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--rolling-batch-size", type=int, default=4)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--memory-fraction", type=float,
+                        help="cap on this process's share of GPU memory, when several parts share one GPU")
     parser.add_argument("--limit", type=int, help="examples per task: only for a smoke test")
     parser.add_argument("--stop-after", type=float, help="seconds; no step starts that would end after it")
     args = parser.parse_args(argv)
