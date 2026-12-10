@@ -269,7 +269,7 @@ def main(argv: list[str] | None = None) -> None:
         meta = {"model": args.model, "dtype": args.dtype, "limit": args.limit, "batch_size": args.batch_size,
                 "rolling_batch_size": args.rolling_batch_size, "tokenizer_revision": args.tokenizer_revision,
                 "lm_eval": lm_eval.__version__, "transformers": transformers.__version__,
-                "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else "cpu"}
+                "gpu": torch.cuda.get_device_name() if args.device.startswith("cuda") else args.device}
         run(parse_steps(args.steps), output, args.part, make_evaluate(args), meta, stop_after=args.stop_after)
 
 

@@ -14,7 +14,8 @@
 # comma-separated list, run side by side on the one GPU. A job that stops (its time, preemption) continues when
 # submitted again. Partition and time come from the sbatch command line; no step starts that would end in the
 # last 10 minutes of the job.
-# Usage: sbatch -M pitzer --partition=gpu --time=3:00:00 scripts/run_downstream_evals_osc.sh pythia-70m 0/3,1/3,2/3 [args]
+# Usage: sbatch -M pitzer --partition=gpu --time=3:00:00 scripts/run_downstream_evals_osc.sh pythia-70m 0/4,1/4 [args]
+# (at most two parts on a 16 GB V100: with three, each gets 4.99 GiB and a batch of 16 needs 5.05 GiB)
 set -euo pipefail
 ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
 MODEL=$1 PARTS=$2
