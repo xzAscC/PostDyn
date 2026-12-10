@@ -1,0 +1,22 @@
+scripts/plot_downstream_evals.py
+  s_ff8971fa545901::t_55d3c15587541b 1-108
+  s_ff8971fa545901::t_1f8fb4113786a9 109-112
+tests/test_plot_downstream_evals.py
+  s_ff8971fa545901::t_36c0eba9e5f3af 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5549120f49f6103902ccb0f7bc63f16694b2b327",
+  "prompts": {},
+  "sessions": {
+    "s_ff8971fa545901": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dde7d7fc-5927-42a7-b991-8d500edb3f4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
