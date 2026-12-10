@@ -3,19 +3,21 @@
 #SBATCH --account=PAS2324
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=32G
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=64G
 #SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_svd/logs/evals-%j.out
 #SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_svd/logs/evals-%j.err
 
-# One part of the downstream evaluations of one Pythia model (scripts/run_downstream_evals.py), offline: the
-# checkpoints, the tokenizer and the task data must already be in the scratch cache. A job that stops (its time,
-# preemption) continues when submitted again. Partition and time come from the sbatch command line; no step
-# starts that would end in the last 10 minutes of the job.
-# Usage: sbatch -M pitzer --partition=gpu --time=3:00:00 scripts/run_downstream_evals_osc.sh pythia-160m 0/2 [args]
+# Parts of the downstream evaluations of one Pythia model (scripts/run_downstream_evals.py), offline: the
+# checkpoints, the tokenizer and the task data must already be in the scratch cache. Most of a step is CPU work
+# in lm-eval (a 14m step takes 125 s on a Pitzer V100 node, a 410m step 346 s), so several parts, given as a
+# comma-separated list, run side by side on the one GPU. A job that stops (its time, preemption) continues when
+# submitted again. Partition and time come from the sbatch command line; no step starts that would end in the
+# last 10 minutes of the job.
+# Usage: sbatch -M pitzer --partition=gpu --time=3:00:00 scripts/run_downstream_evals_osc.sh pythia-70m 0/3,1/3,2/3 [args]
 set -euo pipefail
 ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
-MODEL=$1 PART=$2
+MODEL=$1 PARTS=$2
 shift 2
 export HF_HOME=/fs/scratch/PAS2324/zhu.3944/hf HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -28,11 +30,20 @@ set +u  # the venv activate script reads unset variables
 # shellcheck disable=SC1091
 source "$ROOT/venv-lmeval/bin/activate"
 set -u
-echo "job ${SLURM_JOB_ID:-local} on $(hostname): $MODEL part $PART, ${SECONDS_LEFT} s left"
+echo "job ${SLURM_JOB_ID:-local} on $(hostname): $MODEL parts $PARTS, ${SECONDS_LEFT} s left"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo "no GPU"
 cd "$ROOT/code"
 STOP=()
 if [ "$SECONDS_LEFT" -gt 1200 ]; then STOP=(--stop-after $((SECONDS_LEFT - 600))); fi
-python scripts/run_downstream_evals.py --model "EleutherAI/$MODEL" --part "$PART" \
-    --output "$ROOT/results/downstream/$MODEL" "${STOP[@]}" "$@"
-echo "=== evals stopped $(date -Is) ==="
+IFS=, read -r -a PART_LIST <<< "$PARTS"
+export OMP_NUM_THREADS=$(( ${SLURM_CPUS_PER_TASK:-16} / ${#PART_LIST[@]} > 0 ? ${SLURM_CPUS_PER_TASK:-16} / ${#PART_LIST[@]} : 1 ))
+PIDS=()
+for PART in "${PART_LIST[@]}"; do
+    python scripts/run_downstream_evals.py --model "EleutherAI/$MODEL" --part "$PART" \
+        --output "$ROOT/results/downstream/$MODEL" "${STOP[@]}" "$@" &
+    PIDS+=($!)
+done
+STATUS=0
+for PID in "${PIDS[@]}"; do wait "$PID" || STATUS=1; done
+echo "=== evals stopped $(date -Is), status $STATUS ==="
+exit "$STATUS"
