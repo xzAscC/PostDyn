@@ -1,0 +1,7 @@
+# Environment of scripts/run_downstream_evals.py, apart from the project's (lm-eval needs transformers 4.x;
+# datasets 3.x still runs the loading scripts of LogiQA and WikiText). torch 2.9 cu128 has kernels for the V100.
+#   uv venv --python 3.12 <venv> && VIRTUAL_ENV=<venv> uv pip install -r configs/lmeval_requirements.txt --torch-backend=cu128
+lm-eval[hf]==0.4.13
+transformers==4.57.1
+datasets==3.6.0
+torch==2.9.0
