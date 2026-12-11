@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+import pytest
+
+from scripts.plot_svd_dynamics import PYTHIA_TOKENS
+from scripts.plot_tokens_per_param import PARAMS, main, on_axis
+
+# hidden size and layers of each size, from its config.json (the MLP is 4 d wide)
+SHAPES = {"14m": (128, 6), "31m": (256, 6), "70m": (512, 6), "160m": (768, 12), "410m": (1024, 24),
+          "1b": (2048, 16), "1.4b": (2048, 24), "2.8b": (2560, 32), "6.9b": (4096, 32), "12b": (5120, 36)}
+VOCAB = {"6.9b": 50432, "12b": 50688}      # the others 50304
+
+
+@pytest.mark.parametrize("size", list(SHAPES))
+def test_params_follow_the_config(size: str) -> None:
+    d, layers = SHAPES[size]
+    ff = 4 * d
+    inner = layers * (4 * d * d + 2 * d * ff + 9 * d + ff) + 2 * d
+    assert PARAMS[size] == (inner + 2 * VOCAB.get(size, 50304) * d, inner)
+
+
+def test_on_axis_divides_the_tokens_by_the_parameters() -> None:
+    curves = {"70m": ([1000, 2000], [0.6, 0.5])}
+    assert on_axis(curves, per_param=False) == [([1000 * PYTHIA_TOKENS, 2000 * PYTHIA_TOKENS], [0.6, 0.5])]
+    (x, _), = on_axis(curves, per_param=True)      # all parameters by default
+    assert x == pytest.approx([1000 * PYTHIA_TOKENS / 70_426_624, 2000 * PYTHIA_TOKENS / 70_426_624])
+    (x, _), = on_axis(curves, per_param=True, embeddings=False)
+    assert x == pytest.approx([1000 * PYTHIA_TOKENS / 18_915_328, 2000 * PYTHIA_TOKENS / 18_915_328])
+
+
+STEPS = [2**k for k in range(10)] + list(range(1000, 6000, 1000))
+
+
+def _run(root: Path, size: str, shift: float) -> Path:
+    """A run whose attention's part is the same bump at step 64 for every size, shifted up by `shift`."""
+    run = root / f"pythia-{size}-pass"
+    run.mkdir()
+    records = []
+    for prev, step in zip([0, *STEPS], STEPS):
+        attn = 0.4 + shift + 0.2 * math.exp(-((math.log(step) - math.log(64)) ** 2))
+        records.append({"final": 143000, "step": step, "prev": prev,
+                        "shares": {"q": {"L0.attn": 1.0, "L0.mlp": 1.0}, "share": {"L0.attn": attn, "L0.mlp": 1 - attn}}})
+    (run / "steps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    return run
+
+
+def test_main_aligns_by_tokens_and_by_tokens_per_parameter(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # given out of order; the curves are the same in tokens, so they agree fully there and less per parameter
+    runs = [str(_run(tmp_path, size, shift)) for size, shift in (("1.4b", 0.1), ("410m", 0.0), ("1b", 0.05))]
+    main([*runs, "--figs", str(tmp_path / "figs")])
+    assert sorted(f.name for f in (tmp_path / "figs").iterdir()) == ["pythia-tokens_per_param-1b.svg",
+                                                                    "pythia-tokens_per_param.svg"]
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("3 sizes from 410m") and lines[1].startswith("2 sizes from 1b")
+    for line in lines:
+        rs = dict(re.findall(r"(tokens|per parameter|outside the embeddings) (-?[\d.]+)", line))
+        assert float(rs["tokens"]) == pytest.approx(1.0)
+        assert float(rs["per parameter"]) < 0.95 and float(rs["outside the embeddings"]) < 0.95
+
+
+def test_main_refuses_a_size_without_a_parameter_count(tmp_path: Path) -> None:
+    runs = [str(_run(tmp_path, size, 0.0)) for size in ("70m", "70m-deduped")]
+    with pytest.raises(SystemExit):
+        main([*runs, "--figs", str(tmp_path / "figs")])
+
+
+ALL = ["0.001", "0.01", "0.1", "1", "10", "100", "1000", "10000"]
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+@pytest.mark.parametrize(("most", "labels"), [(None, ALL), (8, ALL),
+                                              (5, ["", "0.01", "", "1", "", "100", "", "10000"]),
+                                              (4, ["", "0.01", "", "1", "", "100", "", "10000"]),
+                                              (3, ["0.001", "", "", "1", "", "", "1000", ""])])
+def test_decade_ticks_label_every_decade_or_every_second(axis: str, most: int | None, labels: list[str]) -> None:
+    import matplotlib.pyplot as plt
+
+    from scripts.plot_tokens_per_param import _decade_ticks
+
+    fig, ax = plt.subplots()
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(7e-4, 2e4)      # eight decades, as tokens per parameter from step 1
+    ax.set_ylim(7e-4, 2e4)
+    getattr(ax, f"set_{'y' if axis == 'x' else 'x'}lim")(1, 2)      # the other axis has no decade to label
+    _decade_ticks(ax, lambda v: f"{v:g}", axis=axis, most=most)
+    which = getattr(ax, f"{axis}axis")
+    texts = [t.get_text() for t in which.get_ticklabels()]
+    minor = which.get_minorticklocs()
+    plt.close(fig)
+    assert texts == labels and len(minor) == 0
+
+
+def test_pairs_need_min_shared_points_of_each_curve_in_their_shared_range() -> None:
+    from scripts.plot_tokens_per_param import MIN_SHARED, shared_pairs
+    x = [float(v) for v in range(1, 11)]
+    for shift, counts in ((10 - MIN_SHARED, True), (11 - MIN_SHARED, False)):
+        # shifted by `shift`, the two curves share 10 - shift points each
+        assert bool(shared_pairs([(x, x), ([v + shift for v in x], x)])) is counts
+    far = ([v * 100 for v in x], x)      # from 100 on: shares nothing with the others
+    assert shared_pairs([(x, x), (x, x[::-1]), far]) == [(0, 1)]
+
+
+def test_both_axes_compare_the_same_pairs_and_differ_in_their_r() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 16)]
+    bump = [float(-(k - 8) ** 2) for k in range(1, 16)]
+    # 14m and 31m share their tokens but, at about 2x the parameters, half of the per-parameter axis; 2.8b shares
+    # none of it with either, so of the three pairs only one counts on either axis. The same bump in steps lines
+    # up fully by tokens and not per parameter.
+    found = {size: {("t", "m"): (steps, bump)} for size in ("14m", "31m", "2.8b")}
+    (by_tokens,), (per_param,) = panel_rs(found, "t", "m", per_param=False), panel_rs(found, "t", "m", per_param=True)
+    assert by_tokens == pytest.approx(1.0) and per_param < 0.5
+
+
+def test_a_pair_flat_on_one_axis_is_left_out_on_both() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 31)]
+    # 14m is flat over its first 15 checkpoints, beyond the per-parameter range 31m shares with it, but not overall
+    flat_start = [0.5] * 15 + [0.5 + k for k in range(1, 16)]
+    found = {"14m": {("t", "m"): (steps, flat_start)}, "31m": {("t", "m"): (steps, [float(k) for k in range(30)])}}
+    assert panel_rs(found, "t", "m", per_param=False) == panel_rs(found, "t", "m", per_param=True) == []
+
+
+def test_perplexities_are_compared_in_log() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 16)]
+    # lines in log, so r = 1 there; in raw values one is a hockey stick and the other a sharper one
+    found = {"14m": {("t", "perplexity"): (steps, [10.0 ** k for k in range(15)])},
+             "31m": {("t", "perplexity"): (steps, [10.0 ** (2 * k) for k in range(15)])}}
+    assert panel_rs(found, "t", "perplexity", per_param=False) == pytest.approx([1.0])
+    found = {size: {("t", "acc"): panels[("t", "perplexity")]} for size, panels in found.items()}
+    assert panel_rs(found, "t", "acc", per_param=False)[0] < 0.999      # the same values, not taken as perplexities
+
+
+def test_same_steps_keeps_the_steps_of_every_panel() -> None:
+    from scripts.plot_tokens_per_param import same_steps
+    panels = {("loss", "loss"): ([1, 2, 1000, 2000], [9.0, 8.0, 3.0, 2.0]), ("sciq", "acc"): ([1000, 2000], [0.4, 0.5])}
+    assert same_steps(panels) == {("loss", "loss"): ([1000, 2000], [3.0, 2.0]), ("sciq", "acc"): ([1000, 2000], [0.4, 0.5])}
+
+
+STEPS_D = [2**k for k in range(10)] + list(range(1000, 21000, 1000))
+
+
+def _downstream(root: Path, size: str) -> None:
+    """Records whose every task is the same bump in steps, and a loss with more steps than the records."""
+    from scripts.plot_downstream_evals import PANELS
+    folder = root / "results" / f"pythia-{size}"
+    folder.mkdir(parents=True)
+    with open(folder / "records-p0.jsonl", "w") as f:
+        for step in STEPS_D:
+            value = 0.3 + 0.2 * math.exp(-((math.log(step) - math.log(64)) ** 2))
+            tasks: dict = {}
+            for task, metric, _ in PANELS[1:]:      # the perplexities over six decades, as from step 1
+                tasks.setdefault(task, {})[metric] = 10 ** (30 * (value - 0.3)) if metric.endswith("perplexity") else value
+            f.write(json.dumps({"step": step, "tasks": tasks}) + "\n")
+    (root / f"pythia-{size}-pass" / "loss.jsonl").write_text("".join(
+        json.dumps({"step": s, "pre": {"loss": 4 + math.exp(-((math.log(s + 1) - math.log(64)) ** 2))}}) + "\n"
+        for s in [0, 3, *STEPS_D]))
+
+
+def test_main_draws_the_downstream_tasks_of_the_sizes_with_records(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    runs = [str(_run(tmp_path, size, shift)) for size, shift in (("410m", 0.0), ("1b", 0.05), ("1.4b", 0.1))]
+    for size in ("410m", "1b", "1.4b"):
+        _downstream(tmp_path, size)
+    main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
+    assert {"pythia-sizes-downstream.svg", "pythia-sizes-downstream-per_param.svg"} <= {f.name for f in (tmp_path / "figs").iterdir()}
+    printed = dict(re.findall(r"downstream-(tokens|per_param) sciq/acc: mean r (-?[\d.]+) over 3 pairs", capsys.readouterr().out))
+    assert float(printed["tokens"]) == pytest.approx(1.0) and float(printed["per_param"]) < 0.95
+
+
+def test_main_refuses_downstream_records_of_fewer_than_two_sizes(tmp_path: Path) -> None:
+    runs = [str(_run(tmp_path, size, 0.0)) for size in ("410m", "1b")]
+    _downstream(tmp_path, "410m")
+    with pytest.raises(SystemExit):
+        main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
