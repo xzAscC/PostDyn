@@ -6,14 +6,22 @@ would line up better on the second axis than on the first.
   pythia-tokens_per_param.svg     every size given
   pythia-tokens_per_param-1b.svg  the sizes from 1b on
 
+With --downstream, the same for the loss and the downstream tasks of plot_downstream_evals.py (its panels and
+layout), one line per size that has records, on one x axis per figure; each panel gives r-bar over the pairs of
+sizes that share enough of the per-parameter axis, on either axis (panel_rs):
+
+  pythia-sizes-downstream.svg            by training tokens
+  pythia-sizes-downstream-per_param.svg  by training tokens per parameter
+
   uv run python scripts/plot_tokens_per_param.py logs/pass/pythia-14m-pass ... logs/pass/pythia-12b-pass \\
-      --figs figs/svd/sizes
+      --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass]
 The runs are given from small to large and named by their folder (logs/pass/pythia-1b-pass is 1b).
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -24,7 +32,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullFormatter, NullLocator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -32,7 +40,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _style, token_label  # noqa: E402
-from scripts.plot_svd_sizes import Series, attention_part, mean_aligned_r  # noqa: E402
+from scripts.plot_downstream_evals import COLUMNS, PANELS  # noqa: E402
+from scripts.plot_downstream_evals import series as downstream_series  # noqa: E402
+from scripts.plot_pass_metrics import _log_y  # noqa: E402
+from scripts.plot_svd_sizes import Series, aligned_r, attention_part, mean_aligned_r  # noqa: E402
 
 # (all parameters, parameters outside the input and output embeddings) of each size, from its config.json: per
 # layer 12 d^2 + 13 d (QKV, attention output, MLP in and out, two layer norms, with biases), a final layer norm of
@@ -50,6 +61,9 @@ PARAMS = {
     "12b": (11_846_072_320, 11_327_027_200),
 }
 FROM = "1b"      # the second figure starts at this size
+MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
+COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))      # as in svd_families
+AXIS = {False: ("Training Tokens", token_label), True: ("Training Tokens per Parameter", lambda x: f"{x:g}")}
 
 
 def on_axis(curves: dict[str, Series], per_param: bool, embeddings: bool = True) -> list[Series]:
@@ -73,16 +87,13 @@ def _decade_ticks(ax: plt.Axes, label: Callable[[float], str]) -> None:
 def figure(curves: dict[str, Series]) -> Figure:
     """Two panels, one line per size: by training tokens and by training tokens per parameter (all parameters)."""
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.3), layout="constrained", sharey=True)
-    colors = plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))      # the colors of svd_families
-    color = dict(zip(PARAMS, colors))
-    labels = {False: ("Training Tokens", token_label), True: ("Training Tokens per Parameter", lambda x: f"{x:g}")}
     for ax, per_param in zip(axes, (False, True)):
         series = on_axis(curves, per_param)
         for size, (x, part) in zip(curves, series):
-            ax.plot(x, 100 * np.array(part), color=color[size], linewidth=0.9, label=size)
+            ax.plot(x, 100 * np.array(part), color=COLOR[size], linewidth=0.9, label=size)
         ax.set_xscale("log")
         ax.set_xlim(min(min(x) for x, _ in series), max(max(x) for x, _ in series))
-        title, label = labels[per_param]
+        title, label = AXIS[per_param]
         _decade_ticks(ax, label)
         ax.set_xlabel(title)
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
@@ -95,10 +106,74 @@ def figure(curves: dict[str, Series]) -> Figure:
     return fig
 
 
+def shared_pairs(curves: list[Series]) -> list[tuple[int, int]]:
+    """The pairs (i, j) of curves with MIN_SHARED points each inside the x range they share: on the per-parameter
+    axis the sizes far apart share none."""
+    pairs = []
+    for (i, a), (j, b) in itertools.combinations(enumerate(curves), 2):
+        low, high = max(min(a[0]), min(b[0])), min(max(a[0]), max(b[0]))
+        if min(sum(low <= x <= high for x in c[0]) for c in (a, b)) >= MIN_SHARED:
+            pairs.append((i, j))
+    return pairs
+
+
+def pair_rs(curves: list[Series], pairs: list[tuple[int, int]]) -> list[float]:
+    """aligned_r of the given pairs; a pair where a curve is flat (WSC) has no r and is left out."""
+    rs = []
+    for i, j in pairs:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            r = aligned_r(curves[i], curves[j])
+        if np.isfinite(r):
+            rs.append(r)
+    return rs
+
+
+def panel_rs(found: dict[str, dict[tuple[str, str], Series]], task: str, metric: str, per_param: bool) -> list[float]:
+    """aligned_r between the sizes in one panel, on either axis but over the same pairs on both: those that share
+    enough of the per-parameter axis (shared_pairs), so that the two figures compare like with like."""
+    curves = {size: panels[task, metric] for size, panels in found.items()}
+    return pair_rs(on_axis(curves, per_param), shared_pairs(on_axis(curves, True)))
+
+
+def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool) -> Figure:
+    """The panels of plot_downstream_evals.py with one line per size (found: size -> its series()), by training
+    tokens or by training tokens per parameter; each panel gives the mean of panel_rs and its number of pairs."""
+    fig, axes = plt.subplots(len(PANELS) // COLUMNS, COLUMNS, figsize=(FULL * 1.45, FULL * 0.9), sharex=True,
+                             layout="constrained")
+    pairs = len(found) * (len(found) - 1) // 2
+    title_x, label = AXIS[per_param]
+    xs: list[float] = []
+    for ax, (task, metric, title) in zip(axes.flat, PANELS):
+        series = on_axis({size: panels[task, metric] for size, panels in found.items()}, per_param)
+        for size, (x, y) in zip(found, series):
+            ax.plot(x, y, color=COLOR[size], linewidth=0.7, label=size)
+            xs += x
+        if metric.endswith("perplexity"):
+            _log_y(ax)      # the small sizes' perplexity is many times the large ones'
+            ax.yaxis.set_minor_formatter(NullFormatter())      # five decades: the decades alone are labelled
+        else:
+            ax.yaxis.set_major_locator(MaxNLocator(4))
+        ax.set_title(title)
+        rs = panel_rs(found, task, metric, per_param)
+        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {np.mean(rs):.2f} ({len(rs)}/{pairs} pairs)" if rs else "no pair",
+                transform=ax.transAxes, ha="right", va="bottom", fontsize=5.5, color=MUTED)
+        ax.grid(axis="y")
+    axes.flat[0].set_xscale("log")      # shared by every panel
+    axes.flat[0].set_xlim(min(xs), max(xs))
+    _decade_ticks(axes.flat[0], label)
+    for ax in axes[-1]:
+        ax.set_xlabel(title_x)
+    handles, names = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2, columnspacing=0.9)
+    return fig
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py, from small to large")
     parser.add_argument("--figs", default="figs/svd/sizes")
+    parser.add_argument("--downstream", type=Path, help="records of run_downstream_evals.py, one folder per size")
+    parser.add_argument("--loss", type=Path, default=Path("logs/pass"), help="with --downstream: pythia-<size>-pass/loss.jsonl")
     args = parser.parse_args(argv)
     _style()
     curves = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): attention_part(dynamics.load(run))
@@ -117,6 +192,17 @@ def main(argv: list[str] | None = None) -> None:
         fig = figure(chosen)
         fig.savefig(out / f"pythia-tokens_per_param{suffix}.svg", transparent=True)
         plt.close(fig)
+    if args.downstream:
+        found = {size: downstream_series(args.downstream, args.loss, size) for size in sizes
+                 if (args.downstream / f"pythia-{size}").is_dir()}
+        for per_param, suffix in ((False, ""), (True, "-per_param")):
+            for task, metric, _ in PANELS:
+                rs = panel_rs(found, task, metric, per_param)
+                print(f"downstream{suffix or '-tokens'} {task}/{metric}: mean r "
+                      + (f"{np.mean(rs):.3f} over {len(rs)} pairs" if rs else "none"))
+            fig = figure_downstream(found, per_param)
+            fig.savefig(out / f"pythia-sizes-downstream{suffix}.svg", transparent=True)
+            plt.close(fig)
 
 
 if __name__ == "__main__":

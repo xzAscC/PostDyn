@@ -41,3 +41,44 @@ def test_main_draws_every_size_and_those_from_1b(tmp_path: Path, capsys: pytest.
                                                                     "pythia-tokens_per_param.svg"]
     printed = capsys.readouterr().out
     assert "3 sizes from 410m" in printed and "2 sizes from 1b" in printed
+
+
+def test_pairs_that_share_too_little_or_are_flat_are_left_out() -> None:
+    from scripts.plot_tokens_per_param import pair_rs, shared_pairs
+    x = [float(v) for v in range(1, 11)]
+    rising, falling, flat = (x, x), (x, x[::-1]), (x, [0.5] * 10)
+    far = ([v * 100 for v in x], x)      # shares only x = 100 with the others
+    assert shared_pairs([rising, falling, far]) == [(0, 1)]
+    assert pair_rs([rising, falling], [(0, 1)]) == pytest.approx([-1.0])
+    assert pair_rs([rising, flat], [(0, 1)]) == []
+
+
+def test_both_axes_compare_the_pairs_that_share_the_per_parameter_axis() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 16)]
+    # 14m and 31m share their tokens but, at about 2x the parameters, half of the per-parameter axis; 2.8b shares
+    # none of it with either, so of the three pairs only one counts on either axis
+    found = {size: {("t", "m"): (steps, [k ** p for k in range(1, 16)])} for size, p in (("14m", 1), ("31m", 2), ("2.8b", 3))}
+    assert len(panel_rs(found, "t", "m", per_param=True)) == len(panel_rs(found, "t", "m", per_param=False)) == 1
+
+
+def _downstream(root: Path, size: str) -> None:
+    from scripts.plot_downstream_evals import PANELS
+    folder = root / "results" / f"pythia-{size}"
+    folder.mkdir(parents=True)
+    with open(folder / "records-p0.jsonl", "w") as f:
+        for step in range(1000, 7000, 1000):
+            tasks: dict = {}
+            for task, metric, _ in PANELS[1:]:
+                tasks.setdefault(task, {})[metric] = 0.3 + step / 1e5
+            f.write(json.dumps({"step": step, "tasks": tasks}) + "\n")
+    (root / f"pythia-{size}-pass" / "loss.jsonl").write_text(
+        "".join(json.dumps({"step": s, "pre": {"loss": 4 - s / 1e4}}) + "\n" for s in range(0, 7000, 1000)))
+
+
+def test_main_draws_the_downstream_tasks_of_the_sizes_with_records(tmp_path: Path) -> None:
+    runs = [str(_run(tmp_path, size, shift)) for size, shift in (("410m", 0.0), ("1b", 0.05), ("1.4b", 0.1))]
+    for size in ("410m", "1b"):
+        _downstream(tmp_path, size)
+    main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
+    assert {"pythia-sizes-downstream.svg", "pythia-sizes-downstream-per_param.svg"} <= {f.name for f in (tmp_path / "figs").iterdir()}
