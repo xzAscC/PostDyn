@@ -35,3 +35,10 @@ def test_main_writes_both_views(tmp_path: Path) -> None:
           "--figs", str(tmp_path / "figs")])
     assert sorted(f.name for f in (tmp_path / "figs").iterdir()) == ["pythia-14m-downstream-late.svg",
                                                                     "pythia-14m-downstream.svg"]
+
+
+def test_the_first_column_holds_the_loss_and_the_perplexities() -> None:
+    from scripts.plot_downstream_evals import COLUMNS
+    first = [metric for i, (_, metric, _) in enumerate(PANELS) if i % COLUMNS == 0]
+    rest = {metric for i, (_, metric, _) in enumerate(PANELS) if i % COLUMNS}
+    assert first == ["loss", "perplexity", "word_perplexity"] and rest == {"acc"}

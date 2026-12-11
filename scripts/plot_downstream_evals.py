@@ -30,19 +30,22 @@ from scripts.plot_pass_metrics import _log_y  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, _style  # noqa: E402
 
 DOWN, UP = " $\\downarrow$", " $\\uparrow$"      # lower or higher is better
-PANELS = [      # (task, metric, title); task "loss" is the loss on the pretraining data
+COLUMNS = 4
+# (task, metric, title), row by row on a 3 x COLUMNS grid: the first column holds the loss on the pretraining data
+# (task "loss") and the two perplexities, the other columns the nine accuracies
+PANELS = [
     ("loss", "loss", "Pile Loss" + DOWN),
     ("lambada_openai", "acc", "LAMBADA Acc" + UP),
-    ("lambada_openai", "perplexity", "LAMBADA PPL" + DOWN),
     ("piqa", "acc", "PIQA Acc" + UP),
     ("winogrande", "acc", "WinoGrande Acc" + UP),
+    ("lambada_openai", "perplexity", "LAMBADA PPL" + DOWN),
     ("wsc", "acc", "WSC Acc" + UP),
     ("arc_easy", "acc", "ARC-Easy Acc" + UP),
     ("arc_challenge", "acc", "ARC-Challenge Acc" + UP),
+    ("wikitext", "word_perplexity", "WikiText Word PPL" + DOWN),
     ("sciq", "acc", "SciQ Acc" + UP),
     ("logiqa", "acc", "LogiQA Acc" + UP),
     ("blimp", "acc", "BLiMP Acc" + UP),
-    ("wikitext", "word_perplexity", "WikiText Word PPL" + DOWN),
 ]
 FIRST = 1000      # from this step on Pythia has a checkpoint every 1000 steps
 LATE = 40000      # the late view: every model's lowest loss (70m: step 51k) falls inside it
@@ -67,7 +70,7 @@ def lowest_loss_step(found: dict[tuple[str, str], tuple[list[int], list[float]]]
 
 
 def figure(found: dict[tuple[str, str], tuple[list[int], list[float]]], size: str, start: int) -> plt.Figure:
-    fig, axes = plt.subplots(3, 4, figsize=(FULL * 1.45, FULL * 0.82), sharex=True, layout="constrained")
+    fig, axes = plt.subplots(len(PANELS) // COLUMNS, COLUMNS, figsize=(FULL * 1.45, FULL * 0.82), sharex=True, layout="constrained")
     lowest = lowest_loss_step(found)
     for ax, (task, metric, title) in zip(axes.flat, PANELS):
         steps, values = found[task, metric]
