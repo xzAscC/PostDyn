@@ -8,7 +8,7 @@ would line up better on the second axis than on the first.
 
   uv run python scripts/plot_tokens_per_param.py logs/pass/pythia-14m-pass ... logs/pass/pythia-12b-pass \\
       --figs figs/svd/sizes
-The runs are given from small to large and named by their folder (logs/pass/pythia-1b-pass is 1b).
+The runs are named by their folder (logs/pass/pythia-1b-pass is 1b).
 """
 
 from __future__ import annotations
@@ -62,6 +62,11 @@ def on_axis(curves: dict[str, Series], per_param: bool, embeddings: bool = True)
     return found
 
 
+def signed(r: float) -> str:
+    """r to two places, with a minus sign rather than a hyphen."""
+    return f"{r:.2f}".replace("-", "\N{MINUS SIGN}")
+
+
 def _decade_ticks(ax: plt.Axes, label: Callable[[float], str]) -> None:
     """Ticks at the powers of ten in view; call after set_xlim."""
     low, high = np.log10(ax.get_xlim())
@@ -73,7 +78,7 @@ def _decade_ticks(ax: plt.Axes, label: Callable[[float], str]) -> None:
 def figure(curves: dict[str, Series]) -> Figure:
     """Two panels, one line per size: by training tokens and by training tokens per parameter (all parameters)."""
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.3), layout="constrained", sharey=True)
-    colors = plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))      # the colors of svd_families
+    colors = plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))      # those of svd_families given all ten sizes
     color = dict(zip(PARAMS, colors))
     labels = {False: ("Training Tokens", token_label), True: ("Training Tokens per Parameter", lambda x: f"{x:g}")}
     for ax, per_param in zip(axes, (False, True)):
@@ -87,7 +92,7 @@ def figure(curves: dict[str, Series]) -> Figure:
         ax.set_xlabel(title)
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
         ax.grid(axis="y")
-        ax.text(0.98, 1.02, rf"$\bar{{r}}$ = {mean_aligned_r(series):.2f}", transform=ax.transAxes, ha="right",
+        ax.text(0.98, 1.02, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))}", transform=ax.transAxes, ha="right",
                 va="bottom", fontsize=6.5, color=MUTED)
     axes[0].set_ylabel("Attention's Part (%)")
     handles, names = axes[0].get_legend_handles_labels()
@@ -97,12 +102,15 @@ def figure(curves: dict[str, Series]) -> Figure:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py, from small to large")
+    parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py")
     parser.add_argument("--figs", default="figs/svd/sizes")
     args = parser.parse_args(argv)
     _style()
-    curves = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): attention_part(dynamics.load(run))
-              for run in args.runs}
+    named = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): run for run in args.runs}
+    if unknown := [name for name in named if name not in PARAMS]:
+        parser.error(f"no parameter count for {', '.join(unknown)}; known: {', '.join(PARAMS)}")
+    # from small to large, whatever the order given
+    curves = {size: attention_part(dynamics.load(named[size])) for size in PARAMS if size in named}
     sizes = list(curves)
     large = {size: curves[size] for size in sizes[sizes.index(FROM):]} if FROM in curves else {}
     out = Path(args.figs)
