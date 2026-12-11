@@ -32,7 +32,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullFormatter, NullLocator
+from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullLocator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -82,12 +82,16 @@ def signed(r: float) -> str:
     return f"{r:.2f}".replace("-", "\N{MINUS SIGN}")
 
 
-def _decade_ticks(ax: plt.Axes, label: Callable[[float], str]) -> None:
-    """Ticks at the powers of ten in view; call after set_xlim."""
-    low, high = np.log10(ax.get_xlim())
-    ax.xaxis.set_major_locator(FixedLocator([10.0**k for k in range(int(np.ceil(low)), int(np.floor(high)) + 1)]))
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: label(x)))
+def _decade_ticks(ax: plt.Axes, label: Callable[[float], str], axis: str = "x", most: int | None = None) -> None:
+    """Ticks at the powers of ten in view, all labelled, or every second (third, ...) one if more than `most` would
+    be; call after the limits are set."""
+    low, high = np.log10(ax.get_xlim() if axis == "x" else ax.get_ylim())
+    decades = range(int(np.ceil(low)), int(np.floor(high)) + 1)
+    stride = -(-len(decades) // most) if most else 1
+    which = ax.xaxis if axis == "x" else ax.yaxis
+    which.set_major_locator(FixedLocator([10.0**k for k in decades]))
+    which.set_minor_locator(NullLocator())
+    which.set_major_formatter(FuncFormatter(lambda v, _: label(v) if round(np.log10(v)) % stride == 0 else ""))
 
 
 def figure(curves: dict[str, Series]) -> Figure:
@@ -164,8 +168,8 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
         if metric.endswith("perplexity"):
             _log_y(ax)      # the small sizes' perplexity is many times the large ones'
             low, high = ax.get_ylim()
-            if high / low > 1e3:
-                ax.yaxis.set_minor_formatter(NullFormatter())      # LAMBADA's five decades: label the decades alone
+            if high / low > 1e3:      # from step 1 the perplexities span six decades: label the decades alone
+                _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y", most=4)
         else:
             ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.set_title(title)
@@ -175,7 +179,7 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
         ax.grid(axis="y")
     axes.flat[0].set_xscale("log")      # shared by every panel
     axes.flat[0].set_xlim(min(xs), max(xs))
-    _decade_ticks(axes.flat[0], label)
+    _decade_ticks(axes.flat[0], label, most=5)      # a quarter of the width: the eight decades per parameter crowd
     for ax in axes[-1]:
         ax.set_xlabel(title_x)
     handles, names = axes.flat[0].get_legend_handles_labels()

@@ -69,6 +69,22 @@ def test_main_refuses_a_size_without_a_parameter_count(tmp_path: Path) -> None:
         main([*runs, "--figs", str(tmp_path / "figs")])
 
 
+@pytest.mark.parametrize(("most", "labels"), [(None, ["0.001", "0.01", "0.1", "1", "10", "100", "1000", "10000"]),
+                                              (5, ["", "0.01", "", "1", "", "100", "", "10000"])])
+def test_decade_ticks_label_every_decade_or_every_second(most: int | None, labels: list[str]) -> None:
+    import matplotlib.pyplot as plt
+
+    from scripts.plot_tokens_per_param import _decade_ticks
+
+    fig, ax = plt.subplots()
+    ax.set_xscale("log")
+    ax.set_xlim(7e-4, 2e4)      # eight decades, as tokens per parameter from step 1
+    _decade_ticks(ax, lambda x: f"{x:g}", most=most)
+    fig.canvas.draw()
+    assert [t.get_text() for t in ax.get_xticklabels()] == labels
+    plt.close(fig)
+
+
 def test_pairs_need_min_shared_points_of_each_curve_in_their_shared_range() -> None:
     from scripts.plot_tokens_per_param import MIN_SHARED, shared_pairs
     x = [float(v) for v in range(1, 11)]
