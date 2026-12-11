@@ -15,7 +15,7 @@ sizes that share enough of the per-parameter axis, on either axis (panel_rs):
 
   uv run python scripts/plot_tokens_per_param.py logs/pass/pythia-14m-pass ... logs/pass/pythia-12b-pass \\
       --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass]
-The runs are given from small to large and named by their folder (logs/pass/pythia-1b-pass is 1b).
+The runs are named by their folder (logs/pass/pythia-1b-pass is 1b).
 """
 
 from __future__ import annotations
@@ -62,7 +62,8 @@ PARAMS = {
 }
 FROM = "1b"      # the second figure starts at this size
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
-COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))      # as in svd_families
+# the colors of svd_families given all ten sizes
+COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))
 AXIS = {False: ("Training Tokens", token_label), True: ("Training Tokens per Parameter", lambda x: f"{x:g}")}
 
 
@@ -74,6 +75,11 @@ def on_axis(curves: dict[str, Series], per_param: bool, embeddings: bool = True)
         tokens = np.asarray(steps, dtype=float) * PYTHIA_TOKENS
         found.append((list(tokens / PARAMS[size][0 if embeddings else 1] if per_param else tokens), part))
     return found
+
+
+def signed(r: float) -> str:
+    """r to two places, with a minus sign rather than a hyphen."""
+    return f"{r:.2f}".replace("-", "\N{MINUS SIGN}")
 
 
 def _decade_ticks(ax: plt.Axes, label: Callable[[float], str]) -> None:
@@ -98,7 +104,7 @@ def figure(curves: dict[str, Series]) -> Figure:
         ax.set_xlabel(title)
         ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
         ax.grid(axis="y")
-        ax.text(0.98, 1.02, rf"$\bar{{r}}$ = {mean_aligned_r(series):.2f}", transform=ax.transAxes, ha="right",
+        ax.text(0.98, 1.02, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))}", transform=ax.transAxes, ha="right",
                 va="bottom", fontsize=6.5, color=MUTED)
     axes[0].set_ylabel("Attention's Part (%)")
     handles, names = axes[0].get_legend_handles_labels()
@@ -155,7 +161,7 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
             ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.set_title(title)
         rs = panel_rs(found, task, metric, per_param)
-        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {np.mean(rs):.2f} ({len(rs)}/{pairs} pairs)" if rs else "no pair",
+        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)}/{pairs} pairs)" if rs else "no pair",
                 transform=ax.transAxes, ha="right", va="bottom", fontsize=5.5, color=MUTED)
         ax.grid(axis="y")
     axes.flat[0].set_xscale("log")      # shared by every panel
@@ -170,14 +176,17 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py, from small to large")
+    parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py")
     parser.add_argument("--figs", default="figs/svd/sizes")
     parser.add_argument("--downstream", type=Path, help="records of run_downstream_evals.py, one folder per size")
     parser.add_argument("--loss", type=Path, default=Path("logs/pass"), help="with --downstream: pythia-<size>-pass/loss.jsonl")
     args = parser.parse_args(argv)
     _style()
-    curves = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): attention_part(dynamics.load(run))
-              for run in args.runs}
+    named = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): run for run in args.runs}
+    if unknown := [name for name in named if name not in PARAMS]:
+        parser.error(f"no parameter count for {', '.join(unknown)}; known: {', '.join(PARAMS)}")
+    # from small to large, whatever the order given
+    curves = {size: attention_part(dynamics.load(named[size])) for size in PARAMS if size in named}
     sizes = list(curves)
     large = {size: curves[size] for size in sizes[sizes.index(FROM):]} if FROM in curves else {}
     out = Path(args.figs)
