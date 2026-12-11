@@ -24,6 +24,7 @@ import argparse
 import itertools
 import sys
 from collections.abc import Callable
+from typing import Literal
 from pathlib import Path
 
 import matplotlib
@@ -82,13 +83,14 @@ def signed(r: float) -> str:
     return f"{r:.2f}".replace("-", "\N{MINUS SIGN}")
 
 
-def _decade_ticks(ax: plt.Axes, label: Callable[[float], str], axis: str = "x", most: int | None = None) -> None:
+def _decade_ticks(ax: plt.Axes, label: Callable[[float], str], axis: Literal["x", "y"] = "x",
+                  most: int | None = None) -> None:
     """Ticks at the powers of ten in view, all labelled, or every second (third, ...) one if more than `most` would
     be; call after the limits are set."""
-    low, high = np.log10(ax.get_xlim() if axis == "x" else ax.get_ylim())
+    low, high = np.log10(getattr(ax, f"get_{axis}lim")())
     decades = range(int(np.ceil(low)), int(np.floor(high)) + 1)
     stride = -(-len(decades) // most) if most else 1
-    which = ax.xaxis if axis == "x" else ax.yaxis
+    which = getattr(ax, f"{axis}axis")
     which.set_major_locator(FixedLocator([10.0**k for k in decades]))
     which.set_minor_locator(NullLocator())
     which.set_major_formatter(FuncFormatter(lambda v, _: label(v) if round(np.log10(v)) % stride == 0 else ""))
@@ -169,7 +171,7 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
             _log_y(ax)      # the small sizes' perplexity is many times the large ones'
             low, high = ax.get_ylim()
             if high / low > 1e3:      # from step 1 the perplexities span six decades: label the decades alone
-                _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y", most=4)
+                _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y")
         else:
             ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.set_title(title)

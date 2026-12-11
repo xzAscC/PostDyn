@@ -69,20 +69,31 @@ def test_main_refuses_a_size_without_a_parameter_count(tmp_path: Path) -> None:
         main([*runs, "--figs", str(tmp_path / "figs")])
 
 
-@pytest.mark.parametrize(("most", "labels"), [(None, ["0.001", "0.01", "0.1", "1", "10", "100", "1000", "10000"]),
-                                              (5, ["", "0.01", "", "1", "", "100", "", "10000"])])
-def test_decade_ticks_label_every_decade_or_every_second(most: int | None, labels: list[str]) -> None:
+ALL = ["0.001", "0.01", "0.1", "1", "10", "100", "1000", "10000"]
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+@pytest.mark.parametrize(("most", "labels"), [(None, ALL), (8, ALL),
+                                              (5, ["", "0.01", "", "1", "", "100", "", "10000"]),
+                                              (4, ["", "0.01", "", "1", "", "100", "", "10000"]),
+                                              (3, ["0.001", "", "", "1", "", "", "1000", ""])])
+def test_decade_ticks_label_every_decade_or_every_second(axis: str, most: int | None, labels: list[str]) -> None:
     import matplotlib.pyplot as plt
 
     from scripts.plot_tokens_per_param import _decade_ticks
 
     fig, ax = plt.subplots()
     ax.set_xscale("log")
+    ax.set_yscale("log")
     ax.set_xlim(7e-4, 2e4)      # eight decades, as tokens per parameter from step 1
-    _decade_ticks(ax, lambda x: f"{x:g}", most=most)
-    fig.canvas.draw()
-    assert [t.get_text() for t in ax.get_xticklabels()] == labels
+    ax.set_ylim(7e-4, 2e4)
+    getattr(ax, f"set_{'y' if axis == 'x' else 'x'}lim")(1, 2)      # the other axis has no decade to label
+    _decade_ticks(ax, lambda v: f"{v:g}", axis=axis, most=most)
+    which = getattr(ax, f"{axis}axis")
+    texts = [t.get_text() for t in which.get_ticklabels()]
+    minor = which.get_minorticklocs()
     plt.close(fig)
+    assert texts == labels and len(minor) == 0
 
 
 def test_pairs_need_min_shared_points_of_each_curve_in_their_shared_range() -> None:
@@ -145,8 +156,8 @@ def _downstream(root: Path, size: str) -> None:
         for step in STEPS_D:
             value = 0.3 + 0.2 * math.exp(-((math.log(step) - math.log(64)) ** 2))
             tasks: dict = {}
-            for task, metric, _ in PANELS[1:]:
-                tasks.setdefault(task, {})[metric] = value
+            for task, metric, _ in PANELS[1:]:      # the perplexities over six decades, as from step 1
+                tasks.setdefault(task, {})[metric] = 10 ** (30 * (value - 0.3)) if metric.endswith("perplexity") else value
             f.write(json.dumps({"step": step, "tasks": tasks}) + "\n")
     (root / f"pythia-{size}-pass" / "loss.jsonl").write_text("".join(
         json.dumps({"step": s, "pre": {"loss": 4 + math.exp(-((math.log(s + 1) - math.log(64)) ** 2))}}) + "\n"
