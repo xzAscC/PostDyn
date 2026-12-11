@@ -7,8 +7,8 @@ would line up better on the second axis than on the first.
   pythia-tokens_per_param-1b.svg  the sizes from 1b on
 
 With --downstream, the same for the loss and the downstream tasks of plot_downstream_evals.py (its panels and
-layout), one line per size that has records, on one x axis per figure; each panel gives r-bar over the pairs of
-sizes that share enough of the per-parameter axis, on either axis (panel_rs):
+layout), one line per size that has records, from step 1, on one x axis per figure; each panel gives r-bar over
+the pairs of sizes that share enough of the per-parameter axis, on either axis (panel_rs):
 
   pythia-sizes-downstream.svg            by training tokens
   pythia-sizes-downstream-per_param.svg  by training tokens per parameter
@@ -124,21 +124,28 @@ def shared_pairs(curves: list[Series]) -> list[tuple[int, int]]:
 
 
 def pair_rs(curves: list[Series], pairs: list[tuple[int, int]]) -> list[float]:
-    """aligned_r of the given pairs; a pair where a curve is flat (WSC) has no r and is left out."""
-    rs = []
-    for i, j in pairs:
-        with np.errstate(invalid="ignore", divide="ignore"):
-            r = aligned_r(curves[i], curves[j])
-        if np.isfinite(r):
-            rs.append(r)
-    return rs
+    """aligned_r of the given pairs, NaN where a curve is flat there (WSC)."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return [aligned_r(curves[i], curves[j]) for i, j in pairs]
 
 
 def panel_rs(found: dict[str, dict[tuple[str, str], Series]], task: str, metric: str, per_param: bool) -> list[float]:
-    """aligned_r between the sizes in one panel, on either axis but over the same pairs on both: those that share
-    enough of the per-parameter axis (shared_pairs), so that the two figures compare like with like."""
+    """aligned_r between the sizes in one panel on one axis, over the same pairs on both axes: those that share
+    enough of the per-parameter axis (shared_pairs) and have an r on both, so that the two figures compare like
+    with like. Perplexities are compared in log, as drawn: they span up to six decades."""
     curves = {size: panels[task, metric] for size, panels in found.items()}
-    return pair_rs(on_axis(curves, per_param), shared_pairs(on_axis(curves, True)))
+    if metric.endswith("perplexity"):
+        curves = {size: (steps, list(np.log10(values))) for size, (steps, values) in curves.items()}
+    pairs = shared_pairs(on_axis(curves, True))
+    rs = {axis: pair_rs(on_axis(curves, axis), pairs) for axis in (False, True)}
+    return [r for r, other in zip(rs[per_param], rs[not per_param]) if np.isfinite(r) and np.isfinite(other)]
+
+
+def same_steps(panels: dict[tuple[str, str], Series]) -> dict[tuple[str, str], Series]:
+    """Every panel of one size at the steps all its panels have: the loss has steps the tasks were not run at."""
+    common = set.intersection(*(set(steps) for steps, _ in panels.values()))
+    return {key: ([s for s in steps if s in common], [v for s, v in zip(steps, values) if s in common])
+            for key, (steps, values) in panels.items()}
 
 
 def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool) -> Figure:
@@ -204,8 +211,11 @@ def main(argv: list[str] | None = None) -> None:
         fig.savefig(out / f"pythia-tokens_per_param{suffix}.svg", transparent=True)
         plt.close(fig)
     if args.downstream:
-        found = {size: downstream_series(args.downstream, args.loss, size) for size in sizes
+        # every checkpoint from step 1 (step 0 has no place on a log axis), the early log-spaced ones included
+        found = {size: same_steps(downstream_series(args.downstream, args.loss, size, first=1)) for size in sizes
                  if (args.downstream / f"pythia-{size}").is_dir()}
+        if len(found) < 2:
+            parser.error(f"--downstream {args.downstream}: records of fewer than two of the sizes given")
         for per_param, suffix in ((False, ""), (True, "-per_param")):
             for task, metric, _ in PANELS:
                 rs = panel_rs(found, task, metric, per_param)

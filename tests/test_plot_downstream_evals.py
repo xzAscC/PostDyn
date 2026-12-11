@@ -27,6 +27,8 @@ def test_series_starts_at_step_1000_in_step_order(tmp_path: Path) -> None:
     assert found["loss", "loss"] == ([1000, 2000, 3000], [3.0, 2.5, 2.7])
     assert found["wikitext", "word_perplexity"] == ([1000, 2000, 3000], [0.5, 0.5, 0.5])
     assert lowest_loss_step(found) == 2000
+    early = series(tmp_path / "results", tmp_path / "pass", "14m", first=1)
+    assert early["loss", "loss"] == ([512, 1000, 2000, 3000], [6.0, 3.0, 2.5, 2.7])
 
 
 def test_main_writes_both_views(tmp_path: Path) -> None:

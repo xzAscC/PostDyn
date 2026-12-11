@@ -69,42 +69,86 @@ def test_main_refuses_a_size_without_a_parameter_count(tmp_path: Path) -> None:
         main([*runs, "--figs", str(tmp_path / "figs")])
 
 
-def test_pairs_that_share_too_little_or_are_flat_are_left_out() -> None:
-    from scripts.plot_tokens_per_param import pair_rs, shared_pairs
+def test_pairs_need_min_shared_points_of_each_curve_in_their_shared_range() -> None:
+    from scripts.plot_tokens_per_param import MIN_SHARED, shared_pairs
     x = [float(v) for v in range(1, 11)]
-    rising, falling, flat = (x, x), (x, x[::-1]), (x, [0.5] * 10)
-    far = ([v * 100 for v in x], x)      # shares only x = 100 with the others
-    assert shared_pairs([rising, falling, far]) == [(0, 1)]
-    assert pair_rs([rising, falling], [(0, 1)]) == pytest.approx([-1.0])
-    assert pair_rs([rising, flat], [(0, 1)]) == []
+    for shift, counts in ((10 - MIN_SHARED, True), (11 - MIN_SHARED, False)):
+        # shifted by `shift`, the two curves share 10 - shift points each
+        assert bool(shared_pairs([(x, x), ([v + shift for v in x], x)])) is counts
+    far = ([v * 100 for v in x], x)      # from 100 on: shares nothing with the others
+    assert shared_pairs([(x, x), (x, x[::-1]), far]) == [(0, 1)]
 
 
-def test_both_axes_compare_the_pairs_that_share_the_per_parameter_axis() -> None:
+def test_both_axes_compare_the_same_pairs_and_differ_in_their_r() -> None:
     from scripts.plot_tokens_per_param import panel_rs
     steps = [1000.0 * k for k in range(1, 16)]
+    bump = [float(-(k - 8) ** 2) for k in range(1, 16)]
     # 14m and 31m share their tokens but, at about 2x the parameters, half of the per-parameter axis; 2.8b shares
-    # none of it with either, so of the three pairs only one counts on either axis
-    found = {size: {("t", "m"): (steps, [k ** p for k in range(1, 16)])} for size, p in (("14m", 1), ("31m", 2), ("2.8b", 3))}
-    assert len(panel_rs(found, "t", "m", per_param=True)) == len(panel_rs(found, "t", "m", per_param=False)) == 1
+    # none of it with either, so of the three pairs only one counts on either axis. The same bump in steps lines
+    # up fully by tokens and not per parameter.
+    found = {size: {("t", "m"): (steps, bump)} for size in ("14m", "31m", "2.8b")}
+    (by_tokens,), (per_param,) = panel_rs(found, "t", "m", per_param=False), panel_rs(found, "t", "m", per_param=True)
+    assert by_tokens == pytest.approx(1.0) and per_param < 0.5
+
+
+def test_a_pair_flat_on_one_axis_is_left_out_on_both() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 31)]
+    # 14m is flat over its first 15 checkpoints, beyond the per-parameter range 31m shares with it, but not overall
+    flat_start = [0.5] * 15 + [0.5 + k for k in range(1, 16)]
+    found = {"14m": {("t", "m"): (steps, flat_start)}, "31m": {("t", "m"): (steps, [float(k) for k in range(30)])}}
+    assert panel_rs(found, "t", "m", per_param=False) == panel_rs(found, "t", "m", per_param=True) == []
+
+
+def test_perplexities_are_compared_in_log() -> None:
+    from scripts.plot_tokens_per_param import panel_rs
+    steps = [1000.0 * k for k in range(1, 16)]
+    # lines in log, so r = 1 there; in raw values one is a hockey stick and the other a sharper one
+    found = {"14m": {("t", "perplexity"): (steps, [10.0 ** k for k in range(15)])},
+             "31m": {("t", "perplexity"): (steps, [10.0 ** (2 * k) for k in range(15)])}}
+    assert panel_rs(found, "t", "perplexity", per_param=False) == pytest.approx([1.0])
+    found = {size: {("t", "acc"): panels[("t", "perplexity")]} for size, panels in found.items()}
+    assert panel_rs(found, "t", "acc", per_param=False)[0] < 0.999      # the same values, not taken as perplexities
+
+
+def test_same_steps_keeps_the_steps_of_every_panel() -> None:
+    from scripts.plot_tokens_per_param import same_steps
+    panels = {("loss", "loss"): ([1, 2, 1000, 2000], [9.0, 8.0, 3.0, 2.0]), ("sciq", "acc"): ([1000, 2000], [0.4, 0.5])}
+    assert same_steps(panels) == {("loss", "loss"): ([1000, 2000], [3.0, 2.0]), ("sciq", "acc"): ([1000, 2000], [0.4, 0.5])}
+
+
+STEPS_D = [2**k for k in range(10)] + list(range(1000, 21000, 1000))
 
 
 def _downstream(root: Path, size: str) -> None:
+    """Records whose every task is the same bump in steps, and a loss with more steps than the records."""
     from scripts.plot_downstream_evals import PANELS
     folder = root / "results" / f"pythia-{size}"
     folder.mkdir(parents=True)
     with open(folder / "records-p0.jsonl", "w") as f:
-        for step in range(1000, 7000, 1000):
+        for step in STEPS_D:
+            value = 0.3 + 0.2 * math.exp(-((math.log(step) - math.log(64)) ** 2))
             tasks: dict = {}
             for task, metric, _ in PANELS[1:]:
-                tasks.setdefault(task, {})[metric] = 0.3 + step / 1e5
+                tasks.setdefault(task, {})[metric] = value
             f.write(json.dumps({"step": step, "tasks": tasks}) + "\n")
-    (root / f"pythia-{size}-pass" / "loss.jsonl").write_text(
-        "".join(json.dumps({"step": s, "pre": {"loss": 4 - s / 1e4}}) + "\n" for s in range(0, 7000, 1000)))
+    (root / f"pythia-{size}-pass" / "loss.jsonl").write_text("".join(
+        json.dumps({"step": s, "pre": {"loss": 4 + math.exp(-((math.log(s + 1) - math.log(64)) ** 2))}}) + "\n"
+        for s in [0, 3, *STEPS_D]))
 
 
-def test_main_draws_the_downstream_tasks_of_the_sizes_with_records(tmp_path: Path) -> None:
+def test_main_draws_the_downstream_tasks_of_the_sizes_with_records(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     runs = [str(_run(tmp_path, size, shift)) for size, shift in (("410m", 0.0), ("1b", 0.05), ("1.4b", 0.1))]
-    for size in ("410m", "1b"):
+    for size in ("410m", "1b", "1.4b"):
         _downstream(tmp_path, size)
     main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
     assert {"pythia-sizes-downstream.svg", "pythia-sizes-downstream-per_param.svg"} <= {f.name for f in (tmp_path / "figs").iterdir()}
+    printed = dict(re.findall(r"downstream-(tokens|per_param) sciq/acc: mean r (-?[\d.]+) over 3 pairs", capsys.readouterr().out))
+    assert float(printed["tokens"]) == pytest.approx(1.0) and float(printed["per_param"]) < 0.95
+
+
+def test_main_refuses_downstream_records_of_fewer_than_two_sizes(tmp_path: Path) -> None:
+    runs = [str(_run(tmp_path, size, 0.0)) for size in ("410m", "1b")]
+    _downstream(tmp_path, "410m")
+    with pytest.raises(SystemExit):
+        main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
