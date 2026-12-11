@@ -143,10 +143,10 @@ def panel_rs(found: dict[str, dict[tuple[str, str], Series]], task: str, metric:
 
 def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool) -> Figure:
     """The panels of plot_downstream_evals.py with one line per size (found: size -> its series()), by training
-    tokens or by training tokens per parameter; each panel gives the mean of panel_rs and its number of pairs."""
+    tokens or by training tokens per parameter; each panel gives the mean of panel_rs and, in brackets, its number
+    of pairs."""
     fig, axes = plt.subplots(len(PANELS) // COLUMNS, COLUMNS, figsize=(FULL * 1.45, FULL * 0.9), sharex=True,
                              layout="constrained")
-    pairs = len(found) * (len(found) - 1) // 2
     title_x, label = AXIS[per_param]
     xs: list[float] = []
     for ax, (task, metric, title) in zip(axes.flat, PANELS):
@@ -156,13 +156,15 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
             xs += x
         if metric.endswith("perplexity"):
             _log_y(ax)      # the small sizes' perplexity is many times the large ones'
-            ax.yaxis.set_minor_formatter(NullFormatter())      # five decades: the decades alone are labelled
+            low, high = ax.get_ylim()
+            if high / low > 1e3:
+                ax.yaxis.set_minor_formatter(NullFormatter())      # LAMBADA's five decades: label the decades alone
         else:
             ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.set_title(title)
         rs = panel_rs(found, task, metric, per_param)
-        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)}/{pairs} pairs)" if rs else "no pair",
-                transform=ax.transAxes, ha="right", va="bottom", fontsize=5.5, color=MUTED)
+        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)})" if rs else "no pair",
+                transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
         ax.grid(axis="y")
     axes.flat[0].set_xscale("log")      # shared by every panel
     axes.flat[0].set_xlim(min(xs), max(xs))
