@@ -1,0 +1,23 @@
+tests/test_plot_tokens_per_param.py
+  s_ff8971fa545901::t_5cae99b2a2aa57 72-87
+scripts/plot_tokens_per_param.py
+  s_ff8971fa545901::t_5c862be3119391 85-94
+  s_ff8971fa545901::t_f4e24d9dfae53d 171-172
+  s_ff8971fa545901::t_b05788412d0400 35,182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0e5df642ce9900a876ad655532f9c5f21483ef1",
+  "prompts": {},
+  "sessions": {
+    "s_ff8971fa545901": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dde7d7fc-5927-42a7-b991-8d500edb3f4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
