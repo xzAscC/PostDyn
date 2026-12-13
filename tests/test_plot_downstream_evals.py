@@ -54,7 +54,7 @@ def test_figure_draws_each_panel_under_its_title(tmp_path: Path, start: int) -> 
         for ax, (task, metric, title) in zip(fig.axes, PANELS):
             line, dashed = ax.get_lines()
             steps = [s for s in STEPS if s >= start]
-            assert ax.get_title() == title
+            assert "".join(ax.get_title(loc) for loc in ("left", "center", "right")) == title      # _style puts it left
             assert list(line.get_xdata()) == steps
             assert list(line.get_ydata()) == [found[task, metric][1][STEPS.index(s)] for s in steps]
             assert list(dashed.get_xdata()) == [LATE + 1000] * 2
