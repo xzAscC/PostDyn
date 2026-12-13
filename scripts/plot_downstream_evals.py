@@ -52,14 +52,14 @@ LATE = 40000      # the late view: every model's lowest loss (70m: step 51k) fal
 LOSS_COLOR, TASK_COLOR = "#B77544", "#4C78A8"
 
 
-def series(results: Path, loss: Path, size: str) -> dict[tuple[str, str], tuple[list[int], list[float]]]:
-    """(task, metric) -> (steps, values) from step FIRST on, in step order."""
+def series(results: Path, loss: Path, size: str, first: int = FIRST) -> dict[tuple[str, str], tuple[list[int], list[float]]]:
+    """(task, metric) -> (steps, values) from step `first` on, in step order."""
     records = {r["step"]: r for f in sorted((results / f"pythia-{size}").glob("records-*.jsonl")) for r in read_jsonl(f)}
     losses = {r["step"]: r["pre"]["loss"] for r in read_jsonl(loss / f"pythia-{size}-pass" / "loss.jsonl")}
     found = {}
     for task, metric, _ in PANELS:
         values = losses if task == "loss" else {s: r["tasks"][task][metric] for s, r in records.items()}
-        steps = sorted(s for s in values if s >= FIRST)
+        steps = sorted(s for s in values if s >= first)
         found[task, metric] = (steps, [values[s] for s in steps])
     return found
 

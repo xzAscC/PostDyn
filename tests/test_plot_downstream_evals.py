@@ -42,6 +42,8 @@ def test_series_reads_every_part_from_step_1000_in_step_order(tmp_path: Path) ->
     for i, (task, metric, _) in enumerate(PANELS[1:], start=1):
         assert found[task, metric] == (STEPS, [value(i, s) for s in STEPS]), (task, metric)
     assert lowest_loss_step(found) == LATE + 1000
+    early = series(tmp_path / "results", tmp_path / "pass", "14m", first=1)      # the loss has steps 0 and 512 too
+    assert early["loss", "loss"] == ([512, *STEPS], [6.0] + [LOSS[s] for s in STEPS])
 
 
 @pytest.mark.parametrize("start", [FIRST, LATE])
