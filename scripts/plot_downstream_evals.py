@@ -3,7 +3,7 @@ pretraining data (run_checkpoint_pass.py, loss.jsonl) and one metric of each tas
 step1000 on, a panel each. The dashed line marks the step of the lowest loss.
 
   pythia-<size>-downstream       every checkpoint from step1000
-  pythia-<size>-downstream-late  from step LATE on, where the loss of the small models rises and jitters
+  pythia-<size>-downstream-late  from step LATE on, where the loss of 70m and 160m rises and that of all sizes jitters
 
   python scripts/plot_downstream_evals.py --results results/downstream --loss logs/pass \\
       --sizes 14m 31m 70m 160m 410m --figs figs/downstream
@@ -19,7 +19,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter, MaxNLocator
+from matplotlib.ticker import FuncFormatter, MaxNLocator, NullFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -81,6 +81,9 @@ def figure(found: dict[tuple[str, str], tuple[list[int], list[float]]], size: st
         ax.set_title(title)
         if metric.endswith("perplexity") and start == FIRST:
             _log_y(ax)      # the first checkpoints' perplexity is hundreds of times the later one
+            low, high = ax.get_ylim()
+            if high / low > 100:      # over two decades the labels at 2 and 3 run into each other: decades alone
+                ax.yaxis.set_minor_formatter(NullFormatter())
         else:
             ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.grid(axis="y")
@@ -102,7 +105,14 @@ def main(argv: list[str] | None = None) -> None:
     _style()
     args.figs.mkdir(parents=True, exist_ok=True)
     for size in args.sizes:
+        if not any((args.results / f"pythia-{size}").glob("records-*.jsonl")):
+            parser.error(f"no records of pythia-{size} in {args.results}")
+        if not (args.loss / f"pythia-{size}-pass" / "loss.jsonl").is_file():
+            parser.error(f"no loss of pythia-{size} in {args.loss}")
         found = series(args.results, args.loss, size)
+        uneven = [f"{task}/{metric}" for task, metric, _ in PANELS if found[task, metric][0] != found["loss", "loss"][0]]
+        if uneven:      # a panel would draw straight lines over the steps it lacks
+            parser.error(f"pythia-{size}: {', '.join(uneven)} not at the steps of the loss")
         print(f"pythia-{size}: " + ", ".join(f"{task}/{metric} {len(found[task, metric][0])}"
                                              for task, metric, _ in PANELS[:2]) + f", lowest loss at {lowest_loss_step(found)}")
         for start, suffix in ((FIRST, ""), (LATE, "-late")):
