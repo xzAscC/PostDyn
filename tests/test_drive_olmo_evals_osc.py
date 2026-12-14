@@ -68,6 +68,8 @@ def test_my_jobs_reads_both_clusters_and_only_olmoev_jobs_with_gpus() -> None:
         "olmoev-olmo2-13b-final-A": ("ascend:nextgen", "PENDING", 2),
         "olmoev-olmo2-32b-final-A": ("cardinal:debug", "RUNNING", 1)}
     assert others == {"ascend:preemptible-nextgen"}
+    _, others = drive.my_jobs({"ascend": ["rd-x|nextgen,preemptible-nextgen|PENDING|gres/gpu:1"]})
+    assert others == {"ascend:nextgen", "ascend:preemptible-nextgen"}
 def _job(folder: Path, unit: dict, i: int, out: str, err: str) -> None:
     import os
     (folder / f"{unit['job']}-{i}.out").write_text(out)
@@ -98,3 +100,14 @@ def test_a_time_limit_counts_as_failed_only_without_a_new_result(tmp_path: Path)
     _job(tmp_path, unit, 2, "=== a metrics=5 ===", limit)      # 5 -> 5: none
     _job(tmp_path, unit, 3, "=== a metrics=5 ===", limit)
     assert drive.failures(unit, tmp_path) == 2
+
+
+def test_a_job_with_progress_ends_the_row_and_an_old_log_without_its_count_is_no_failure(tmp_path: Path) -> None:
+    unit = {"job": "olmoev-olmo3-32b-final-A", "out": tmp_path / "out"}
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "task-000-x-metrics.json").write_text("{}")
+    limit = "*** JOB 1 ON c1 CANCELLED AT 2026-12-14T01:00:00 DUE TO TIME LIMIT ***"
+    _job(tmp_path, unit, 0, "x", "Traceback")                      # before the progress: not in the row
+    _job(tmp_path, unit, 1, "=== a metrics=0 ===", limit)          # 0 -> 1
+    _job(tmp_path, unit, 2, "=== a ===", limit)                    # no count: says nothing
+    assert drive.failures(unit, tmp_path) == 0

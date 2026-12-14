@@ -99,17 +99,17 @@ def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tupl
             if line.count("|") != 3:
                 continue
             name, partition, state, tres = line.split("|")
-            if not name.startswith("olmoev-"):
-                others.add(f"{cluster}:{partition}")
+            if not name.startswith("olmoev-"):      # a pending job names every partition it may start in
+                others.update(f"{cluster}:{p}" for p in partition.split(","))
             elif "gpu" in tres:      # "gres/gpu:2", "gres:gpu:a100:2", ...
                 jobs[name] = (f"{cluster}:{partition}", state, int(tres.rsplit(":", 1)[-1]))
     return jobs, others
 
 
 def failures(unit: dict, logs: Path = ROOT / "logs") -> int:
-    """Jobs of the unit in a row that failed: their logs, newest first, until one that finished. A job the
-    scheduler or I cancelled does not count, nor one cut off at its time limit after it added a task result (its
-    first line names the results it found, metrics=N; the next job's line, or the folder, those it left)."""
+    """Jobs of the unit in a row that failed: their logs, newest first, until one that finished or was cut off at
+    its time limit after it added a task result (its first line names the results it found, metrics=N; the next
+    job's line, or the folder, those it left). A job the scheduler or I cancelled does not count."""
     count = 0
     after = len(list(unit["out"].glob("task-*-metrics.json")))
     for log in sorted(logs.glob(f"{unit['job']}-*.out"), key=lambda f: f.stat().st_mtime, reverse=True):
@@ -122,7 +122,11 @@ def failures(unit: dict, logs: Path = ROOT / "logs") -> int:
         # slurmstepd: "*** JOB n ON node CANCELLED AT time DUE TO TIME LIMIT / DUE TO PREEMPTION / DUE to SIGNAL ***"
         cut = re.search(r"CANCELLED AT \S+ DUE (?:TO|to) ([A-Za-z ]+)", error.read_text(errors="replace")) \
             if error.exists() else None
-        if cut is None or (cut.group(1).startswith("TIME LIMIT") and (before is None or after <= before)):
+        if cut is None:
+            count += 1
+        elif cut.group(1).startswith("TIME LIMIT") and before is not None:
+            if after > before:
+                break
             count += 1
         if before is not None:
             after = before
@@ -158,6 +162,7 @@ def main() -> None:
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
+        say("another driver runs; this one stops")
         sys.exit("another driver runs: stop it first, then start one with every group (--groups A,B)")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
