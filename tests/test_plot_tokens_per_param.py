@@ -212,7 +212,8 @@ def _drawn(tmp_path: Path, per_param: bool):
         _downstream(tmp_path, size)
     found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1)) for size in runs}
     attention = {size: ptp.attention_part(ptp.dynamics.load(run)) for size, run in runs.items()}
-    return ptp.figure_downstream(found, per_param, attention), found
+    knees = {"410m": 64, "1b": 2000}
+    return ptp.figure_downstream(found, per_param, attention, knees), found, attention, knees
 
 
 def test_the_layout_holds_every_panel_once() -> None:
@@ -220,7 +221,7 @@ def test_the_layout_holds_every_panel_once() -> None:
 
 
 def test_the_attention_panel_tops_the_downstream_panels_on_one_x_axis(tmp_path: Path) -> None:
-    fig, _ = _drawn(tmp_path, True)
+    fig, *_ = _drawn(tmp_path, True)
     assert len(fig.axes) == len(ptp.PANELS) + 1
     assert any(fig.axes[0].get_title(loc).startswith("Attention") for loc in ("left", "center"))
     assert all(ax.get_xlim() == fig.axes[0].get_xlim() for ax in fig.axes)
@@ -229,7 +230,7 @@ def test_the_attention_panel_tops_the_downstream_panels_on_one_x_axis(tmp_path: 
 
 @pytest.mark.parametrize("per_param", [False, True])
 def test_only_the_per_parameter_axis_marks_chinchilla_in_every_panel(tmp_path: Path, per_param: bool) -> None:
-    fig, _ = _drawn(tmp_path, per_param)
+    fig, *_ = _drawn(tmp_path, per_param)
     marked = [any(list(line.get_xdata()) == [ptp.CHINCHILLA] * 2 for line in ax.get_lines()) for ax in fig.axes]
     assert marked == [per_param] * (len(ptp.PANELS) + 1)
     plt.close(fig)
@@ -242,15 +243,28 @@ def test_loss_knee_is_where_the_fast_drop_ends() -> None:
     assert ptp.loss_knee(steps, losses) == 1000
 
 
-def test_the_first_row_marks_each_sizes_loss_knee(tmp_path: Path) -> None:
-    fig, found = _drawn(tmp_path, True)
-    first, second = fig.axes[1:1 + len(ptp.LAYOUT[0])], fig.axes[1 + len(ptp.LAYOUT[0]):]
-    for (task, metric), ax in zip(ptp.LAYOUT[0], first):
+def test_the_attention_and_the_marked_panels_show_each_sizes_loss_knee(tmp_path: Path) -> None:
+    fig, found, attention, knees = _drawn(tmp_path, True)
+    top_dots = [float(line.get_ydata()[0]) for line in fig.axes[0].get_lines() if line.get_marker() == "o"]
+    assert top_dots == pytest.approx([100 * part[steps.index(knees[size])] for size, (steps, part) in attention.items()])
+    for (task, metric), ax in zip([key for row in ptp.LAYOUT for key in row], fig.axes[1:]):
         dots = [float(line.get_ydata()[0]) for line in ax.get_lines() if line.get_marker() == "o"]
-        expected = []
-        for panels in found.values():
-            steps, values = panels[task, metric]
-            expected.append(values[steps.index(ptp.loss_knee(*panels["loss", "loss"]))])
-        assert dots == expected
-    assert not [line for ax in [fig.axes[0], *second] for line in ax.get_lines() if line.get_marker() == "o"]
+        if (task, metric) in ptp.MARKED:
+            assert dots == [values[steps.index(knees[size])] for size, (steps, values) in
+                            ((size, panels[task, metric]) for size, panels in found.items())]
+        else:
+            assert not dots
     plt.close(fig)
+
+
+def test_pass_loss_leaves_out_step_0_and_excluded_records(tmp_path: Path) -> None:
+    run = tmp_path / "pythia-12b-pass"
+    run.mkdir()
+    (run / "loss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (
+        {"step": 2, "pre": {"loss": 9.0}}, {"step": 0, "pre": {"loss": 11.0}}, {"step": 1, "pre": {"loss": 10.0}},
+        {"step": 4, "pre": {"loss": 30.0}, "excluded": "bad shards"})))
+    assert ptp.pass_loss(tmp_path, "12b") == ([1, 2], [10.0, 9.0])
+
+
+def test_nearest_is_on_a_log_axis() -> None:
+    assert ptp.nearest([1000, 2000, 3000], 1400) == 0 and ptp.nearest([1000, 2000, 3000], 2600) == 2

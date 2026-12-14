@@ -74,14 +74,15 @@ OLMO = {
     "OLMo 3 32B": ("olmo3-32b-dense-stage1", 8_388_608, 32_233_522_176),
 }
 OLMO_COLOR = dict(zip(OLMO, ("#4C78A8", "#B77544", "#59A14F")))
-# the panels of plot_downstream_evals.py, row by row: the loss and the five tasks that rise without oscillating, which
-# mark the loss knee; then the two perplexities and the four tasks that oscillate or stay near chance
+# the panels of plot_downstream_evals.py, row by row: the loss and the five tasks that rise without oscillating; then
+# the two perplexities and the four tasks that oscillate or stay near chance. MARKED panels show the loss knee.
 LAYOUT = [
     [("loss", "loss"), ("lambada_openai", "acc"), ("piqa", "acc"), ("arc_easy", "acc"), ("sciq", "acc"), ("blimp", "acc")],
     [("lambada_openai", "perplexity"), ("wikitext", "word_perplexity"), ("winogrande", "acc"), ("wsc", "acc"),
      ("arc_challenge", "acc"), ("logiqa", "acc")],
 ]
 TITLES = {(task, metric): title for task, metric, title in PANELS}
+MARKED = {*LAYOUT[0], ("lambada_openai", "perplexity"), ("wikitext", "word_perplexity")}
 KNEE_GRID = 400      # points of the uniform log-step grid on which loss_knee looks for the knee
 FROM = "1b"      # the second figure starts at this size
 CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
@@ -191,17 +192,31 @@ def loss_knee(steps: list[int], losses: list[float]) -> int:
     return steps[int(np.argmin(np.abs(x - knee)))]
 
 
+def pass_loss(loss: Path, size: str) -> Series:
+    """(steps, losses) on the pretraining data from <loss>/pythia-<size>-pass/loss.jsonl, from step 1 on, without
+    the records marked excluded."""
+    records = [json.loads(line) for line in (loss / f"pythia-{size}-pass" / "loss.jsonl").read_text().splitlines()]
+    kept = sorted((r["step"], r["pre"]["loss"]) for r in records if r["step"] >= 1 and not r.get("excluded"))
+    return [step for step, _ in kept], [value for _, value in kept]
+
+
+def nearest(steps: list[int], step: int) -> int:
+    """The index of the step closest to `step` on a log axis."""
+    return int(np.argmin(np.abs(np.log10(steps) - np.log10(step))))
+
+
 def knee_label(x: float) -> str:
     """Tokens per parameter at the knee, to two or three figures."""
     return f"{x:,.0f}" if x >= 10 else f"{x:.1f}"
 
 
 def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool,
-                      attention: dict[str, Series]) -> Figure:
+                      attention: dict[str, Series], knees: dict[str, int]) -> Figure:
     """A full-width panel of the attention's part (attention: size -> attention_part) over the panels of LAYOUT,
     one line per size (found: size -> its series()), by training tokens or by training tokens per parameter. The
-    loss and the tasks of the first row mark each size's loss knee (loss_knee) with a dot; the loss panel lists
-    where it falls. Each panel gives r-bar and, in brackets, its number of pairs (panel_rs; all pairs on top)."""
+    attention's part and the MARKED panels show a dot at each size's loss knee (knees: size -> step, at the
+    nearest checkpoint a curve has); the loss panel lists where the knees fall. Each panel gives r-bar and, in
+    brackets, its number of pairs (panel_rs; all pairs on top)."""
     rows, columns = len(LAYOUT), len(LAYOUT[0])
     fig = plt.figure(figsize=(FULL * 1.6, FULL * 1.0), layout="constrained")
     grid = fig.add_gridspec(rows + 1, columns, height_ratios=[1.2] + [1] * rows)
@@ -212,6 +227,9 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
     series = on_axis(attention, per_param)
     for size, (x, part) in zip(attention, series):
         top.plot(x, 100 * np.array(part), color=COLOR[size], linewidth=0.9, label=size)
+        if size in knees:
+            i = nearest(attention[size][0], knees[size])
+            top.plot(x[i], 100 * part[i], "o", ms=2.6, color=COLOR[size], zorder=3)
     top.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
     top.set_title("Attention's Part of the Update (%)")
     top.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))} ({len(series) * (len(series) - 1) // 2})",
@@ -219,15 +237,14 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
     top.grid(axis="y")
     xs = [v for x, _ in series for v in x]
     title_x, label = AXIS[per_param]
-    knees = {size: loss_knee(*panels["loss", "loss"]) for size, panels in found.items()}
     for row, ax_row in zip(LAYOUT, axes):
         for (task, metric), ax in zip(row, ax_row):
             series = on_axis({size: panels[task, metric] for size, panels in found.items()}, per_param)
             for size, (x, y) in zip(found, series):
                 ax.plot(x, y, color=COLOR[size], linewidth=0.7, label=size)
                 xs += x
-                if row is LAYOUT[0]:      # the knee of this size's loss
-                    i = found[size][task, metric][0].index(knees[size])
+                if (task, metric) in MARKED:      # the knee of this size's loss
+                    i = nearest(found[size][task, metric][0], knees[size])
                     ax.plot(x[i], y[i], "o", ms=2.2, color=COLOR[size], zorder=3)
             if metric.endswith("perplexity"):
                 _log_y(ax)      # the small sizes' perplexity is many times the large ones'
@@ -336,15 +353,17 @@ def main(argv: list[str] | None = None) -> None:
                  if (args.downstream / f"pythia-{size}").is_dir()}
         if len(found) < 2:
             parser.error(f"--downstream {args.downstream}: records of fewer than two of the sizes given")
+        # from each size's whole loss, so that the sizes without downstream records have a knee too
+        knees = {size: loss_knee(*pass_loss(args.loss, size)) for size in sizes}
+        print("loss knee: " + ", ".join(f"{size} step {step}" for size, step in knees.items()))
         for per_param, suffix in ((False, ""), (True, "-per_param")):
             for task, metric, _ in PANELS:
                 rs = panel_rs(found, task, metric, per_param)
                 print(f"downstream{suffix or '-tokens'} {task}/{metric}: mean r "
                       + (f"{np.mean(rs):.3f} over {len(rs)} pairs" if rs else "none"))
-            fig = figure_downstream(found, per_param, curves)
+            fig = figure_downstream(found, per_param, curves, knees)
             fig.savefig(out / f"pythia-sizes-attention-downstream{suffix}.svg", transparent=True)
             plt.close(fig)
-        print("loss knee: " + ", ".join(f"{size} step {loss_knee(*panels['loss', 'loss'])}" for size, panels in found.items()))
 
 
 if __name__ == "__main__":
