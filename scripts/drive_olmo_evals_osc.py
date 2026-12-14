@@ -117,8 +117,8 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # whatever the partition caps allow; 60 while that session ran about 20 there, 76 since 12-14 13:40, when it moved
 # all but 2 to Pitzer, 88 (and QUAD_CAP 16, from 8) from 15:00, when none of its jobs ran there, and 90 (96 less its 6)
 # and QUAD_CAP 8 from 16:10, when it came back to preemptible-quad with three 2-GPU jobs and nothing else on Ascend,
-# and QUAD_CAP 16 again since 16:45, once those ran (back to 8 before it submits more there; ASCEND_CAP stays 90, so
-# that its 6 GPUs are free for its jobs if they are preempted).
+# and QUAD_CAP 16 again since 16:40, once those were running (16:34; back to 8 before it submits more there;
+# ASCEND_CAP stays 90, so that its 6 GPUs are free for its jobs if they are preempted).
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 90, 16
 STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
