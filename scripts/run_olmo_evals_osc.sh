@@ -17,6 +17,9 @@ ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
 export HF_HOME=/fs/scratch/PAS2324/zhu.3944/hf
 export HF_TOKEN_PATH="$HOME/.cache/huggingface/token"
 export VLLM_CACHE_ROOT=/fs/scratch/PAS2324/zhu.3944/cache/vllm
+# a datasets cache of its own: OLMES pins datasets 3, which cannot read what datasets 4 (other venvs) wrote to the
+# shared one ("Feature type 'List' not found")
+export HF_DATASETS_CACHE=/fs/scratch/PAS2324/zhu.3944/hf/datasets-olmes
 if [ "${OLMOEV_ONLINE:-0}" != 1 ]; then export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1; fi
 repo=$1 revision=$2 out=$3 max_length=$4
 shift 4
