@@ -82,6 +82,7 @@ def test_failures_count_failed_jobs_in_a_row_but_not_cancelled_ones(tmp_path: Pa
     for i, (out, err) in enumerate([("=== done", ""), ("x", "Traceback"),
                                     ("x", "*** JOB 3 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE TO PREEMPTION ***"),
                                     ("x", "*** JOB 4 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE to SIGNAL Terminated ***"),
+                                    ("x", "slurmstepd: error: *** JOB 5 ON a1 CANCELLED AT 2026-12-14T01:00:00 ***"),
                                     ("x", "Traceback")]):
         _job(tmp_path, unit, i, out, err)
     (tmp_path / "olmoev-olmo2-7b-s10000-A-9.out").write_text("x")      # another unit

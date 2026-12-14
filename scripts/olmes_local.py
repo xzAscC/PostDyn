@@ -15,15 +15,22 @@ cache; MMLU-Pro has ten options with 5-shot prompts). Accuracy stays exact unles
 ("no_answer" in the metrics; then OLMES picks the first option). The log-likelihood columns of such a task
 (sum_logits_corr, bits_per_byte_corr, ...) are not, since an option outside the top 20 gets -999; collect_olmo_evals.py
 leaves them out. Every other task, the cloze (RC) and BPB tasks among them, is scored exactly, even when its
-answers are single tokens (" yes", " no"). Same arguments as olmes:
+answers are single tokens (" yes", " no").
+
+With OLMOEV_DOWNLOAD_ONLY=1 it only fetches each task's data into the datasets cache (no model, no GPU), so that
+the jobs, which run offline, find it; on a login node, online. The process ends with os._exit: an exception in the
+main thread otherwise leaves vLLM's engine process holding the job until its time limit. Same arguments as olmes:
 
   python scripts/olmes_local.py --model ... --task ... --output-dir ...
 """
 
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import sys
+import traceback
 import types
 
 from oe_eval import launch, run_eval
@@ -38,7 +45,13 @@ PREFIX = ["python", "-m", "oe_eval.run_eval"]
 def run_here(command: str, shell: bool = True) -> types.SimpleNamespace:
     argv = shlex.split(command)
     assert argv[:3] == PREFIX, argv[:3]
-    run_eval.run_eval(vars(run_eval._parser.parse_args(argv[3:])))
+    args = vars(run_eval._parser.parse_args(argv[3:]))
+    if os.environ.get("OLMOEV_DOWNLOAD_ONLY") == "1":
+        for config in run_eval.process_eval_args(args)["tasks_config"]:
+            run_eval.load_task(config).download()
+            print("downloaded", config["task_name"], flush=True)
+    else:
+        run_eval.run_eval(args)
     return types.SimpleNamespace(returncode=0)
 
 
@@ -61,4 +74,13 @@ if __name__ == "__main__":      # vLLM's workers start by spawn and import this 
     launch.subprocess = types.SimpleNamespace(run=run_here)      # only launch's own reference changes
     LLM.generate = generate_from_ids(LLM.generate)      # requests are made in this process, not in vLLM's workers
     VLLM_Verbose.loglikelihood_verbose = single_token_for_letters(VLLM_Verbose.loglikelihood_verbose)
-    launch.main()
+    try:
+        launch.main()
+    except BaseException:      # SystemExit and KeyboardInterrupt too
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)

@@ -119,12 +119,13 @@ def failures(unit: dict, logs: Path = ROOT / "logs") -> int:
         found = re.search(r"metrics=(\d+)", text)
         before = int(found.group(1)) if found else None
         error = log.with_suffix(".err")
-        # slurmstepd: "*** JOB n ON node CANCELLED AT time DUE TO TIME LIMIT / DUE TO PREEMPTION / DUE to SIGNAL ***"
-        cut = re.search(r"CANCELLED AT \S+ DUE (?:TO|to) ([A-Za-z ]+)", error.read_text(errors="replace")) \
+        # slurmstepd: "*** JOB n ON node CANCELLED AT time DUE TO TIME LIMIT / DUE TO PREEMPTION / DUE to SIGNAL ***",
+        # or without a reason when I cancel it with scancel
+        cut = re.search(r"CANCELLED AT \S+(?: DUE (?:TO|to) ([A-Za-z ]+))?", error.read_text(errors="replace")) \
             if error.exists() else None
         if cut is None:
             count += 1
-        elif cut.group(1).startswith("TIME LIMIT") and before is not None:
+        elif (cut.group(1) or "").startswith("TIME LIMIT") and before is not None:
             if after > before:
                 break
             count += 1
