@@ -11,7 +11,9 @@ Writes configs/olmo_evals.json (per model: suite, tokens per step, the final mod
 which the papers report, and the points with step, tokens, repo and revision) and, per model,
 configs/dl_olmo_evals_<model>.txt for download_revisions_osc.sh: "main" first, then the points coarse to fine (every
 16th, then every 8th, ...), so that a list cut short still spans the whole run. Each line also asks for the
-tokenizer and generation files, which vLLM needs.
+tokenizer and generation files, which vLLM needs. For the models without a dense weight pass (PASS), also
+configs/<model>_evals_chains.json: a chain "stage1" of step 0 (where the Hub has it) and the same points, for
+run_checkpoint_pass.py; step 0 then ends that model's download list.
 
   uv run python scripts/select_olmo_eval_checkpoints.py
 """
@@ -39,6 +41,7 @@ MODELS = {
     "olmo3-7b": (["allenai/Olmo-3-1025-7B"], 4194304, "olmo3"),
     "olmo3-32b": (["allenai/Olmo-3-1125-32B"], 8388608, "olmo3"),
 }
+PASS = {"olmo2-7b", "olmo2-13b", "olmo2-32b"}
 STAGE1 = re.compile(r"^stage1-step(\d+)(?:-tokens\d+B)?$")
 
 
@@ -95,6 +98,13 @@ def main(argv: list[str] | None = None) -> None:
                        "points": [{"step": s, "tokens": s * per_step, "repo": where[s][0], "revision": where[s][1]}
                                   for s in steps]}
         lines = [(repos[0], "main")] + [where[steps[i]] for i in coarse_first(len(steps))]
+        if name in PASS:
+            chain = ([0] if 0 in where else []) + steps
+            points = [{"step": s, "repo": where[s][0], "revision": where[s][1]} for s in chain]
+            (args.configs / f"{name.replace('-', '_')}_evals_chains.json").write_text(json.dumps({"chains": [
+                {"name": "stage1", "short": "Pre 1", "tokens_per_step": per_step, "title": "Pretraining, Stage 1",
+                 "points": points}]}, indent=1) + "\n")
+            lines += [where[0]] if 0 in where else []
         (args.configs / f"dl_olmo_evals_{name}.txt").write_text(
             "".join(f"{repo} {revision} *.json *.txt\n" for repo, revision in lines))
         print(f"{name}: {len(steps)} checkpoints, steps {steps[0]}..{steps[-1]}")

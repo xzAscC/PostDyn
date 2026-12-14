@@ -29,3 +29,4 @@ allenai/OLMo-2-0325-32B stage1-step65000-tokens546B *.json *.txt
 allenai/OLMo-2-0325-32B stage1-step119000-tokens999B *.json *.txt
 allenai/OLMo-2-0325-32B stage1-step217000-tokens1821B *.json *.txt
 allenai/OLMo-2-0325-32B stage1-step396000-tokens3322B *.json *.txt
+allenai/OLMo-2-0325-32B stage1-step0-tokens0B *.json *.txt
