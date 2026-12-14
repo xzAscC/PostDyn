@@ -417,7 +417,7 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
     if even is None:
         _log_y(first)
     first.set_xscale("log")      # shared by every panel
-    first.set_xlim(min(xs), max(xs))
+    first.set_xlim(min(xs) / 1.3, max(xs))      # a margin: a knee at the first point would hide under the spine
     _decade_ticks(first, token_label, most=3)
     fig.supxlabel("Training Tokens", fontsize=plt.rcParams["axes.labelsize"])
     fig.supylabel(ylabel, fontsize=plt.rcParams["axes.labelsize"])

@@ -474,7 +474,7 @@ def test_figure_circuits_keeps_a_knee_before_the_first_point_in_view() -> None:
     curves = {size: ([2000, 3000, 4000], {"OV": np.array([0.3, 0.2, 0.1])}) for size in ("70m", "160m")}
     fig = ptp.figure_circuits(curves, {"70m": 1000, "160m": 2000}, "Turned")
     low, _ = fig.axes[0].get_xlim()
-    assert low <= 1000 * PYTHIA_TOKENS
+    assert low < 1000 * PYTHIA_TOKENS      # inside, not on the spine
     plt.close(fig)
 
 
