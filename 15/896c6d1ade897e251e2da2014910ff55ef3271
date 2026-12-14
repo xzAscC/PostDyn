@@ -1,0 +1,19 @@
+scripts/drive_olmo_evals_osc.py
+  s_ee1abe0a6231c4::t_41a32b659346e1 55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "15896c6d1ade897e251e2da2014910ff55ef3271",
+  "prompts": {},
+  "sessions": {
+    "s_ee1abe0a6231c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ee1abe0a6231c4",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
