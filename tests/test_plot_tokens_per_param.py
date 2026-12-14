@@ -208,3 +208,33 @@ def test_the_loss_panel_marks_each_sizes_lowest_loss(tmp_path: Path) -> None:
     assert [float(line.get_ydata()[0]) for line in dots] == lowest
     assert all(not [l for l in ax.get_lines() if l.get_marker() == "o"] for ax in fig.axes[1:])
     plt.close(fig)
+
+
+def test_olmo_axes_divide_tokens_by_parameters_and_keep_steps(tmp_path: Path) -> None:
+    for name, (run, _, _) in ptp.OLMO.items():
+        (tmp_path / run).mkdir()
+        (tmp_path / run / "shares.jsonl").write_text("".join(
+            json.dumps({"step": s, "shares": {"q": {"L0.attn": 1.0, "L0.mlp": 1.0},
+                                              "share": {"L0.attn": a, "L0.mlp": 1 - a}}}) + "\n"
+            for s, a in ((2000, 0.4), (1000, 0.5), (3000, 0.45))))
+    curves = ptp.olmo_curves(tmp_path)
+    assert curves["OLMo 3 7B"] == ([1000, 2000, 3000], [0.5, 0.4, 0.45])
+    fig = ptp.figure_olmo(curves)
+    _, per_step, params = ptp.OLMO["OLMo 3 32B"]
+    lines = [{l.get_label(): list(l.get_xdata()) for l in ax.get_lines() if l.get_label() in ptp.OLMO} for ax in fig.axes]
+    assert lines[0]["OLMo 3 32B"] == [1000 * per_step, 2000 * per_step, 3000 * per_step]
+    assert lines[1]["OLMo 3 32B"] == pytest.approx([s * per_step / params for s in (1000, 2000, 3000)])
+    assert lines[2]["OLMo 3 32B"] == [1000, 2000, 3000]
+    plt.close(fig)
+
+
+def test_the_attention_panel_tops_the_downstream_panels_on_one_x_axis(tmp_path: Path) -> None:
+    runs = {size: _run(tmp_path, size, 0.0) for size in ("410m", "1b")}
+    for size in runs:
+        _downstream(tmp_path, size)
+    found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1)) for size in runs}
+    attention = {size: ptp.attention_part(ptp.dynamics.load(run)) for size, run in runs.items()}
+    fig = ptp.figure_downstream(found, True, attention=attention)
+    assert len(fig.axes) == len(ptp.PANELS) + 1 and any(fig.axes[0].get_title(loc).startswith("Attention") for loc in ("left", "center"))
+    assert all(ax.get_xlim() == fig.axes[0].get_xlim() for ax in fig.axes)
+    plt.close(fig)

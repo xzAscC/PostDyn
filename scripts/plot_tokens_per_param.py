@@ -21,6 +21,7 @@ The runs are named by their folder (logs/pass/pythia-1b-pass is 1b).
 from __future__ import annotations
 
 import argparse
+import json
 import itertools
 import sys
 from collections.abc import Callable
@@ -61,6 +62,14 @@ PARAMS = {
     "6.9b": (6_857_302_016, 6_444_163_072),
     "12b": (11_846_072_320, 11_327_027_200),
 }
+# OLMo's first pretraining stage: run folder of run_checkpoint_pass.py, training tokens per step (the chains files),
+# all parameters (safetensors metadata on the Hub)
+OLMO = {
+    "OLMo 2 1B": ("olmo2-1b-dense-stage1", 2_097_152, 1_484_916_736),
+    "OLMo 3 7B": ("olmo3-7b-dense-stage1", 4_194_304, 7_298_011_136),
+    "OLMo 3 32B": ("olmo3-32b-dense-stage1", 8_388_608, 32_233_522_176),
+}
+OLMO_COLOR = dict(zip(OLMO, ("#4C78A8", "#B77544", "#59A14F")))
 FROM = "1b"      # the second figure starts at this size
 CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
@@ -155,14 +164,32 @@ def same_steps(panels: dict[tuple[str, str], Series]) -> dict[tuple[str, str], S
             for key, (steps, values) in panels.items()}
 
 
-def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool) -> Figure:
+def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool,
+                      attention: dict[str, Series] | None = None) -> Figure:
     """The panels of plot_downstream_evals.py with one line per size (found: size -> its series()), by training
     tokens or by training tokens per parameter; each panel gives the mean of panel_rs and, in brackets, its number
-    of pairs."""
-    fig, axes = plt.subplots(len(PANELS) // COLUMNS, COLUMNS, figsize=(FULL * 1.45, FULL * 0.9), sharex=True,
-                             layout="constrained")
+    of pairs. With `attention` (size -> attention_part) a full-width panel of the attention's part comes first."""
+    rows = len(PANELS) // COLUMNS
+    if attention:
+        fig = plt.figure(figsize=(FULL * 1.45, FULL * 1.25), layout="constrained")
+        grid = fig.add_gridspec(rows + 1, COLUMNS, height_ratios=[1.3] + [1] * rows)
+        top = fig.add_subplot(grid[0, :])
+        axes = np.array([[fig.add_subplot(grid[1 + i, j], sharex=top) for j in range(COLUMNS)] for i in range(rows)])
+        for ax in axes[:-1].flat:
+            ax.tick_params(labelbottom=False)
+        series = on_axis(attention, per_param)
+        for size, (x, part) in zip(attention, series):
+            top.plot(x, 100 * np.array(part), color=COLOR[size], linewidth=0.9, label=size)
+        top.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
+        top.set_title("Attention's Part of the Update (%)")
+        top.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))} ({len(series) * (len(series) - 1) // 2})",
+                 transform=top.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
+        top.grid(axis="y")
+        xs: list[float] = [v for x, _ in series for v in x]
+    else:
+        fig, axes = plt.subplots(rows, COLUMNS, figsize=(FULL * 1.45, FULL * 0.9), sharex=True, layout="constrained")
+        top, xs = None, []
     title_x, label = AXIS[per_param]
-    xs: list[float] = []
     for ax, (task, metric, title) in zip(axes.flat, PANELS):
         series = on_axis({size: panels[task, metric] for size, panels in found.items()}, per_param)
         for size, (x, y) in zip(found, series):
@@ -191,16 +218,50 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
                 transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
         ax.grid(axis="y")
     if per_param:      # where a compute-optimal run of each size would stop
-        for ax in axes.flat:
+        for ax in [*([top] if top else []), *axes.flat]:
             ax.axvline(CHINCHILLA, color=MUTED, linewidth=0.6, linestyle=":")
-        axes.flat[0].text(CHINCHILLA * 1.15, 0.97, f"{CHINCHILLA} (Chinchilla)", transform=axes.flat[0].get_xaxis_transform(),
+        (top or axes.flat[0]).text(CHINCHILLA * 1.15, 0.97, f"{CHINCHILLA} (Chinchilla)", transform=(top or axes.flat[0]).get_xaxis_transform(),
                           ha="left", va="top", fontsize=6, color=MUTED)
     axes.flat[0].set_xscale("log")      # shared by every panel
     axes.flat[0].set_xlim(min(xs), max(xs))
     _decade_ticks(axes.flat[0], label, most=5)      # a quarter of the width: the eight decades per parameter crowd
     for ax in axes[-1]:
         ax.set_xlabel(title_x)
-    handles, names = axes.flat[0].get_legend_handles_labels()
+    handles, names = (top or axes.flat[0]).get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2, columnspacing=0.9)
+    return fig
+
+
+def olmo_curves(logs: Path) -> dict[str, Series]:
+    """The attention's part of each OLMo model in OLMO, read from <logs>/<run>/shares.jsonl, by step."""
+    found = {}
+    for name, (run, _, _) in OLMO.items():
+        lines = (logs / run / "shares.jsonl").read_text().splitlines()
+        found[name] = attention_part(sorted((json.loads(line) for line in lines), key=lambda r: r["step"]))
+    return found
+
+
+def figure_olmo(curves: dict[str, Series]) -> Figure:
+    """Three panels, one line per OLMo model: by training tokens, by training tokens per parameter, by step. The
+    models differ in tokens per step, so unlike Pythia the three axes tell tokens and steps apart."""
+    fig, axes = plt.subplots(1, 3, figsize=(FULL * 1.45, 2.3), layout="constrained", sharey=True)
+    axis_of = {"Training Tokens": lambda s, t, n: s * t, "Training Tokens per Parameter": lambda s, t, n: s * t / n,
+               "Step": lambda s, t, n: s}
+    for ax, (title, to_x) in zip(axes, axis_of.items()):
+        series = []
+        for name, (steps, part) in curves.items():
+            _, per_step, params = OLMO[name]
+            series.append(([to_x(s, per_step, params) for s in steps], part))
+            ax.plot(series[-1][0], 100 * np.array(part), color=OLMO_COLOR[name], linewidth=0.8, marker="o", ms=1.2,
+                    label=name)
+        ax.set_xscale("log")
+        ax.set_xlabel(title)
+        ax.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")
+        ax.grid(axis="y")
+        ax.text(0.98, 1.02, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))}", transform=ax.transAxes, ha="right",
+                va="bottom", fontsize=6.5, color=MUTED)
+    axes[0].set_ylabel("Attention's Part (%)")
+    handles, names = axes[0].get_legend_handles_labels()
     fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2, columnspacing=0.9)
     return fig
 
@@ -211,6 +272,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--figs", default="figs/svd/sizes")
     parser.add_argument("--downstream", type=Path, help="records of run_downstream_evals.py, one folder per size")
     parser.add_argument("--loss", type=Path, default=Path("logs/pass"), help="with --downstream: pythia-<size>-pass/loss.jsonl")
+    parser.add_argument("--olmo", type=Path, help="folder of the OLMo runs in OLMO: also draw olmo-tokens_per_param.svg")
     args = parser.parse_args(argv)
     _style()
     named = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): run for run in args.runs}
@@ -232,6 +294,10 @@ def main(argv: list[str] | None = None) -> None:
         fig = figure(chosen)
         fig.savefig(out / f"pythia-tokens_per_param{suffix}.svg", transparent=True)
         plt.close(fig)
+    if args.olmo:
+        fig = figure_olmo(olmo_curves(args.olmo))
+        fig.savefig(out / "olmo-tokens_per_param.svg", transparent=True)
+        plt.close(fig)
     if args.downstream:
         # every checkpoint from step 1 (step 0 has no place on a log axis), the early log-spaced ones included
         found = {size: same_steps(downstream_series(args.downstream, args.loss, size, first=1)) for size in sizes
@@ -245,6 +311,9 @@ def main(argv: list[str] | None = None) -> None:
                       + (f"{np.mean(rs):.3f} over {len(rs)} pairs" if rs else "none"))
             fig = figure_downstream(found, per_param)
             fig.savefig(out / f"pythia-sizes-downstream{suffix}.svg", transparent=True)
+            plt.close(fig)
+            fig = figure_downstream(found, per_param, attention=curves)      # the attention's part on top
+            fig.savefig(out / f"pythia-sizes-attention-downstream{suffix}.svg", transparent=True)
             plt.close(fig)
 
 
