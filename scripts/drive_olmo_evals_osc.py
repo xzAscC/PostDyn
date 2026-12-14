@@ -106,10 +106,12 @@ MEMORY = {"olmo2-13b": "0.86:4096"}
 # model -> GPUs, hours per group A and B on preemptible-quad, when its RESOURCES cluster is full
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
-# nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending. Ascend's per-user
-# limit, 96 GPUs, is shared with the RobustDiM session (about 20, on preemptible-nextgen and -quad): ASCEND_CAP
-# bounds all of this driver's Ascend jobs (weight passes named olmoev-* included), whatever the partition caps allow.
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 48, 4, 60, 8
+# nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending; jobs there start in
+# the order of their age, so a unit in the queue early runs early. Ascend's per-user limit, 96 GPUs, is shared with
+# the RobustDiM session: ASCEND_CAP bounds all of this driver's Ascend jobs (weight passes named olmoev-* included),
+# whatever the partition caps allow; 60 while that session ran about 20 there, 76 since 12-14 13:40, when it moved
+# all but 2 to Pitzer (back to 60 if it returns).
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 76, 8
 STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
 
