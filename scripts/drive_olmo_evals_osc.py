@@ -10,7 +10,8 @@ user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per 
     15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
     that it never runs or waits into it;
   - nextgen: the rest waits there, at most NEXTGEN_CAP GPUs running or pending;
-  - never debug-nextgen.
+  - never debug-nextgen;
+  - at most ASCEND_CAP GPUs in all, the weight passes (olmoev-pass-*) included.
 The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
 heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
