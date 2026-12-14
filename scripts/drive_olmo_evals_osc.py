@@ -97,7 +97,8 @@ RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 40
              "olmo2-13b": ("ascend", 1, 4096, 4, 6), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
              "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
 # OLMo 2 13B on one A100 40GB (two hung at NCCL's start on nextgen, 12-14): a fixed share of the GPU and steps of at
-# most 4096 tokens, which leave room for its KV cache (see olmes_local.py); tested on 12-14 (prompts of 2000 tokens)
+# most 4096 tokens, which leave room for its KV cache (see olmes_local.py); tested on 12-14 with the longest prompts
+# (MMLU European history, about 3,500 tokens, RC): 7.4 GiB of KV cache, no OOM
 MEMORY = {"olmo2-13b": "0.86:4096"}
 # model -> GPUs, hours per group A and B on preemptible-quad, when its RESOURCES cluster is full
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
