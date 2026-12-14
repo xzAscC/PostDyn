@@ -51,12 +51,15 @@ GROUPS = {      # the tasks of each paper, without those that run code (OLMo 3's
               "B": ["olmo3:base:gen", "olmo3:base:math", "bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]},
 }
 # Base Easy of OLMo 3 holds five gen2mc:xlarge tasks (CoQA, DROP, Jeopardy, NaturalQs and SQuAD as multiple choice,
-# all their documents), in RC and in BPB form: over ten A100-hours per 7B checkpoint, DROP alone three. At the
-# points they run on a fixed random sample of XLARGE_LIMIT documents (OLMES's random_subsample_seed, 1234, the same
-# for every checkpoint); the final models, which the paper reports, run them in full. The lists are the two suites
-# in the order OLMES expands them (Python sets) under PYTHONHASHSEED=0 (run_olmo_evals_osc.sh), so that task
+# all their documents), in RC and in BPB form: over ten A100-hours per 7B checkpoint, and DROP alone (three hours)
+# outlasts a job; HellaSwag in full (40k requests) outlasts a one-hour job of a 32B model. These twelve tasks run on
+# a fixed random sample of XLARGE_LIMIT documents (OLMES's random_subsample_seed, 1234: the same documents at every
+# checkpoint, the final models' included, and for RC and BPB). The paper's Base Main scores, which the final models
+# reproduce, come from other suites (stem_qa_mc, nonstem_qa_mc, gen, ...), which run in full. The lists are the two
+# suites in the order OLMES expands them (Python sets) under PYTHONHASHSEED=0 (run_olmo_evals_osc.sh), so that task
 # numbers stay those of the suite names.
 XLARGE_LIMIT = 1000
+SAMPLED = {"hellaswag:rc::olmes:full", "hellaswag:rc:bpb::olmes:full"}      # besides every ...:xlarge
 QA_RC = ["mmlu:rc::olmes", "sciriff_yesno:rc::olmes", "sciq:rc::olmo3", "jeopardy:rc::gen2mc:xlarge", "medmcqa:rc::none",
          "arc:rc::olmes:full", "drop:rc::gen2mc:xlarge", "lab_bench_dbqa", "coqa:rc::gen2mc:xlarge",
          "winogrande:rc::olmes:full", "piqa:rc::olmes:full", "basic_skills:rc::olmes", "lambada", "csqa:rc::olmes:full",
@@ -71,19 +74,17 @@ QA_BPB = ["drop:rc:bpb::gen2mc:xlarge", "arc:rc:bpb::olmes:full", "lab_bench_pro
 
 
 def sampled(names: list[str]) -> list[str]:
-    """The xlarge tasks as OLMES task specs with a limit (the alias kept, so that they match the final models')."""
-    return [json.dumps({"task_name": n, "limit": XLARGE_LIMIT, "metadata": {"alias": n}}) if n.endswith(":xlarge")
-            else n for n in names]
+    """The xlarge tasks and SAMPLED as OLMES task specs with a limit (the alias kept, as with the task's name)."""
+    return [json.dumps({"task_name": n, "limit": XLARGE_LIMIT, "metadata": {"alias": n}})
+            if n.endswith(":xlarge") or n in SAMPLED else n for n in names]
 
 
-POINT_GROUPS = {"olmo3": {"A": sampled(QA_RC) + sampled(QA_BPB) + GROUPS["olmo3"]["A"][2:]}}
+SAMPLED_GROUPS = {"olmo3": {"A": sampled(QA_RC) + sampled(QA_BPB) + GROUPS["olmo3"]["A"][2:]}}
 
 
 def tasks(unit: dict) -> list[str]:
-    """The task arguments of a unit: those of POINT_GROUPS at a point, if any, else of GROUPS."""
-    if unit["label"] != "final":
-        return POINT_GROUPS.get(unit["suite"], {}).get(unit["group"], GROUPS[unit["suite"]][unit["group"]])
-    return GROUPS[unit["suite"]][unit["group"]]
+    """The task arguments of a unit: those of SAMPLED_GROUPS, if any, else of GROUPS."""
+    return SAMPLED_GROUPS.get(unit["suite"], {}).get(unit["group"], GROUPS[unit["suite"]][unit["group"]])
 
 
 # model -> cluster, GPUs (bf16 weights with room for the KV cache), context length, hours per group A and B

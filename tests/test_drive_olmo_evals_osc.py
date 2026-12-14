@@ -114,16 +114,16 @@ def test_a_job_with_progress_ends_the_row_and_an_old_log_without_its_count_is_no
     assert drive.failures(unit, tmp_path) == 0
 
 
-def test_olmo3_points_sample_the_xlarge_tasks_and_keep_the_suites_order() -> None:
+def test_olmo3_base_easy_samples_the_long_tasks_and_keeps_the_suites_order() -> None:
     import json
     assert drive.GROUPS["olmo3"]["A"][:2] == ["olmo3:base_easy:qa_rc", "olmo3:base_easy:qa_bpb"]
-    final = {"label": "final", "suite": "olmo3", "group": "A"}
-    point = {"label": "s1000", "suite": "olmo3", "group": "A"}
-    assert drive.tasks(final) == drive.GROUPS["olmo3"]["A"]
-    found = drive.tasks(point)
-    assert len(found) == 21 + 21 + 5 and found[42:] == drive.GROUPS["olmo3"]["A"][2:]
-    specs = [json.loads(t) for t in found if t.startswith("{")]
-    assert len(specs) == 10 and all(s["limit"] == 1000 and s["metadata"]["alias"] == s["task_name"] for s in specs)
-    assert found[3] == json.dumps({"task_name": "jeopardy:rc::gen2mc:xlarge", "limit": 1000,
-                                   "metadata": {"alias": "jeopardy:rc::gen2mc:xlarge"}})
+    for label in ("final", "s1000"):
+        found = drive.tasks({"label": label, "suite": "olmo3", "group": "A"})
+        assert len(found) == 21 + 21 + 5 and found[42:] == drive.GROUPS["olmo3"]["A"][2:]
+        specs = [json.loads(t) for t in found if t.startswith("{")]
+        assert len(specs) == 12 and all(s["limit"] == 1000 and s["metadata"]["alias"] == s["task_name"] for s in specs)
+        assert {s["task_name"] for s in specs} >= {"hellaswag:rc::olmes:full", "hellaswag:rc:bpb::olmes:full"}
+        assert found[3] == json.dumps({"task_name": "jeopardy:rc::gen2mc:xlarge", "limit": 1000,
+                                       "metadata": {"alias": "jeopardy:rc::gen2mc:xlarge"}})
     assert drive.tasks({"label": "s1000", "suite": "olmo2", "group": "A"}) == drive.GROUPS["olmo2"]["A"]
+    assert drive.tasks({"label": "final", "suite": "olmo3", "group": "B"}) == drive.GROUPS["olmo3"]["B"]
