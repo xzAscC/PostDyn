@@ -16,9 +16,10 @@ The 32B models do not fit one A100 with room for the KV cache, and their tensor 
 heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
 each continuing where the last stopped. The RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
-jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit runs on Ascend's
-preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most QUAD_CAP GPUs (agreed
-with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose jobs would cancel its).
+jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit (a final model
+always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
+QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose
+jobs would cancel its).
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
 new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
@@ -196,13 +197,16 @@ def job_env(env: dict[str, str], model: str) -> dict[str, str]:
     return {**env, "OLMOEV_MEMORY": MEMORY[model]} if model in MEMORY else env
 
 
-def placements(model: str, group: str) -> list[tuple[str, int, int]]:
-    """(cluster, GPUs, hours) where a unit of the model and group may run, in order: RESOURCES, then QUAD."""
+def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, int]]:
+    """(cluster, GPUs, hours) where a unit of the model and group may run, in order: RESOURCES, then QUAD. A final
+    model of QUAD runs on quad alone: its jobs of four hours there go further than Cardinal's of one, between
+    which it waits about as long (12-14: OLMo 3 32B's final model had 91 of 276 tasks after ten hours)."""
     cluster, gpus, _, *hours = RESOURCES[model]
     found = [(cluster, gpus, hours["AB".index(group)])]
     if model in QUAD:
         quad_gpus, *quad_hours = QUAD[model]
-        found.append(("quad", quad_gpus, quad_hours["AB".index(group)]))
+        quad = ("quad", quad_gpus, quad_hours["AB".index(group)])
+        found = [quad] if label == "final" else found + [quad]
     return found
 
 
@@ -267,7 +271,8 @@ def main() -> None:
                 continue
             left += 1
             length = RESOURCES[unit["model"]][2]
-            places = [place for place in placements(unit["model"], unit["group"]) if place[0] not in full]
+            places = [place for place in placements(unit["model"], unit["group"], unit["label"])
+                      if place[0] not in full]
             if not places or unit["job"] in jobs or not ready_for_eval(unit):
                 continue
             if failures(unit) >= FAILS:
