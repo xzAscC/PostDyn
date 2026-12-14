@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+#SBATCH --account=PAS2324
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --output=/fs/ess/PAS2324/zhu.3944/postdyn_svd/logs/%x-%j.out
+#SBATCH --error=/fs/ess/PAS2324/zhu.3944/postdyn_svd/logs/%x-%j.err
+
+# Evaluate one OLMo checkpoint on a group of OLMES tasks with vLLM, on all GPUs of the job (tensor parallel).
+# drive_olmo_evals_osc.py submits it with the partition, GPUs, time and name:
+#   sbatch ... scripts/run_olmo_evals_osc.sh <repo> <revision> <out> <max_length> <task>...
+# <out> is the folder of one model, revision and group, so no job writes another model's files. A file DONE in it
+# marks the end. A job cut off (time limit, preemption) resumes when submitted again: OLMES skips the tasks whose
+# predictions and metrics are there. The checkpoint must be in the cache; the task data is read offline unless
+# OLMOEV_ONLINE=1 (the first run, which fills the datasets cache). OLMOEV_LIMIT=n: n instances per task (a test).
+set -euo pipefail
+ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
+export HF_HOME=/fs/scratch/PAS2324/zhu.3944/hf
+export HF_TOKEN_PATH="$HOME/.cache/huggingface/token"
+export VLLM_CACHE_ROOT=/fs/scratch/PAS2324/zhu.3944/cache/vllm
+if [ "${OLMOEV_ONLINE:-0}" != 1 ]; then export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1; fi
+repo=$1 revision=$2 out=$3 max_length=$4
+shift 4
+cache="$HF_HOME/hub/models--${repo//\//--}"
+snapshot="$cache/snapshots/$(cat "$cache/refs/$revision")"
+source "$ROOT/venv-olmes/bin/activate"
+mkdir -p "$out"
+echo "=== $repo@$revision on $(hostname), GPUs ${CUDA_VISIBLE_DEVICES:-none}, $(date -Is) ==="
+# bfloat16 as in training: vLLM's "auto" would run the fp32 OLMo 2 checkpoints in float16
+python "$ROOT/code/scripts/olmes_local.py" --model "${repo#*/}-$revision" --model-type vllm --gpus "$(nvidia-smi -L | wc -l)" \
+    --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length}" \
+    --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
+touch "$out/DONE"
+echo "=== done $(date -Is) ==="
