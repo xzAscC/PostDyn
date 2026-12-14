@@ -21,6 +21,8 @@ always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on 
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose
 jobs would cancel its).
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
+A final model's jobs run with --nice=90, before my points' (still after the RobustDiM session's, at 0), and never
+on preemptible-nextgen, where no job started on 12-14 from 12:00 (the RobustDiM session's waited there from 05:28).
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
 new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
 resumes where it stopped (see run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done,
@@ -211,7 +213,7 @@ def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, 
 
 
 def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, hours: float,
-                  shared: bool = False) -> tuple[str, list[str]] | None:
+                  shared: bool = False, final: bool = False) -> tuple[str, list[str]] | None:
     """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs on `cluster` (a placement:
     "ascend", "cardinal" or "quad", Ascend's preemptible-quad), or None while every
     cap is full."""
@@ -223,7 +225,7 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, 
         return ("ascend:preemptible-quad", []) if used.get("ascend:preemptible-quad", 0) + gpus <= QUAD_CAP else None
     quiet = QUIET[0] <= now < QUIET[1]
     cap = QUIET_CAP if quiet or shared else NIGHT_CAP
-    if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
+    if not final and used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
         if quiet or now >= QUIET[1]:
             return "ascend:preemptible-nextgen", []
         if QUIET[0] - now >= timedelta(minutes=45):      # cut off at the quiet window, or dropped if still waiting
@@ -281,7 +283,8 @@ def main() -> None:
                 continue
             for cluster, gpus, hour in places:
                 chosen = partition_for(cluster, gpus, used, datetime.now(), hour,
-                                       shared="ascend:preemptible-nextgen" in others)
+                                       shared="ascend:preemptible-nextgen" in others,
+                                       final=unit["label"] == "final")
                 if chosen is not None:
                     break
                 full.add(cluster)      # the units after this one on that placement wait too, so the order holds
@@ -291,7 +294,8 @@ def main() -> None:
             partition = where.split(":")[1]
             command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
                        f"--gpus-per-node={gpus}",
-                       f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", "--nice=100", f"--job-name={unit['job']}",
+                       f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00",
+                       f"--nice={90 if unit['label'] == 'final' else 100}", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
