@@ -15,7 +15,10 @@ user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per 
 The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
 heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
-each continuing where the last stopped. The RobustDiM session does not use Cardinal.
+each continuing where the last stopped. The RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
+jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit runs on Ascend's
+preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most QUAD_CAP GPUs (agreed
+with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose jobs would cancel its).
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
 new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
@@ -93,11 +96,13 @@ def tasks(unit: dict) -> list[str]:
 RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 4096, 2, 3),
              "olmo2-13b": ("ascend", 2, 4096, 2, 3), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
              "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
+# model -> GPUs, hours per group A and B on preemptible-quad, when its RESOURCES cluster is full
+QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
 # nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending. Ascend's per-user
 # limit, 96 GPUs, is shared with the RobustDiM session (about 20, on preemptible-nextgen and -quad): ASCEND_CAP
 # bounds all of this driver's Ascend jobs (weight passes named olmoev-* included), whatever the partition caps allow.
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP = 6, 48, 48, 4, 60
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 48, 4, 60, 8
 STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
 
@@ -182,14 +187,27 @@ def ready_for_eval(unit: dict) -> bool:
     return ready(unit) and folder is not None and (folder / "tokenizer_config.json").exists()
 
 
+def placements(model: str, group: str) -> list[tuple[str, int, int]]:
+    """(cluster, GPUs, hours) where a unit of the model and group may run, in order: RESOURCES, then QUAD."""
+    cluster, gpus, _, *hours = RESOURCES[model]
+    found = [(cluster, gpus, hours["AB".index(group)])]
+    if model in QUAD:
+        quad_gpus, *quad_hours = QUAD[model]
+        found.append(("quad", quad_gpus, quad_hours["AB".index(group)]))
+    return found
+
+
 def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, hours: float,
                   shared: bool = False) -> tuple[str, list[str]] | None:
-    """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs, or None while every
+    """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs on `cluster` (a placement:
+    "ascend", "cardinal" or "quad", Ascend's preemptible-quad), or None while every
     cap is full."""
     if cluster == "cardinal":
         return ("cardinal:debug", []) if used.get("cardinal:debug", 0) + gpus <= CARDINAL_CAP else None
     if sum(n for name, n in used.items() if name.startswith("ascend:")) + gpus > ASCEND_CAP:
         return None
+    if cluster == "quad":
+        return ("ascend:preemptible-quad", []) if used.get("ascend:preemptible-quad", 0) + gpus <= QUAD_CAP else None
     quiet = QUIET[0] <= now < QUIET[1]
     cap = QUIET_CAP if quiet or shared else NIGHT_CAP
     if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
@@ -239,22 +257,25 @@ def main() -> None:
             if (unit["out"] / "DONE").exists() or unit["job"] in given_up:
                 continue
             left += 1
-            cluster, gpus, length, *hours = RESOURCES[unit["model"]]
-            if cluster in full or unit["job"] in jobs or not ready_for_eval(unit):
+            length = RESOURCES[unit["model"]][2]
+            places = [place for place in placements(unit["model"], unit["group"]) if place[0] not in full]
+            if not places or unit["job"] in jobs or not ready_for_eval(unit):
                 continue
             if failures(unit) >= FAILS:
                 given_up.add(unit["job"])
                 say(f"{unit['job']}: {FAILS} failed jobs in a row; left alone")
                 continue
-            hour = hours["AB".index(unit["group"])]
-            chosen = partition_for(cluster, gpus, used, datetime.now(), hour,
-                                   shared="ascend:preemptible-nextgen" in others)
+            for cluster, gpus, hour in places:
+                chosen = partition_for(cluster, gpus, used, datetime.now(), hour,
+                                       shared="ascend:preemptible-nextgen" in others)
+                if chosen is not None:
+                    break
+                full.add(cluster)      # the units after this one on that placement wait too, so the order holds
             if chosen is None:
-                full.add(cluster)      # the units after this one on that cluster wait too, so the order holds
                 continue
             where, extra = chosen
             partition = where.split(":")[1]
-            command = ["sbatch", "--parsable", f"--clusters={cluster}", f"--partition={partition}",
+            command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
                        f"--gpus-per-node={gpus}",
                        f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", "--nice=100", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
