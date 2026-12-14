@@ -94,8 +94,11 @@ def tasks(unit: dict) -> list[str]:
 
 # model -> cluster, GPUs (bf16 weights with room for the KV cache), context length, hours per group A and B
 RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 4096, 2, 3),
-             "olmo2-13b": ("ascend", 2, 4096, 2, 3), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
+             "olmo2-13b": ("ascend", 1, 4096, 4, 6), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
              "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
+# OLMo 2 13B on one A100 40GB (two hung at NCCL's start on nextgen, 12-14): a fixed share of the GPU and steps of at
+# most 4096 tokens, which leave room for its KV cache (see olmes_local.py); tested on 12-14 (prompts of 2000 tokens)
+MEMORY = {"olmo2-13b": "0.86,4096"}
 # model -> GPUs, hours per group A and B on preemptible-quad, when its RESOURCES cluster is full
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
@@ -185,6 +188,11 @@ def ready_for_eval(unit: dict) -> bool:
     """Weights complete (as for the weight pass) and the tokenizer there, which vLLM needs."""
     folder = snapshot(unit["repo"], unit["revision"])
     return ready(unit) and folder is not None and (folder / "tokenizer_config.json").exists()
+
+
+def job_env(env: dict[str, str], model: str) -> dict[str, str]:
+    """The environment of a job of the model: the driver's, with OLMOEV_MEMORY where MEMORY names the model."""
+    return {**env, "OLMOEV_MEMORY": MEMORY[model]} if model in MEMORY else env
 
 
 def placements(model: str, group: str) -> list[tuple[str, int, int]]:
@@ -281,7 +289,8 @@ def main() -> None:
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
-                done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True, env=env, timeout=120)
+                done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True,
+                                      env=job_env(env, unit["model"]), timeout=120)
             except subprocess.SubprocessError as error:
                 say(f"{unit['job']}: sbatch failed: {error}")
                 full.add(cluster)
