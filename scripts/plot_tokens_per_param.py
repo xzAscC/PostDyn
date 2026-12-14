@@ -337,9 +337,11 @@ def circuit_shares(run: Path, scale_free: bool = False) -> tuple[list[int], dict
     ||D_t||^2 - <D_t, W_{t-1}>^2 / ||W_{t-1}||^2: the rest only rescales them (OLMo). From weights.jsonl; a record
     without D_t (step 0), an excluded step (excluded.json, or marked "excluded") and the segment after it are left
     out."""
-    excluded = dynamics.excluded_steps(run)      # as dynamics.load: no excluded step, nor a segment from one
-    records = sorted((r for r in read_jsonl(run / "weights.jsonl") if not r.get("excluded")
-                      and r["step"] not in excluded and r.get("prev") not in excluded), key=lambda r: r["step"])
+    found = read_jsonl(run / "weights.jsonl")
+    # as dynamics.load: no excluded step, nor the segment from one
+    excluded = dynamics.excluded_steps(run) | {r["step"] for r in found if r.get("excluded")}
+    records = sorted((r for r in found if r["step"] not in excluded and r.get("prev") not in excluded),
+                     key=lambda r: r["step"])
     weights = circuit_weights(records)
     steps, parts = [], {circuit: [] for circuit in PYTHIA_WEIGHTS}
     for record in records:
@@ -407,6 +409,7 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
         _circuit_lines(ax, x, values, even)
         if size in knees:
             ax.axvline(knees[size] * PYTHIA_TOKENS, color=MUTED, linewidth=0.6, linestyle=":")
+            xs.append(knees[size] * PYTHIA_TOKENS)      # in view even where the curves start later (the turn)
         ax.set_title(size)
     for ax in axes.flat[len(sizes):]:
         ax.set_visible(False)
@@ -532,6 +535,8 @@ def main(argv: list[str] | None = None) -> None:
                 fig.savefig(out / f"{slug}-{what}.svg", transparent=True)
                 plt.close(fig)
     if args.circuits:
+        if missing := [size for size in sizes if not (Path(named[size]) / "weights.jsonl").is_file()]:
+            parser.error(f"--circuits: no weights.jsonl in the runs of {', '.join(missing)}")
         knees = loss_knees(args.loss, sizes)
         for drawn, suffix, ylabel, even in ((circuit_shares, "", "Part of the Update per Weight (%)", 25),
                                             (subspace_turn, "-turn", "Top Subspace Turned in 1000 Steps", None)):

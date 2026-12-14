@@ -468,3 +468,25 @@ def test_main_draws_downstream_circuits_and_olmo_together_with_a_size_without_lo
           "--loss", str(tmp_path), "--circuits", "--olmo", str(tmp_path / "olmo")])
     assert {f.name for f in (tmp_path / "figs").iterdir()} >= {
         "pythia-sizes-attention-downstream.svg", "pythia-sizes-circuits.svg", "olmo3-circuits.svg"}
+
+
+def test_figure_circuits_keeps_a_knee_before_the_first_point_in_view() -> None:
+    curves = {size: ([2000, 3000, 4000], {"OV": np.array([0.3, 0.2, 0.1])}) for size in ("70m", "160m")}
+    fig = ptp.figure_circuits(curves, {"70m": 1000, "160m": 2000}, "Turned")
+    low, _ = fig.axes[0].get_xlim()
+    assert low <= 1000 * PYTHIA_TOKENS
+    plt.close(fig)
+
+
+def test_circuit_shares_leave_out_the_segment_after_a_record_marked_excluded(tmp_path: Path) -> None:
+    matrices = {f"gpt_neox.layers.0.{name}": {"d": 1.0} for name in PYTHIA_NAMES}
+    _write(tmp_path / "weights.jsonl", [{"step": 5000, "prev": 4000, "excluded": "bad shards", "matrices": matrices},
+                                        {"step": 6000, "prev": 5000, "matrices": matrices},
+                                        {"step": 7000, "prev": 6000, "matrices": matrices}])
+    assert ptp.circuit_shares(tmp_path)[0] == [7000]
+
+
+def test_main_refuses_circuits_of_a_run_without_weights(tmp_path: Path) -> None:
+    runs = [str(_run(tmp_path, size, 0.0)) for size in ("410m", "1b")]
+    with pytest.raises(SystemExit):
+        main([*runs, "--figs", str(tmp_path / "figs"), "--loss", str(tmp_path), "--circuits"])
