@@ -23,6 +23,9 @@ export HF_DATASETS_CACHE=/fs/scratch/PAS2324/zhu.3944/hf/datasets-olmes
 # OLMES numbers its result files by the task's place in the expanded suites, and expands some suites from Python
 # sets (olmo3:base_easy:qa_rc, qa_bpb): a fixed hash seed keeps that order, so a job that continues finds its files
 export PYTHONHASHSEED=0
+# torch's compiler builds its kernels' wrappers with $CC, which sbatch brings from the login node: Ascend's Intel
+# icc, which Cardinal's nodes do not have
+export CC=gcc CXX=g++
 if [ "${OLMOEV_ONLINE:-0}" != 1 ]; then export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1; fi
 repo=$1 revision=$2 out=$3 max_length=$4
 shift 4
