@@ -17,6 +17,10 @@ cache; MMLU-Pro has ten options with 5-shot prompts). Accuracy stays exact unles
 leaves them out. Every other task, the cloze (RC) and BPB tasks among them, is scored exactly, even when its
 answers are single tokens (" yes", " no").
 
+vLLM takes 90% of the GPU by default and fills what it does not need for the weights with its KV cache; the
+log-likelihood tasks then run out of memory on a 40 GB A100 (prompt log-probabilities of a batch: tokens x
+vocabulary in float32, several GB). HEADROOM stays outside vLLM's share on every GPU.
+
 With OLMOEV_DOWNLOAD_ONLY=1 it only fetches each task's data into the datasets cache (no model, no GPU), so that
 the jobs, which run offline, find it; on a login node, online. The process ends with os._exit: an exception in the
 main thread otherwise leaves vLLM's engine process holding the job until its time limit. Same arguments as olmes:
@@ -38,6 +42,7 @@ from oe_eval.models.eleuther_vllm_causallms import VLLM_Verbose
 from vllm import LLM, TokensPrompt
 
 LETTER = re.compile(r"\s?[A-Z]")
+HEADROOM = 12 * 2**30      # bytes
 
 PREFIX = ["python", "-m", "oe_eval.run_eval"]
 
@@ -70,10 +75,20 @@ def single_token_for_letters(loglikelihood):
     return wrapped
 
 
+def with_headroom(init):
+    def wrapped(self, *args, **kwargs):
+        import torch
+        total = torch.cuda.get_device_properties(0).total_memory
+        kwargs.setdefault("gpu_memory_utilization", round(1 - HEADROOM / total, 2))
+        return init(self, *args, **kwargs)
+    return wrapped
+
+
 if __name__ == "__main__":      # vLLM's workers start by spawn and import this file again
     launch.subprocess = types.SimpleNamespace(run=run_here)      # only launch's own reference changes
     LLM.generate = generate_from_ids(LLM.generate)      # requests are made in this process, not in vLLM's workers
     VLLM_Verbose.loglikelihood_verbose = single_token_for_letters(VLLM_Verbose.loglikelihood_verbose)
+    VLLM_Verbose.__init__ = with_headroom(VLLM_Verbose.__init__)
     try:
         launch.main()      # ends with sys.exit(0) when every task ran
         code = 0
