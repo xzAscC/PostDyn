@@ -44,5 +44,5 @@ echo "=== $repo@$revision on $(hostname), GPUs ${CUDA_VISIBLE_DEVICES:-none}, me
 python "$ROOT/code/scripts/olmes_local.py" --model "${repo#*/}-$revision" --model-type vllm --gpus "$(nvidia-smi -L | wc -l)" \
     --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length, \"trust_remote_code\": false}" \
     --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
-touch "$out/DONE"
+if [ "${OLMOEV_DOWNLOAD_ONLY:-0}" != 1 ]; then touch "$out/DONE"; fi      # a warm-up leaves no results
 echo "=== done $(date -Is) ==="

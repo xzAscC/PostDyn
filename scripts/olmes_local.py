@@ -75,12 +75,13 @@ if __name__ == "__main__":      # vLLM's workers start by spawn and import this 
     LLM.generate = generate_from_ids(LLM.generate)      # requests are made in this process, not in vLLM's workers
     VLLM_Verbose.loglikelihood_verbose = single_token_for_letters(VLLM_Verbose.loglikelihood_verbose)
     try:
-        launch.main()
-    except BaseException:      # SystemExit and KeyboardInterrupt too
+        launch.main()      # ends with sys.exit(0) when every task ran
+        code = 0
+    except SystemExit as stop:
+        code = stop.code if isinstance(stop.code, int) else int(stop.code is not None)
+    except BaseException:      # KeyboardInterrupt too
         traceback.print_exc()
-        sys.stdout.flush()
-        sys.stderr.flush()
-        os._exit(1)
+        code = 1
     sys.stdout.flush()
     sys.stderr.flush()
-    os._exit(0)
+    os._exit(code)
