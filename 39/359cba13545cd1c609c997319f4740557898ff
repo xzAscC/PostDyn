@@ -1,0 +1,28 @@
+scripts/run_olmo_evals_osc.sh
+  s_87397611e00ddd::t_b55a6d44460d9a 1-33
+scripts/drive_olmo_evals_osc.py
+  s_87397611e00ddd::t_8c78c2955a6fe1 1-165
+  s_87397611e00ddd::t_35e8afb2e75ac9 166-167
+scripts/install_olmes_osc.sh
+  s_87397611e00ddd::t_250fafdbe7ae02 1-12
+scripts/olmes_local.py
+  s_87397611e00ddd::t_7aac93dc45c4e6 1-29
+tests/test_drive_olmo_evals_osc.py
+  s_87397611e00ddd::t_235e031499d487 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "39359cba13545cd1c609c997319f4740557898ff",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
