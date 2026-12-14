@@ -17,8 +17,14 @@ first row marks each size's loss knee (loss_knee):
 With --olmo, the attention's part of the OLMo models in OLMO by tokens, tokens per parameter and step:
 olmo-tokens_per_param.svg.
 
+With --circuits, the update split into the four circuits of CIRCUITS, one panel per size by training tokens, the
+loss knee dotted (loss_knee, from --loss):
+
+  pythia-sizes-circuits.svg       each circuit's part of the update per weight (circuit_shares)
+  pythia-sizes-circuits-turn.svg  how far each circuit's top subspace turns in 1000 steps (subspace_turn)
+
   uv run python scripts/plot_tokens_per_param.py logs/pass/pythia-14m-pass ... logs/pass/pythia-12b-pass \\
-      --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass] [--olmo logs/pass]
+      --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass] [--olmo logs/pass] [--circuits]
 The runs are named by their folder (logs/pass/pythia-1b-pass is 1b).
 """
 
@@ -48,7 +54,8 @@ from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _style, token_label  # noqa: E402
 from scripts.plot_downstream_evals import PANELS  # noqa: E402
 from scripts.plot_downstream_evals import series as downstream_series  # noqa: E402
-from scripts.plot_pass_metrics import _log_y  # noqa: E402
+from scripts.plot_pass_metrics import COLORS as KIND_COLORS, _log_y, kind_of  # noqa: E402
+from postdyn.persistence import read_jsonl  # noqa: E402
 from scripts.plot_svd_sizes import Series, aligned_r, attention_part, mean_aligned_r  # noqa: E402
 
 # (all parameters, parameters outside the input and output embeddings) of each size, from its config.json: per
@@ -86,6 +93,13 @@ MARKED = {*LAYOUT[0], ("lambada_openai", "perplexity"), ("wikitext", "word_perpl
 KNEE_GRID = 400      # points of the uniform log-step grid on which loss_knee looks for the knee
 FROM = "1b"      # the second figure starts at this size
 CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
+# the circuits of Elhage et al. (2021): where a head reads (QK) and what it moves (OV), what an MLP reads and writes
+CIRCUITS = {"Q": "QK", "K": "QK", "V": "OV", "O": "OV", "Up": "MLP read", "Down": "MLP write"}
+CIRCUIT_COLOR = {"QK": KIND_COLORS["K"], "OV": KIND_COLORS["O"], "MLP read": KIND_COLORS["Up"],
+                 "MLP write": KIND_COLORS["Down"]}
+# weights of each circuit in a Pythia layer, in d^2: W_Q, W_K, W_V, W_O are d x d, W_up and W_down d x 4d
+PYTHIA_WEIGHTS = {"QK": 2, "OV": 2, "MLP read": 4, "MLP write": 4}
+SUBSPACES = {"OV": "ov", "MLP read": "up", "MLP write": "down"}      # the circuits run_svd_dynamics measures
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
 # the colors of svd_families given all ten sizes
 COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))
@@ -281,6 +295,75 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
     return fig
 
 
+def circuit_shares(run: Path) -> tuple[list[int], dict[str, np.ndarray]]:
+    """Each circuit's part (%) of the update D_t = W_t - W_{t-1}, as the attention's part: per weight,
+    q_c = sum of ||D_t||^2 over its matrices / its weights (PYTHIA_WEIGHTS), divided by sum_c q_c; an even split
+    is 25%. From weights.jsonl; a record without D_t (step 0) is left out."""
+    steps, parts = [], {circuit: [] for circuit in PYTHIA_WEIGHTS}
+    for record in sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"]):
+        found = dict.fromkeys(PYTHIA_WEIGHTS, 0.0)
+        for name, entry in record["matrices"].items():
+            if "d" in entry and (circuit := CIRCUITS.get(kind_of(name))):
+                found[circuit] += entry["d"]
+        q = {circuit: found[circuit] / PYTHIA_WEIGHTS[circuit] for circuit in found}
+        if (total := sum(q.values())) > 0:
+            steps.append(record["step"])
+            for circuit, value in q.items():
+                parts[circuit].append(100 * value / total)
+    return steps, {circuit: np.array(values) for circuit, values in parts.items()}
+
+
+def subspace_turn(run: Path) -> tuple[list[int], dict[str, np.ndarray]]:
+    """1 - the overlap of each circuit's top subspace with that of the checkpoint 1000 steps before (overlap_prev
+    of run_svd_dynamics, mean over the layers, and over the heads for OV); only for checkpoints 1000 steps after
+    the one before, so that every value spans the same number of steps. QK is not measured."""
+    steps, turns = [], {circuit: [] for circuit in SUBSPACES}
+    for record in dynamics.load(run):
+        found = {circuit: [entry["W"]["overlap_prev"] for name, entry in record["matrices"].items()
+                           if name.endswith(f".{kind}") and "overlap_prev" in entry.get("W", {})]
+                 for circuit, kind in SUBSPACES.items()}
+        if record["step"] - record.get("prev", record["step"]) == 1000 and all(found.values()):
+            steps.append(record["step"])
+            for circuit, values in found.items():
+                turns[circuit].append(1 - float(np.mean(values)))
+    return steps, {circuit: np.array(values) for circuit, values in turns.items()}
+
+
+def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], knees: dict[str, int],
+                    ylabel: str, even: float | None = None) -> Figure:
+    """One panel per size (curves: size -> circuit_shares or subspace_turn), one line per circuit, by training
+    tokens, the size's loss knee dotted; `even` dashed if given, the y axis in log if not."""
+    sizes = list(curves)
+    columns = -(-len(sizes) // 2)
+    fig, axes = plt.subplots(2, columns, figsize=(FULL * 1.6, FULL * 0.62), sharex=True, sharey=True,
+                             layout="constrained", squeeze=False)
+    xs = []
+    for ax, size in zip(axes.flat, sizes):
+        steps, values = curves[size]
+        x = np.array(steps) * PYTHIA_TOKENS
+        xs += list(x)
+        for circuit, y in values.items():
+            ax.plot(x, y, color=CIRCUIT_COLOR[circuit], linewidth=0.8, label=circuit)
+        ax.axvline(knees[size] * PYTHIA_TOKENS, color=MUTED, linewidth=0.6, linestyle=":")
+        if even is not None:
+            ax.axhline(even, color=MUTED, linewidth=0.5, linestyle="--")
+        ax.set_title(size)
+        ax.grid(axis="y")
+    for ax in axes.flat[len(sizes):]:
+        ax.set_visible(False)
+    first = axes[0, 0]
+    if even is None:
+        _log_y(first)
+    first.set_xscale("log")      # shared by every panel
+    first.set_xlim(min(xs), max(xs))
+    _decade_ticks(first, token_label, most=3)
+    fig.supxlabel("Training Tokens", fontsize=plt.rcParams["axes.labelsize"])
+    fig.supylabel(ylabel, fontsize=plt.rcParams["axes.labelsize"])
+    handles, names = first.get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2)
+    return fig
+
+
 def olmo_curves(logs: Path) -> dict[str, Series]:
     """The attention's part of each OLMo model in OLMO, read from <logs>/<run>/shares.jsonl, by step."""
     found = {}
@@ -322,6 +405,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--downstream", type=Path, help="records of run_downstream_evals.py, one folder per size")
     parser.add_argument("--loss", type=Path, default=Path("logs/pass"), help="with --downstream: pythia-<size>-pass/loss.jsonl")
     parser.add_argument("--olmo", type=Path, help="folder of the OLMo runs in OLMO: also draw olmo-tokens_per_param.svg")
+    parser.add_argument("--circuits", action="store_true", help="also draw pythia-sizes-circuits{,-turn}.svg")
     args = parser.parse_args(argv)
     _style()
     named = {Path(run).name.removeprefix("pythia-").removesuffix("-pass"): run for run in args.runs}
@@ -347,6 +431,13 @@ def main(argv: list[str] | None = None) -> None:
         fig = figure_olmo(olmo_curves(args.olmo))
         fig.savefig(out / "olmo-tokens_per_param.svg", transparent=True)
         plt.close(fig)
+    if args.circuits:
+        knees = {size: loss_knee(*pass_loss(args.loss, size)) for size in sizes}
+        for drawn, suffix, ylabel, even in ((circuit_shares, "", "Part of the Update per Weight (%)", 25),
+                                            (subspace_turn, "-turn", "Top Subspace Turned in 1000 Steps", None)):
+            fig = figure_circuits({size: drawn(Path(named[size])) for size in sizes}, knees, ylabel, even)
+            fig.savefig(out / f"pythia-sizes-circuits{suffix}.svg", transparent=True)
+            plt.close(fig)
     if args.downstream:
         # every checkpoint from step 1 (step 0 has no place on a log axis), the early log-spaced ones included
         found = {size: same_steps(downstream_series(args.downstream, args.loss, size, first=1)) for size in sizes

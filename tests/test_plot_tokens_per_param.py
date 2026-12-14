@@ -268,3 +268,77 @@ def test_pass_loss_leaves_out_step_0_and_excluded_records(tmp_path: Path) -> Non
 
 def test_nearest_is_on_a_log_axis() -> None:
     assert ptp.nearest([1000, 2000, 3000], 1400) == 0 and ptp.nearest([1000, 2000, 3000], 2600) == 2
+
+
+PYTHIA_NAMES = {"attention.q": "QK", "attention.k": "QK", "attention.v": "OV", "attention.dense.weight": "OV",
+                "mlp.dense_h_to_4h.weight": "MLP read", "mlp.dense_4h_to_h.weight": "MLP write"}
+
+
+def _write(path: Path, records: list[dict]) -> None:
+    path.write_text("".join(json.dumps(r) + "\n" for r in records))
+
+
+def test_circuit_shares_sum_the_layers_per_weight_and_skip_step_0(tmp_path: Path) -> None:
+    # QK: (1 + 1) / 2 weights, OV: (2 + 2) / 2, MLP read: 4 / 4, MLP write: 0 -> 1 : 2 : 1 : 0
+    d = {0: {"attention.q": 1, "attention.v": 2, "mlp.dense_h_to_4h.weight": 4, "mlp.dense_4h_to_h.weight": 0},
+         1: {"attention.k": 1, "attention.dense.weight": 2}}
+    matrices = {f"gpt_neox.layers.{layer}.{name}": {"d": value, "w1": 1.0}
+                for layer, found in d.items() for name, value in found.items()}
+    _write(tmp_path / "weights.jsonl", [{"step": 2, "prev": 1, "matrices": matrices},
+                                        {"step": 0, "matrices": {name: {"w": 1.0} for name in matrices}}])
+    steps, parts = ptp.circuit_shares(tmp_path)
+    assert steps == [2]
+    assert {circuit: list(v) for circuit, v in parts.items()} == {"QK": [25.0], "OV": [50.0], "MLP read": [25.0],
+                                                                 "MLP write": [0.0]}
+
+
+def _turn(step: int, prev: int | None, ov: tuple[float, float], up: float, down: float) -> dict:
+    if prev is None:      # the first checkpoint has nothing to turn from
+        return {"step": step, "final": 143000, "matrices": {"L0.down": {"W": {"overlap_final": 0.1}}}}
+    return {"step": step, "prev": prev, "final": 143000, "matrices": {
+        "L0.H0.ov": {"W": {"overlap_prev": ov[0]}}, "L0.H1.ov": {"W": {"overlap_prev": ov[1]}},
+        "L0.up": {"W": {"overlap_prev": up}}, "L0.down": {"W": {"overlap_prev": down}}}}
+
+
+def test_subspace_turn_keeps_1000_step_segments_and_averages_the_heads(tmp_path: Path) -> None:
+    _write(tmp_path / "steps.jsonl", [_turn(4000, 2000, (0.5, 0.5), 0.5, 0.5), _turn(0, None, (0, 0), 0, 0),
+                                      _turn(1000, 512, (0.5, 0.5), 0.5, 0.5), _turn(2000, 1000, (0.8, 0.6), 0.9, 0.8)])
+    steps, turns = ptp.subspace_turn(tmp_path)
+    assert steps == [2000]
+    assert {circuit: v[0] for circuit, v in turns.items()} == pytest.approx({"OV": 0.3, "MLP read": 0.1, "MLP write": 0.2})
+
+
+def _title(ax: plt.Axes) -> str:
+    return ax.get_title("left") or ax.get_title()
+
+
+def test_figure_circuits_draws_a_panel_per_size_with_its_knee() -> None:
+    sizes = ["410m", "1b", "1.4b"]
+    curves = {size: ([1000, 2000, 3000], {circuit: np.array([10.0, 20.0, 30.0]) for circuit in ptp.PYTHIA_WEIGHTS})
+              for size in sizes}
+    knees = {"410m": 2000, "1b": 3000, "1.4b": 1000}
+    fig = ptp.figure_circuits(curves, knees, "Part (%)", even=25)
+    shown = [ax for ax in fig.axes if ax.get_visible()]
+    assert [_title(ax) for ax in shown] == sizes and len(fig.axes) == 4      # 2 x 2, the fourth hidden
+    for ax, size in zip(shown, sizes):
+        upright = {float(line.get_xdata()[0]) for line in ax.get_lines() if len(set(line.get_xdata())) == 1}
+        assert upright == {knees[size] * PYTHIA_TOKENS}
+        assert sum(len(line.get_xdata()) == 3 for line in ax.get_lines()) == 4      # a line per circuit
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == list(ptp.PYTHIA_WEIGHTS)
+    plt.close(fig)
+
+
+def test_main_draws_the_circuits_of_every_size(tmp_path: Path) -> None:
+    runs = [_run(tmp_path, size, 0.0) for size in ("410m", "1b")]
+    for run in runs:
+        steps = [json.loads(line) for line in (run / "steps.jsonl").read_text().splitlines()]
+        for record in steps:
+            record.update(_turn(record["step"], record["prev"], (0.8, 0.6), 0.9, 0.8))
+        _write(run / "steps.jsonl", steps)
+        _write(run / "weights.jsonl", [{"step": r["step"], "prev": r["prev"], "matrices": {
+            f"gpt_neox.layers.0.{name}": {"d": 1.0, "w1": 1.0} for name in PYTHIA_NAMES}} for r in steps])
+        _write(run / "loss.jsonl", [{"step": s, "pre": {"loss": 4 + math.exp(-((math.log(s) - math.log(64)) ** 2))}}
+                                    for s in STEPS])
+    main([*map(str, runs), "--figs", str(tmp_path / "figs"), "--loss", str(tmp_path), "--circuits"])
+    assert {f.name for f in (tmp_path / "figs").iterdir()} >= {"pythia-sizes-circuits.svg",
+                                                              "pythia-sizes-circuits-turn.svg"}
