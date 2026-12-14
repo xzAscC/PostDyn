@@ -427,3 +427,44 @@ def test_main_draws_each_olmo_family_apart(tmp_path: Path) -> None:
     # one model of OLMo 2: nothing to align
     assert names >= {"olmo2-circuits.svg", "olmo3-circuits.svg", "olmo3-tokens_per_param.svg"}
     assert not names & {"olmo2-tokens_per_param.svg", "olmo-tokens_per_param.svg"}
+
+
+def test_loss_knee_of_a_loss_that_never_drops_is_the_last_step() -> None:
+    steps = [1, 10, 100, 1000]
+    with np.errstate(all="raise"):      # no division by zero on the way
+        assert ptp.loss_knee(steps, [5.0, 5.0, 5.0, 5.0]) == 1000
+        assert ptp.loss_knee(steps, [5.0, 6.0, 7.0, 8.0]) == 1000
+
+
+def test_loss_knees_skip_a_size_without_a_loss(tmp_path: Path) -> None:
+    for size, run in (("410m", True), ("1b", False)):
+        (tmp_path / f"pythia-{size}-pass").mkdir()
+    _write(tmp_path / "pythia-410m-pass" / "loss.jsonl", [{"step": s, "pre": {"loss": 10 / s}} for s in (1, 10, 100)])
+    assert set(ptp.loss_knees(tmp_path, ["410m", "1b"])) == {"410m"}
+
+
+def test_circuit_shares_leave_out_an_excluded_step_and_the_segment_after_it(tmp_path: Path) -> None:
+    matrices = {f"gpt_neox.layers.0.{name}": {"d": 1.0} for name in PYTHIA_NAMES}
+    _write(tmp_path / "weights.jsonl", [{"step": s, "prev": p, "matrices": matrices}
+                                        for s, p in ((1000, 0), (2000, 1000), (3000, 2000), (4000, 3000))]
+           + [{"step": 5000, "prev": 4000, "excluded": "bad shards", "matrices": matrices}])
+    (tmp_path / "excluded.json").write_text("[2000]")
+    assert ptp.circuit_shares(tmp_path)[0] == [1000, 4000]
+
+
+def test_main_draws_downstream_circuits_and_olmo_together_with_a_size_without_loss(tmp_path: Path) -> None:
+    runs = [_run(tmp_path, size, shift) for size, shift in (("410m", 0.0), ("1b", 0.05), ("1.4b", 0.1))]
+    for size in ("410m", "1b"):
+        _downstream(tmp_path, size)      # 1.4b: no downstream records and no loss
+    for run in runs:
+        steps = [json.loads(line) for line in (run / "steps.jsonl").read_text().splitlines()]
+        for record in steps:
+            record.update(_turn(record["step"], record["prev"], (0.8, 0.6), 0.9, 0.8))
+        _write(run / "steps.jsonl", steps)
+        _write(run / "weights.jsonl", [{"step": r["step"], "prev": r["prev"], "matrices": {
+            f"gpt_neox.layers.0.{name}": {"d": 1.0, "w1": 1.0} for name in PYTHIA_NAMES}} for r in steps])
+    _olmo_runs(tmp_path / "olmo")
+    main([*map(str, runs), "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"),
+          "--loss", str(tmp_path), "--circuits", "--olmo", str(tmp_path / "olmo")])
+    assert {f.name for f in (tmp_path / "figs").iterdir()} >= {
+        "pythia-sizes-attention-downstream.svg", "pythia-sizes-circuits.svg", "olmo3-circuits.svg"}

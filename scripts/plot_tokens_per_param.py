@@ -206,11 +206,14 @@ def same_steps(panels: dict[tuple[str, str], Series]) -> dict[tuple[str, str], S
 def loss_knee(steps: list[int], losses: list[float]) -> int:
     """The checkpoint where the fast drop of the loss ends (the knee of Kneedle, Satopaa et al. 2011): on a uniform
     grid of log step, from the steepest point to the last one, the point farthest below the chord between the two,
-    taken to the nearest checkpoint. On the grid the dense late checkpoints cannot pose as the steepest drop."""
+    taken to the nearest checkpoint. On the grid the dense late checkpoints cannot pose as the steepest drop. A loss
+    that does not drop after its steepest point (flat, or rising) has no knee to find: the last checkpoint."""
     x, y = np.log10(np.asarray(steps, dtype=float)), np.asarray(losses, dtype=float)
     grid = np.linspace(x[0], x[-1], KNEE_GRID)
     on_grid = np.interp(grid, x, y)
-    start = int(np.argmax(-np.gradient(on_grid, grid)))
+    start = int(np.argmax(-np.gradient(on_grid, grid)[:-1]))      # the chord needs a point after the start
+    if on_grid[start] <= on_grid[-1]:
+        return steps[-1]
     across = (grid[start:] - grid[start]) / (grid[-1] - grid[start])
     down = (on_grid[start:] - on_grid[-1]) / (on_grid[start] - on_grid[-1])
     knee = grid[start + int(np.argmax((1 - across) - down))]
@@ -220,9 +223,15 @@ def loss_knee(steps: list[int], losses: list[float]) -> int:
 def pass_loss(loss: Path, size: str) -> Series:
     """(steps, losses) on the pretraining data from <loss>/pythia-<size>-pass/loss.jsonl, from step 1 on, without
     the records marked excluded."""
-    records = [json.loads(line) for line in (loss / f"pythia-{size}-pass" / "loss.jsonl").read_text().splitlines()]
+    records = read_jsonl(loss / f"pythia-{size}-pass" / "loss.jsonl")      # none if the size has no loss
     kept = sorted((r["step"], r["pre"]["loss"]) for r in records if r["step"] >= 1 and not r.get("excluded"))
     return [step for step, _ in kept], [value for _, value in kept]
+
+
+def loss_knees(loss: Path, sizes: list[str]) -> dict[str, int]:
+    """loss_knee of each size that has a loss in <loss> (pass_loss), from its whole loss."""
+    found = {size: pass_loss(loss, size) for size in sizes}
+    return {size: loss_knee(*series) for size, series in found.items() if len(series[0]) > 1}
 
 
 def nearest(steps: list[int], step: int) -> int:
@@ -268,7 +277,7 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
             for size, (x, y) in zip(found, series):
                 ax.plot(x, y, color=COLOR[size], linewidth=0.7, label=size)
                 xs += x
-                if (task, metric) in MARKED:      # the knee of this size's loss
+                if (task, metric) in MARKED and size in knees:      # the knee of this size's loss
                     i = nearest(found[size][task, metric][0], knees[size])
                     ax.plot(x[i], y[i], "o", ms=2.2, color=COLOR[size], zorder=3)
             if metric.endswith("perplexity"):
@@ -285,12 +294,13 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
             ax.grid(axis="y")
     loss_ax = axes[0, 0]
     # the knees, listed at the lower left, which the curves leave empty on either axis
-    for k, size in enumerate(found):
+    listed = [size for size in found if size in knees]
+    for k, size in enumerate(listed):
         tokens = knees[size] * PYTHIA_TOKENS
         at = knee_label(tokens / PARAMS[size][0]) if per_param else token_label(tokens)
         loss_ax.text(0.03, 0.03 + 0.075 * k, f"{size} {at}", transform=loss_ax.transAxes, ha="left", va="bottom",
                      fontsize=5.5, color=COLOR[size])
-    loss_ax.text(0.03, 0.03 + 0.075 * len(found), "knee at", transform=loss_ax.transAxes, ha="left", va="bottom",
+    loss_ax.text(0.03, 0.03 + 0.075 * len(listed), "knee at", transform=loss_ax.transAxes, ha="left", va="bottom",
                  fontsize=5.5, color=MUTED)
     if per_param:      # where a compute-optimal run of each size would stop
         for ax in [top, *axes.flat]:
@@ -325,8 +335,11 @@ def circuit_shares(run: Path, scale_free: bool = False) -> tuple[list[int], dict
     q_c = sum of ||D_t||^2 over its matrices / its weights (circuit_weights), divided by sum_c q_c; an even split
     is 25%. With scale_free, the matrices of SCALE_FREE count only the part of D_t orthogonal to W_{t-1},
     ||D_t||^2 - <D_t, W_{t-1}>^2 / ||W_{t-1}||^2: the rest only rescales them (OLMo). From weights.jsonl; a record
-    without D_t (step 0) is left out."""
-    records = sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"])
+    without D_t (step 0), an excluded step (excluded.json, or marked "excluded") and the segment after it are left
+    out."""
+    excluded = dynamics.excluded_steps(run)      # as dynamics.load: no excluded step, nor a segment from one
+    records = sorted((r for r in read_jsonl(run / "weights.jsonl") if not r.get("excluded")
+                      and r["step"] not in excluded and r.get("prev") not in excluded), key=lambda r: r["step"])
     weights = circuit_weights(records)
     steps, parts = [], {circuit: [] for circuit in PYTHIA_WEIGHTS}
     for record in records:
@@ -392,7 +405,8 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
         x = np.array(steps) * PYTHIA_TOKENS
         xs += list(x)
         _circuit_lines(ax, x, values, even)
-        ax.axvline(knees[size] * PYTHIA_TOKENS, color=MUTED, linewidth=0.6, linestyle=":")
+        if size in knees:
+            ax.axvline(knees[size] * PYTHIA_TOKENS, color=MUTED, linewidth=0.6, linestyle=":")
         ax.set_title(size)
     for ax in axes.flat[len(sizes):]:
         ax.set_visible(False)
@@ -504,12 +518,12 @@ def main(argv: list[str] | None = None) -> None:
         fig.savefig(out / f"pythia-tokens_per_param{suffix}.svg", transparent=True)
         plt.close(fig)
     if args.olmo:
-        curves = olmo_curves(args.olmo)
+        parts = olmo_curves(args.olmo)      # not `curves`: --downstream draws the Pythia ones below
         for family, names in families().items():
             slug = family.lower().replace(" ", "")
             drawn = {}
             if len(names) > 1:      # aligning takes two models
-                drawn["tokens_per_param"] = figure_olmo({name: curves[name] for name in names})
+                drawn["tokens_per_param"] = figure_olmo({name: parts[name] for name in names})
             runs = {name: args.olmo / OLMO[name][0] for name in names}
             drawn["circuits"] = figure_olmo_circuits({name: (
                 circuit_shares(run, scale_free=True), subspace_turn(run), segment_span(dynamics.load(run)))
@@ -518,7 +532,7 @@ def main(argv: list[str] | None = None) -> None:
                 fig.savefig(out / f"{slug}-{what}.svg", transparent=True)
                 plt.close(fig)
     if args.circuits:
-        knees = {size: loss_knee(*pass_loss(args.loss, size)) for size in sizes}
+        knees = loss_knees(args.loss, sizes)
         for drawn, suffix, ylabel, even in ((circuit_shares, "", "Part of the Update per Weight (%)", 25),
                                             (subspace_turn, "-turn", "Top Subspace Turned in 1000 Steps", None)):
             fig = figure_circuits({size: drawn(Path(named[size])) for size in sizes}, knees, ylabel, even)
@@ -531,7 +545,7 @@ def main(argv: list[str] | None = None) -> None:
         if len(found) < 2:
             parser.error(f"--downstream {args.downstream}: records of fewer than two of the sizes given")
         # from each size's whole loss, so that the sizes without downstream records have a knee too
-        knees = {size: loss_knee(*pass_loss(args.loss, size)) for size in sizes}
+        knees = loss_knees(args.loss, sizes)
         print("loss knee: " + ", ".join(f"{size} step {step}" for size, step in knees.items()))
         for per_param, suffix in ((False, ""), (True, "-per_param")):
             for task, metric, _ in PANELS:
