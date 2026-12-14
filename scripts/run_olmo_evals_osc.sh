@@ -27,7 +27,7 @@ mkdir -p "$out"
 echo "=== $repo@$revision on $(hostname), GPUs ${CUDA_VISIBLE_DEVICES:-none}, $(date -Is) ==="
 # bfloat16 as in training: vLLM's "auto" would run the fp32 OLMo 2 checkpoints in float16
 python "$ROOT/code/scripts/olmes_local.py" --model "${repo#*/}-$revision" --model-type vllm --gpus "$(nvidia-smi -L | wc -l)" \
-    --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length}" \
+    --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length, \"trust_remote_code\": false}" \
     --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
 touch "$out/DONE"
 echo "=== done $(date -Is) ==="
