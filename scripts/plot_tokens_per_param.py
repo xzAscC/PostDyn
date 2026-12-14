@@ -62,6 +62,7 @@ PARAMS = {
     "12b": (11_846_072_320, 11_327_027_200),
 }
 FROM = "1b"      # the second figure starts at this size
+CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
 # the colors of svd_families given all ten sizes
 COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))
@@ -179,6 +180,11 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
         ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)})" if rs else "no pair",
                 transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
         ax.grid(axis="y")
+    if per_param:      # where a compute-optimal run of each size would stop
+        for ax in axes.flat:
+            ax.axvline(CHINCHILLA, color=MUTED, linewidth=0.6, linestyle=":")
+        axes.flat[0].text(CHINCHILLA * 1.15, 0.97, f"{CHINCHILLA} (Chinchilla)", transform=axes.flat[0].get_xaxis_transform(),
+                          ha="left", va="top", fontsize=6, color=MUTED)
     axes.flat[0].set_xscale("log")      # shared by every panel
     axes.flat[0].set_xlim(min(xs), max(xs))
     _decade_ticks(axes.flat[0], label, most=5)      # a quarter of the width: the eight decades per parameter crowd

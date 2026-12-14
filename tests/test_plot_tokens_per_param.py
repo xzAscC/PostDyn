@@ -5,9 +5,11 @@ import math
 import re
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pytest
 
 from scripts.plot_svd_dynamics import PYTHIA_TOKENS
+from scripts import plot_tokens_per_param as ptp
 from scripts.plot_tokens_per_param import PARAMS, main, on_axis
 
 # hidden size and layers of each size, from its config.json (the MLP is 4 d wide)
@@ -179,3 +181,16 @@ def test_main_refuses_downstream_records_of_fewer_than_two_sizes(tmp_path: Path)
     _downstream(tmp_path, "410m")
     with pytest.raises(SystemExit):
         main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
+
+
+def test_only_the_per_parameter_axis_marks_chinchilla_in_every_panel(tmp_path: Path) -> None:
+    for size in ("410m", "1b"):
+        _run(tmp_path, size, 0.0)
+        _downstream(tmp_path, size)
+    found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1))
+             for size in ("410m", "1b")}
+    for per_param in (False, True):
+        fig = ptp.figure_downstream(found, per_param)
+        marked = [any(list(line.get_xdata()) == [ptp.CHINCHILLA] * 2 for line in ax.get_lines()) for ax in fig.axes]
+        assert marked == [per_param] * len(ptp.PANELS)
+        plt.close(fig)
