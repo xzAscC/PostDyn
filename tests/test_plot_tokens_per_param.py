@@ -194,3 +194,17 @@ def test_only_the_per_parameter_axis_marks_chinchilla_in_every_panel(tmp_path: P
         marked = [any(list(line.get_xdata()) == [ptp.CHINCHILLA] * 2 for line in ax.get_lines()) for ax in fig.axes]
         assert marked == [per_param] * len(ptp.PANELS)
         plt.close(fig)
+
+
+def test_the_loss_panel_marks_each_sizes_lowest_loss(tmp_path: Path) -> None:
+    for size in ("410m", "1b"):
+        _run(tmp_path, size, 0.0)
+        _downstream(tmp_path, size)
+    found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1))
+             for size in ("410m", "1b")}
+    fig = ptp.figure_downstream(found, True)
+    dots = [line for line in fig.axes[0].get_lines() if line.get_marker() == "o"]
+    lowest = [min(found[size]["loss", "loss"][1]) for size in reversed(found)]
+    assert [float(line.get_ydata()[0]) for line in dots] == lowest
+    assert all(not [l for l in ax.get_lines() if l.get_marker() == "o"] for ax in fig.axes[1:])
+    plt.close(fig)

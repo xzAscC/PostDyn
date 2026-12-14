@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _style, token_label  # noqa: E402
-from scripts.plot_downstream_evals import COLUMNS, PANELS  # noqa: E402
+from scripts.plot_downstream_evals import COLUMNS, PANELS, lowest_loss_step  # noqa: E402
 from scripts.plot_downstream_evals import series as downstream_series  # noqa: E402
 from scripts.plot_pass_metrics import _log_y  # noqa: E402
 from scripts.plot_svd_sizes import Series, aligned_r, attention_part, mean_aligned_r  # noqa: E402
@@ -175,6 +175,16 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
                 _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y")
         else:
             ax.yaxis.set_major_locator(MaxNLocator(4))
+        if task == "loss":      # each size's lowest loss: a dot, and its x in a list at the upper right
+            for k, size in enumerate(reversed(found)):
+                steps, values = found[size][task, metric]
+                i = steps.index(lowest_loss_step(found[size]))
+                x = series[list(found).index(size)][0][i]
+                ax.plot(x, values[i], "o", ms=2.2, color=COLOR[size], zorder=3)
+                ax.text(0.98, 0.80 - 0.075 * k, f"{size} {label(x) if not per_param else f'{x:,.0f}'}",
+                        transform=ax.transAxes, ha="right", va="top", fontsize=5.5, color=COLOR[size])
+            ax.text(0.98, 0.88, "lowest loss at", transform=ax.transAxes, ha="right", va="top", fontsize=5.5,
+                    color=MUTED)
         ax.set_title(title)
         rs = panel_rs(found, task, metric, per_param)
         ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)})" if rs else "no pair",
