@@ -38,10 +38,10 @@ def test_partition_keeps_the_quiet_window_cap() -> None:
     quiet = datetime(2026, 12, 14, 13, 0)
     assert drive.partition_for("ascend", 1, {pre: 5}, quiet, 2) == (pre, [])
     assert drive.partition_for("ascend", 2, {pre: 5}, quiet, 2) == (nextgen, [])
-    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 47}, quiet, 2) is None
-    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 46}, quiet, 2) == (nextgen, [])
-    assert drive.partition_for("ascend", 1, {pre: 30, nextgen: 30}, night, 2) is None      # ASCEND_CAP
-    assert drive.partition_for("ascend", 1, {pre: 30, nextgen: 29}, night, 2)[0] == pre
+    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 63}, quiet, 2) is None
+    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 62}, quiet, 2) == (nextgen, [])
+    assert drive.partition_for("ascend", 1, {pre: 45, nextgen: 45}, night, 2) is None      # ASCEND_CAP
+    assert drive.partition_for("ascend", 1, {pre: 45, nextgen: 44}, night, 2)[0] == pre
     assert drive.partition_for("ascend", 1, {pre: 0}, quiet, 2, final=True) == (nextgen, [])
     assert drive.partition_for("ascend", 1, {}, night, 2, final=True) == (nextgen, [])
     after = datetime(2026, 12, 15, 15, 30)
@@ -62,7 +62,7 @@ def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:
     assert drive.placements("olmo2-7b", "A") == [("ascend", 1, 2)]
     assert drive.partition_for("quad", 2, {quad: 6}, now, 4) == (quad, [])
     assert drive.partition_for("quad", 2, {quad: 7}, now, 4) is None
-    assert drive.partition_for("quad", 2, {"ascend:nextgen": 59}, now, 4) is None      # ASCEND_CAP
+    assert drive.partition_for("quad", 2, {"ascend:nextgen": 89}, now, 4) is None      # ASCEND_CAP
 
 
 def test_the_32b_models_go_to_cardinal_debug_within_its_cap() -> None:
