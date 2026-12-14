@@ -15,13 +15,14 @@ def _plan(count: int = 5) -> dict:
                                     "points": points}}}
 
 
-def test_units_put_group_a_first_and_let_the_models_take_turns_coarse_to_fine() -> None:
+def test_units_put_the_final_models_first_then_group_a_and_let_the_models_take_turns_coarse_to_fine() -> None:
     work = drive.units(_plan(), ["A", "B"])
-    assert [u["group"] for u in work] == ["A"] * 12 + ["B"] * 12
-    assert [(u["model"], u["label"]) for u in work[:6]] == [
-        ("olmo2-7b", "final"), ("olmo3-7b", "final"), ("olmo2-7b", "s1000"), ("olmo3-7b", "s1000"),
-        ("olmo2-7b", "s5000"), ("olmo3-7b", "s5000")]
-    assert [u["label"] for u in work[:12] if u["model"] == "olmo2-7b"] == ["final", "s1000", "s5000", "s3000", "s2000", "s4000"]
+    assert [(u["model"], u["label"], u["group"]) for u in work[:4]] == [
+        ("olmo2-7b", "final", "A"), ("olmo3-7b", "final", "A"), ("olmo2-7b", "final", "B"), ("olmo3-7b", "final", "B")]
+    assert [u["group"] for u in work[4:]] == ["A"] * 10 + ["B"] * 10
+    assert [(u["model"], u["label"]) for u in work[4:8]] == [
+        ("olmo2-7b", "s1000"), ("olmo3-7b", "s1000"), ("olmo2-7b", "s5000"), ("olmo3-7b", "s5000")]
+    assert [u["label"] for u in work[4:14] if u["model"] == "olmo2-7b"] == ["s1000", "s5000", "s3000", "s2000", "s4000"]
     assert work[0]["job"] == "olmoev-olmo2-7b-final-A"
     assert work[0]["out"] == drive.OUT / "olmo2-7b" / "main" / "A"
     assert len({u["job"] for u in work}) == 24
@@ -41,6 +42,8 @@ def test_partition_keeps_the_quiet_window_cap() -> None:
     assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 46}, quiet, 2) == (nextgen, [])
     assert drive.partition_for("ascend", 1, {pre: 30, nextgen: 30}, night, 2) is None      # ASCEND_CAP
     assert drive.partition_for("ascend", 1, {pre: 30, nextgen: 29}, night, 2)[0] == pre
+    assert drive.partition_for("ascend", 1, {pre: 0}, quiet, 2, final=True) == (nextgen, [])
+    assert drive.partition_for("ascend", 1, {}, night, 2, final=True) == (nextgen, [])
     after = datetime(2026, 12, 15, 15, 30)
     assert drive.partition_for("ascend", 4, {pre: 40}, after, 2) == (pre, [])
 

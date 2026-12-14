@@ -2,8 +2,8 @@
 
 The work: for each model of configs/olmo_evals.json, its final model ("main", which the papers report) and its
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
-generation tasks. Every two minutes, in that order (group A of every model first; the models take turns, the
-final models first, then each model's points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
+generation tasks. Every two minutes, in that order (the final models first, group A then B; then the points of group
+A of every model, then B, the models taking turns, each model's points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
 user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
@@ -21,6 +21,8 @@ always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on 
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose
 jobs would cancel its).
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
+A final model's jobs never go to preemptible-nextgen, where no job started on 12-14 from 12:00 (the RobustDiM
+session's waited there from 05:28).
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
 new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
 resumes where it stopped (see run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done,
@@ -118,9 +120,10 @@ def say(message: str) -> None:
 
 
 def units(plan: dict, groups: list[str]) -> list[dict]:
-    """Every (model, checkpoint, group), in the order of priority: per group, the models take turns (their final
-    models first, then each model's first point coarse to fine, then each model's second, ...), so that every model
-    has its curve over the whole run early and gains points from there."""
+    """Every (model, checkpoint, group), in the order of priority: the final models of every group (which the papers
+    report, so that both groups of them are there early), then per group the points, the models taking turns (each
+    model's first point coarse to fine, then each model's second, ...), so that every model has its curve over the
+    whole run early and gains points from there."""
     found = []
     for group in groups:
         queues = []
@@ -135,7 +138,7 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
                             "out": OUT / name / point["revision"] / group} for point in points])
         for rank in range(max(map(len, queues))):
             found += [queue[rank] for queue in queues if rank < len(queue)]
-    return found
+    return [u for u in found if u["label"] == "final"] + [u for u in found if u["label"] != "final"]
 
 
 def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tuple[str, str, int]], set[str]]:
@@ -211,7 +214,7 @@ def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, 
 
 
 def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, hours: float,
-                  shared: bool = False) -> tuple[str, list[str]] | None:
+                  shared: bool = False, final: bool = False) -> tuple[str, list[str]] | None:
     """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs on `cluster` (a placement:
     "ascend", "cardinal" or "quad", Ascend's preemptible-quad), or None while every
     cap is full."""
@@ -223,7 +226,7 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, 
         return ("ascend:preemptible-quad", []) if used.get("ascend:preemptible-quad", 0) + gpus <= QUAD_CAP else None
     quiet = QUIET[0] <= now < QUIET[1]
     cap = QUIET_CAP if quiet or shared else NIGHT_CAP
-    if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
+    if not final and used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
         if quiet or now >= QUIET[1]:
             return "ascend:preemptible-nextgen", []
         if QUIET[0] - now >= timedelta(minutes=45):      # cut off at the quiet window, or dropped if still waiting
@@ -281,7 +284,8 @@ def main() -> None:
                 continue
             for cluster, gpus, hour in places:
                 chosen = partition_for(cluster, gpus, used, datetime.now(), hour,
-                                       shared="ascend:preemptible-nextgen" in others)
+                                       shared="ascend:preemptible-nextgen" in others,
+                                       final=unit["label"] == "final")
                 if chosen is not None:
                     break
                 full.add(cluster)      # the units after this one on that placement wait too, so the order holds
