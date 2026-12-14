@@ -18,8 +18,8 @@ leaves them out. Every other task, the cloze (RC) and BPB tasks among them, is s
 answers are single tokens (" yes", " no").
 
 vLLM takes 90% of the GPU by default and fills what it does not need for the weights with its KV cache; the
-log-likelihood tasks then run out of memory on a 40 GB A100 (prompt log-probabilities of a batch: tokens x
-vocabulary in float32, several GB). HEADROOM stays outside vLLM's share on every GPU.
+log-likelihood tasks then run out of memory on a 40 GB A100 (prompt log-probabilities of a request: tokens x
+vocabulary, 10 bytes each, several GB). HEADROOM stays outside vLLM's share on every GPU.
 
 With OLMOEV_DOWNLOAD_ONLY=1 it only fetches each task's data into the datasets cache (no model, no GPU), so that
 the jobs, which run offline, find it; on a login node, online. The process ends with os._exit: an exception in the
@@ -77,8 +77,8 @@ def single_token_for_letters(loglikelihood):
 
 def with_headroom(init):
     def wrapped(self, *args, **kwargs):
-        import torch
-        total = torch.cuda.get_device_properties(0).total_memory
+        from vllm.platforms import current_platform
+        total = current_platform.get_device_total_memory()      # NVML: no CUDA here, so vLLM may still fork
         kwargs.setdefault("gpu_memory_utilization", round(1 - HEADROOM / total, 2))
         return init(self, *args, **kwargs)
     return wrapped
