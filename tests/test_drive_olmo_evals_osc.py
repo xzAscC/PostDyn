@@ -69,8 +69,8 @@ def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:
     assert drive.placements("olmo3-32b", "A", "final") == [("quad", 2, 4)]
     assert drive.placements("olmo3-7b", "A", "final") == [("ascend", 1, 3)]
     assert drive.placements("olmo2-7b", "A") == [("ascend", 1, 2)]
-    assert drive.partition_for("quad", 2, {quad: 6}, now, 4) == (quad, [])
-    assert drive.partition_for("quad", 2, {quad: 7}, now, 4) is None
+    assert drive.partition_for("quad", 2, {quad: 14}, now, 4) == (quad, [])
+    assert drive.partition_for("quad", 2, {quad: 15}, now, 4) is None
     assert drive.partition_for("quad", 2, {"ascend:nextgen": 89}, now, 4) is None      # ASCEND_CAP
 
 
