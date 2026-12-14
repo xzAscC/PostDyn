@@ -19,7 +19,10 @@ answers are single tokens (" yes", " no").
 
 vLLM takes 90% of the GPU by default and fills what it does not need for the weights with its KV cache; the
 log-likelihood tasks then run out of memory on a 40 GB A100 (prompt log-probabilities of a request: tokens x
-vocabulary, 10 bytes each, several GB). HEADROOM stays outside vLLM's share on every GPU.
+vocabulary, 10 bytes each, several GB). HEADROOM stays outside vLLM's share on every GPU. A model whose weights
+leave less than that for the KV cache (OLMo 2 13B, 25.6 GiB, on one A100 40GB) gets OLMOEV_MEMORY=<share>:<tokens>
+from the driver instead (a colon: sbatch --export splits on commas): that share, and steps of at most <tokens>
+tokens, which bound the prompt log-probabilities of a step (3.8 GiB for 4096 tokens) to what stays outside it.
 
 With OLMOEV_DOWNLOAD_ONLY=1 it only fetches each task's data into the datasets cache (no model, no GPU), so that
 the jobs, which run offline, find it; on a login node, online. The process ends with os._exit: an exception in the
@@ -78,6 +81,10 @@ def single_token_for_letters(loglikelihood):
 def with_headroom(init):
     def wrapped(self, *args, **kwargs):
         from vllm.platforms import current_platform
+        if os.environ.get("OLMOEV_MEMORY"):
+            share, tokens = os.environ["OLMOEV_MEMORY"].split(":")
+            kwargs.update(gpu_memory_utilization=float(share), max_num_batched_tokens=int(tokens))
+            return init(self, *args, **kwargs)
         total = current_platform.get_device_total_memory()      # NVML: no CUDA here, so vLLM may still fork
         kwargs.setdefault("gpu_memory_utilization", round(1 - HEADROOM / total, 2))
         return init(self, *args, **kwargs)
