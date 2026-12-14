@@ -300,12 +300,53 @@ def _turn(step: int, prev: int | None, ov: tuple[float, float], up: float, down:
         "L0.up": {"W": {"overlap_prev": up}}, "L0.down": {"W": {"overlap_prev": down}}}}
 
 
-def test_subspace_turn_keeps_1000_step_segments_and_averages_the_heads(tmp_path: Path) -> None:
-    _write(tmp_path / "steps.jsonl", [_turn(4000, 2000, (0.5, 0.5), 0.5, 0.5), _turn(0, None, (0, 0), 0, 0),
-                                      _turn(1000, 512, (0.5, 0.5), 0.5, 0.5), _turn(2000, 1000, (0.8, 0.6), 0.9, 0.8)])
+def test_subspace_turn_keeps_the_most_common_segments_and_averages_the_heads(tmp_path: Path) -> None:
+    # segments of 488, 1000, 1000 and 2000 steps: the two of 1000 count
+    _write(tmp_path / "steps.jsonl", [_turn(5000, 3000, (0.5, 0.5), 0.5, 0.5), _turn(0, None, (0, 0), 0, 0),
+                                      _turn(1000, 512, (0.5, 0.5), 0.5, 0.5), _turn(2000, 1000, (0.8, 0.6), 0.9, 0.8),
+                                      _turn(3000, 2000, (0.9, 0.9), 0.9, 0.9)])
     steps, turns = ptp.subspace_turn(tmp_path)
-    assert steps == [2000]
+    assert steps == [2000, 3000]
     assert {circuit: v[0] for circuit, v in turns.items()} == pytest.approx({"OV": 0.3, "MLP read": 0.1, "MLP write": 0.2})
+
+
+def test_subspace_turn_leaves_out_a_circuit_never_measured(tmp_path: Path) -> None:
+    records = [_turn(step, step - 1000, (0.8, 0.6), 0.9, 0.8) for step in (1000, 2000)]
+    for record in records:
+        del record["matrices"]["L0.up"]      # OLMo: OV and W_down only
+    _write(tmp_path / "steps.jsonl", records)
+    assert list(ptp.subspace_turn(tmp_path)[1]) == ["OV", "MLP write"]
+
+
+def test_segment_span_is_the_most_common_one() -> None:
+    assert ptp.segment_span([{"step": 0}, {"step": 300, "prev": 0}, {"step": 10000, "prev": 300},
+                             {"step": 20000, "prev": 10000}, {"step": 30000, "prev": 20000}]) == 10000
+    assert ptp.segment_span([{"step": 0}]) == 0
+
+
+OLMO_NAMES = {"self_attn.q_proj.weight": [8, 4], "self_attn.k_proj.weight": [2, 4], "self_attn.v_proj.weight": [2, 4],
+              "self_attn.o_proj.weight": [4, 8], "mlp.gate_proj.weight": [16, 4], "mlp.up_proj.weight": [16, 4],
+              "mlp.down_proj.weight": [4, 16]}
+
+
+def test_circuit_weights_come_from_the_shapes_else_from_pythia() -> None:
+    # grouped queries: W_K and W_V are smaller; the shapes are in one record only
+    records = [{"matrices": {f"model.layers.0.{name}": {"d": 1.0} for name in OLMO_NAMES}},
+               {"matrices": {f"model.layers.0.{name}": {"shape": shape} for name, shape in OLMO_NAMES.items()}}]
+    assert ptp.circuit_weights(records) == {"QK": 40, "OV": 40, "MLP read": 128, "MLP write": 64}
+    assert ptp.circuit_weights(records[:1]) == ptp.PYTHIA_WEIGHTS
+
+
+def test_scale_free_shares_drop_the_rescaling_of_all_but_the_gate(tmp_path: Path) -> None:
+    # every matrix: ||D||^2 = 2, of which <D, W>^2 / ||W||^2 = 1 along W; the gate keeps its 2
+    matrices = {f"model.layers.0.{name}": {"d": 2.0, "d_w1": 1.0, "w1": 1.0, "shape": [1, 1]} for name in OLMO_NAMES}
+    _write(tmp_path / "weights.jsonl", [{"step": 1000, "prev": 0, "matrices": matrices}])
+    _, plain = ptp.circuit_shares(tmp_path)
+    _, free = ptp.circuit_shares(tmp_path, scale_free=True)
+    assert {c: v[0] for c, v in plain.items()} == pytest.approx({c: 25.0 for c in plain})
+    # q per weight: QK 1, OV 1, MLP read (1 + 2) / 2, MLP write 1 -> 4.5 in all
+    assert {c: v[0] for c, v in free.items()} == pytest.approx(
+        {"QK": 100 / 4.5, "OV": 100 / 4.5, "MLP read": 150 / 4.5, "MLP write": 100 / 4.5})
 
 
 def _title(ax: plt.Axes) -> str:
@@ -342,3 +383,47 @@ def test_main_draws_the_circuits_of_every_size(tmp_path: Path) -> None:
     main([*map(str, runs), "--figs", str(tmp_path / "figs"), "--loss", str(tmp_path), "--circuits"])
     assert {f.name for f in (tmp_path / "figs").iterdir()} >= {"pythia-sizes-circuits.svg",
                                                               "pythia-sizes-circuits-turn.svg"}
+
+
+def test_families_keep_olmo_2_and_olmo_3_apart() -> None:
+    assert ptp.families() == {"OLMo 2": ["OLMo 2 1B"], "OLMo 3": ["OLMo 3 7B", "OLMo 3 32B"]}
+
+
+def _olmo_runs(root: Path) -> None:
+    """Every OLMo run of OLMO with shares, weights and subspaces at steps 0, 1000 and 2000."""
+    for name, (run, _, _) in ptp.OLMO.items():
+        (root / run).mkdir(parents=True)
+        steps = [(1000, 0), (2000, 1000)]
+        _write(root / run / "shares.jsonl", [{"step": s, "shares": {"q": {"L0.attn": 1.0, "L0.mlp": 1.0},
+                                                                    "share": {"L0.attn": 0.4, "L0.mlp": 0.6}}}
+                                             for s, _ in steps])
+        _write(root / run / "weights.jsonl", [{"step": s, "prev": p, "matrices": {
+            f"model.layers.0.{n}": {"d": 2.0, "d_w1": 1.0, "w1": 1.0, "shape": shape} for n, shape in OLMO_NAMES.items()}}
+            for s, p in steps])
+        records = [_turn(s, p, (0.8, 0.6), 0.9, 0.8) for s, p in steps]
+        for record in records:
+            del record["matrices"]["L0.up"]
+        _write(root / run / "steps.jsonl", records)
+
+
+def test_figure_olmo_circuits_has_a_row_per_model(tmp_path: Path) -> None:
+    _olmo_runs(tmp_path)
+    runs = {name: tmp_path / ptp.OLMO[name][0] for name in ("OLMo 3 7B", "OLMo 3 32B")}
+    fig = ptp.figure_olmo_circuits({name: (ptp.circuit_shares(run, scale_free=True), ptp.subspace_turn(run), 1000)
+                                    for name, run in runs.items()})
+    assert [_title(ax) for ax in fig.axes] == ["OLMo 3 7B: Part per Weight (%)", "Top Subspace Turned in 1,000 Steps",
+                                               "OLMo 3 32B: Part per Weight (%)", "Top Subspace Turned in 1,000 Steps"]
+    _, per_step, _ = ptp.OLMO["OLMo 3 32B"]
+    assert list(fig.axes[2].get_lines()[0].get_xdata()) == [1000 * per_step, 2000 * per_step]
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == list(ptp.PYTHIA_WEIGHTS)
+    plt.close(fig)
+
+
+def test_main_draws_each_olmo_family_apart(tmp_path: Path) -> None:
+    _olmo_runs(tmp_path / "olmo")
+    runs = [str(_run(tmp_path, size, shift)) for size, shift in (("410m", 0.0), ("1b", 0.05))]
+    main([*runs, "--figs", str(tmp_path / "figs"), "--olmo", str(tmp_path / "olmo")])
+    names = {f.name for f in (tmp_path / "figs").iterdir()}
+    # one model of OLMo 2: nothing to align
+    assert names >= {"olmo2-circuits.svg", "olmo3-circuits.svg", "olmo3-tokens_per_param.svg"}
+    assert not names & {"olmo2-tokens_per_param.svg", "olmo-tokens_per_param.svg"}

@@ -14,8 +14,13 @@ first row marks each size's loss knee (loss_knee):
   pythia-sizes-attention-downstream.svg            by training tokens
   pythia-sizes-attention-downstream-per_param.svg  by training tokens per parameter
 
-With --olmo, the attention's part of the OLMo models in OLMO by tokens, tokens per parameter and step:
-olmo-tokens_per_param.svg.
+With --olmo, per family of OLMO (OLMo 2, OLMo 3; families are drawn apart):
+
+  <family>-tokens_per_param.svg  the attention's part by tokens, tokens per parameter and step (a family of two
+                                 models or more)
+  <family>-circuits.svg          one row per model: each circuit's part of the update per weight, without what
+                                 only rescales a matrix (circuit_shares, scale_free), and how far its top subspaces
+                                 turn per segment (subspace_turn)
 
 With --circuits, the update split into the four circuits of CIRCUITS, one panel per size by training tokens, the
 loss knee dotted (loss_knee, from --loss):
@@ -33,9 +38,11 @@ from __future__ import annotations
 import argparse
 import json
 import itertools
+import math
 import sys
+from collections import Counter
 from collections.abc import Callable
-from typing import Literal
+from typing import Any, Literal
 from pathlib import Path
 
 import matplotlib
@@ -94,12 +101,16 @@ KNEE_GRID = 400      # points of the uniform log-step grid on which loss_knee lo
 FROM = "1b"      # the second figure starts at this size
 CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
 # the circuits of Elhage et al. (2021): where a head reads (QK) and what it moves (OV), what an MLP reads and writes
-CIRCUITS = {"Q": "QK", "K": "QK", "V": "OV", "O": "OV", "Up": "MLP read", "Down": "MLP write"}
+CIRCUITS = {"Q": "QK", "K": "QK", "V": "OV", "O": "OV", "Gate": "MLP read", "Up": "MLP read", "Down": "MLP write"}
+# OLMo 2 and 3 normalize q and k (RMSNorm over the whole projection) and the output of each sublayer, so scaling one
+# of these matrices as a whole leaves the model's output unchanged (not W_gate: SiLU follows it)
+SCALE_FREE = {"Q", "K", "V", "O", "Up", "Down"}
 CIRCUIT_COLOR = {"QK": KIND_COLORS["K"], "OV": KIND_COLORS["O"], "MLP read": KIND_COLORS["Up"],
                  "MLP write": KIND_COLORS["Down"]}
-# weights of each circuit in a Pythia layer, in d^2: W_Q, W_K, W_V, W_O are d x d, W_up and W_down d x 4d
+# weights of each circuit in a Pythia layer, in d^2: W_Q, W_K, W_V, W_O are d x d, W_up and W_down d x 4d (for the
+# runs whose records give no shapes: circuit_weights)
 PYTHIA_WEIGHTS = {"QK": 2, "OV": 2, "MLP read": 4, "MLP write": 4}
-SUBSPACES = {"OV": "ov", "MLP read": "up", "MLP write": "down"}      # the circuits run_svd_dynamics measures
+SUBSPACES = {"OV": "ov", "MLP read": "up", "MLP write": "down"}      # the circuits run_svd_dynamics can measure
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
 # the colors of svd_families given all ten sizes
 COLOR = dict(zip(PARAMS, plt.get_cmap("plasma")(np.linspace(0, 0.82, len(PARAMS)))))
@@ -295,17 +306,37 @@ def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param
     return fig
 
 
-def circuit_shares(run: Path) -> tuple[list[int], dict[str, np.ndarray]]:
+def circuit_weights(records: list[dict[str, Any]]) -> dict[str, float]:
+    """The weights of each circuit, from the shapes of its matrices (some records give them); PYTHIA_WEIGHTS, Pythia's
+    ratio, if a matrix has no shape in any record."""
+    shapes = {name: entry["shape"] for record in records for name, entry in record["matrices"].items()
+              if "shape" in entry}
+    names = {name for record in records for name in record["matrices"] if CIRCUITS.get(kind_of(name))}
+    if not names or not names <= shapes.keys():
+        return PYTHIA_WEIGHTS
+    counts = dict.fromkeys(PYTHIA_WEIGHTS, 0.0)
+    for name in names:
+        counts[CIRCUITS[kind_of(name)]] += math.prod(shapes[name])
+    return counts
+
+
+def circuit_shares(run: Path, scale_free: bool = False) -> tuple[list[int], dict[str, np.ndarray]]:
     """Each circuit's part (%) of the update D_t = W_t - W_{t-1}, as the attention's part: per weight,
-    q_c = sum of ||D_t||^2 over its matrices / its weights (PYTHIA_WEIGHTS), divided by sum_c q_c; an even split
-    is 25%. From weights.jsonl; a record without D_t (step 0) is left out."""
+    q_c = sum of ||D_t||^2 over its matrices / its weights (circuit_weights), divided by sum_c q_c; an even split
+    is 25%. With scale_free, the matrices of SCALE_FREE count only the part of D_t orthogonal to W_{t-1},
+    ||D_t||^2 - <D_t, W_{t-1}>^2 / ||W_{t-1}||^2: the rest only rescales them (OLMo). From weights.jsonl; a record
+    without D_t (step 0) is left out."""
+    records = sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"])
+    weights = circuit_weights(records)
     steps, parts = [], {circuit: [] for circuit in PYTHIA_WEIGHTS}
-    for record in sorted(read_jsonl(run / "weights.jsonl"), key=lambda r: r["step"]):
+    for record in records:
         found = dict.fromkeys(PYTHIA_WEIGHTS, 0.0)
         for name, entry in record["matrices"].items():
-            if "d" in entry and (circuit := CIRCUITS.get(kind_of(name))):
-                found[circuit] += entry["d"]
-        q = {circuit: found[circuit] / PYTHIA_WEIGHTS[circuit] for circuit in found}
+            kind = kind_of(name)
+            if "d" in entry and (circuit := CIRCUITS.get(kind)):
+                rescale = entry["d_w1"] ** 2 / entry["w1"] if scale_free and kind in SCALE_FREE else 0.0
+                found[circuit] += entry["d"] - rescale
+        q = {circuit: found[circuit] / weights[circuit] for circuit in found}
         if (total := sum(q.values())) > 0:
             steps.append(record["step"])
             for circuit, value in q.items():
@@ -313,20 +344,38 @@ def circuit_shares(run: Path) -> tuple[list[int], dict[str, np.ndarray]]:
     return steps, {circuit: np.array(values) for circuit, values in parts.items()}
 
 
+def segment_span(records: list[dict[str, Any]]) -> int:
+    """The most common number of steps between a checkpoint and the one before it (0 if none says)."""
+    spans = Counter(record["step"] - record["prev"] for record in records if "prev" in record)
+    return spans.most_common(1)[0][0] if spans else 0
+
+
 def subspace_turn(run: Path) -> tuple[list[int], dict[str, np.ndarray]]:
-    """1 - the overlap of each circuit's top subspace with that of the checkpoint 1000 steps before (overlap_prev
-    of run_svd_dynamics, mean over the layers, and over the heads for OV); only for checkpoints 1000 steps after
-    the one before, so that every value spans the same number of steps. QK is not measured."""
+    """1 - the overlap of each circuit's top subspace with that of the checkpoint before (overlap_prev of
+    run_svd_dynamics, mean over the layers, and over the heads for OV); only for the segments of the run's most
+    common length (segment_span: 1000 steps in Pythia), so that every value spans the same number of steps. The
+    circuits steps.jsonl measures: never QK; OLMo has no MLP read."""
+    records = dynamics.load(run)
+    span = segment_span(records)
     steps, turns = [], {circuit: [] for circuit in SUBSPACES}
-    for record in dynamics.load(run):
+    for record in records:
         found = {circuit: [entry["W"]["overlap_prev"] for name, entry in record["matrices"].items()
                            if name.endswith(f".{kind}") and "overlap_prev" in entry.get("W", {})]
                  for circuit, kind in SUBSPACES.items()}
-        if record["step"] - record.get("prev", record["step"]) == 1000 and all(found.values()):
+        if record["step"] - record.get("prev", record["step"]) == span and any(found.values()):
             steps.append(record["step"])
             for circuit, values in found.items():
-                turns[circuit].append(1 - float(np.mean(values)))
-    return steps, {circuit: np.array(values) for circuit, values in turns.items()}
+                turns[circuit].append(1 - float(np.mean(values)) if values else math.nan)
+    return steps, {circuit: np.array(values) for circuit, values in turns.items()
+                   if values and not np.all(np.isnan(values))}
+
+
+def _circuit_lines(ax: plt.Axes, x: np.ndarray, values: dict[str, np.ndarray], even: float | None) -> None:
+    for circuit, y in values.items():
+        ax.plot(x, y, color=CIRCUIT_COLOR[circuit], linewidth=0.8, label=circuit)
+    if even is not None:
+        ax.axhline(even, color=MUTED, linewidth=0.5, linestyle="--")
+    ax.grid(axis="y")
 
 
 def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], knees: dict[str, int],
@@ -342,13 +391,9 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
         steps, values = curves[size]
         x = np.array(steps) * PYTHIA_TOKENS
         xs += list(x)
-        for circuit, y in values.items():
-            ax.plot(x, y, color=CIRCUIT_COLOR[circuit], linewidth=0.8, label=circuit)
+        _circuit_lines(ax, x, values, even)
         ax.axvline(knees[size] * PYTHIA_TOKENS, color=MUTED, linewidth=0.6, linestyle=":")
-        if even is not None:
-            ax.axhline(even, color=MUTED, linewidth=0.5, linestyle="--")
         ax.set_title(size)
-        ax.grid(axis="y")
     for ax in axes.flat[len(sizes):]:
         ax.set_visible(False)
     first = axes[0, 0]
@@ -398,13 +443,44 @@ def figure_olmo(curves: dict[str, Series]) -> Figure:
     return fig
 
 
+def families() -> dict[str, list[str]]:
+    """The models of OLMO by family ("OLMo 2": [...]), in OLMO's order."""
+    found: dict[str, list[str]] = {}
+    for name in OLMO:
+        found.setdefault(name.rsplit(" ", 1)[0], []).append(name)
+    return found
+
+
+def figure_olmo_circuits(models: dict[str, tuple[tuple[list[int], dict[str, np.ndarray]],
+                                                  tuple[list[int], dict[str, np.ndarray]], int]]) -> Figure:
+    """One row per OLMo model (models: name -> (circuit_shares, subspace_turn, segment_span)), by training tokens:
+    left, each circuit's part of the update per weight; right, how far each measured top subspace turns in a
+    segment of the given number of steps."""
+    fig, axes = plt.subplots(len(models), 2, figsize=(FULL, 0.5 + 1.55 * len(models)), layout="constrained",
+                             squeeze=False)
+    for row, (name, (shares, turns, span)) in zip(axes, models.items()):
+        per_step = OLMO[name][1]
+        for ax, (steps, values), even in zip(row, (shares, turns), (25, None)):
+            _circuit_lines(ax, np.array(steps) * per_step, values, even)
+            ax.set_xscale("log")
+        _log_y(row[1])
+        for ax in row:
+            _decade_ticks(ax, token_label, most=4)
+        row[0].set_title(f"{name}: Part per Weight (%)")
+        row[1].set_title(f"Top Subspace Turned in {span:,} Steps")
+    fig.supxlabel("Training Tokens", fontsize=plt.rcParams["axes.labelsize"])
+    handles, names = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2)
+    return fig
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", help="output directories of run_checkpoint_pass.py")
     parser.add_argument("--figs", default="figs/svd/sizes")
     parser.add_argument("--downstream", type=Path, help="records of run_downstream_evals.py, one folder per size")
     parser.add_argument("--loss", type=Path, default=Path("logs/pass"), help="with --downstream: pythia-<size>-pass/loss.jsonl")
-    parser.add_argument("--olmo", type=Path, help="folder of the OLMo runs in OLMO: also draw olmo-tokens_per_param.svg")
+    parser.add_argument("--olmo", type=Path, help="folder of the OLMo runs in OLMO: also draw the OLMo figures")
     parser.add_argument("--circuits", action="store_true", help="also draw pythia-sizes-circuits{,-turn}.svg")
     args = parser.parse_args(argv)
     _style()
@@ -428,9 +504,19 @@ def main(argv: list[str] | None = None) -> None:
         fig.savefig(out / f"pythia-tokens_per_param{suffix}.svg", transparent=True)
         plt.close(fig)
     if args.olmo:
-        fig = figure_olmo(olmo_curves(args.olmo))
-        fig.savefig(out / "olmo-tokens_per_param.svg", transparent=True)
-        plt.close(fig)
+        curves = olmo_curves(args.olmo)
+        for family, names in families().items():
+            slug = family.lower().replace(" ", "")
+            drawn = {}
+            if len(names) > 1:      # aligning takes two models
+                drawn["tokens_per_param"] = figure_olmo({name: curves[name] for name in names})
+            runs = {name: args.olmo / OLMO[name][0] for name in names}
+            drawn["circuits"] = figure_olmo_circuits({name: (
+                circuit_shares(run, scale_free=True), subspace_turn(run), segment_span(dynamics.load(run)))
+                for name, run in runs.items()})
+            for what, fig in drawn.items():
+                fig.savefig(out / f"{slug}-{what}.svg", transparent=True)
+                plt.close(fig)
     if args.circuits:
         knees = {size: loss_knee(*pass_loss(args.loss, size)) for size in sizes}
         for drawn, suffix, ylabel, even in ((circuit_shares, "", "Part of the Update per Weight (%)", 25),
