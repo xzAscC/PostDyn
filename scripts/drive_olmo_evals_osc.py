@@ -3,7 +3,8 @@
 The work: for each model of configs/olmo_evals.json, its final model ("main", which the papers report) and its
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
 generation tasks. Every two minutes, in that order (the final models first, group A then B; then the points of group
-A of every model, then B, the models taking turns, each model's points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
+A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
+in LAST after all of these), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
 user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
@@ -105,6 +106,10 @@ RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 40
 MEMORY = {"olmo2-13b": "0.86:4096"}
 # model -> GPUs, hours per group A and B on preemptible-quad, when its RESOURCES cluster is full
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
+# Models whose points wait for every other unit. The two 32B models share Cardinal and preemptible-quad, too few
+# GPUs for both by the deadline (12-14: an OLMo 3 32B unit takes 15-20 job hours, one of OLMo 2 32B about 3); the
+# user chose on 12-14 to finish OLMo 2 32B first.
+LAST = {"olmo3-32b"}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
 # nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending; jobs there start in
 # the order of their age, so a unit in the queue early runs early. Ascend's per-user limit, 96 GPUs, is shared with
@@ -126,7 +131,7 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
     """Every (model, checkpoint, group), in the order of priority: the final models of every group (which the papers
     report, so that both groups of them are there early), then per group the points, the models taking turns (each
     model's first point coarse to fine, then each model's second, ...), so that every model has its curve over the
-    whole run early and gains points from there."""
+    whole run early and gains points from there; the points of a model in LAST come after all other units."""
     found = []
     for group in groups:
         queues = []
@@ -141,7 +146,9 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
                             "out": OUT / name / point["revision"] / group} for point in points])
         for rank in range(max(map(len, queues))):
             found += [queue[rank] for queue in queues if rank < len(queue)]
-    return [u for u in found if u["label"] == "final"] + [u for u in found if u["label"] != "final"]
+    finals = [u for u in found if u["label"] == "final"]
+    points = [u for u in found if u["label"] != "final"]
+    return finals + [u for u in points if u["model"] not in LAST] + [u for u in points if u["model"] in LAST]
 
 
 def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tuple[str, str, int]], set[str]]:
