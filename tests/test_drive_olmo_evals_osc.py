@@ -47,7 +47,7 @@ def test_partition_keeps_the_quiet_window_cap() -> None:
 
 def test_the_13b_model_runs_on_one_gpu_with_its_memory_settings() -> None:
     assert drive.placements("olmo2-13b", "A") == [("ascend", 1, 4)]
-    assert drive.job_env({"PATH": "/bin"}, "olmo2-13b") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86,4096"}
+    assert drive.job_env({"PATH": "/bin"}, "olmo2-13b") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86:4096"}
     assert drive.job_env({"PATH": "/bin"}, "olmo2-7b") == {"PATH": "/bin"}
 
 
