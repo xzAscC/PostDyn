@@ -54,6 +54,8 @@ def test_the_13b_model_runs_on_one_gpu_with_its_memory_settings() -> None:
 def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:
     now, quad = datetime(2026, 12, 14, 13, 0), "ascend:preemptible-quad"
     assert drive.placements("olmo2-32b", "B") == [("cardinal", 1, 1), ("quad", 2, 4)]
+    assert drive.placements("olmo3-32b", "A", "final") == [("quad", 2, 4)]
+    assert drive.placements("olmo3-7b", "A", "final") == [("ascend", 1, 3)]
     assert drive.placements("olmo2-7b", "A") == [("ascend", 1, 2)]
     assert drive.partition_for("quad", 2, {quad: 6}, now, 4) == (quad, [])
     assert drive.partition_for("quad", 2, {quad: 7}, now, 4) is None
