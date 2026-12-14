@@ -6,15 +6,19 @@ would line up better on the second axis than on the first.
   pythia-tokens_per_param.svg     every size given
   pythia-tokens_per_param-1b.svg  the sizes from 1b on
 
-With --downstream, the same for the loss and the downstream tasks of plot_downstream_evals.py (its panels and
-layout), one line per size that has records, from step 1, on one x axis per figure; each panel gives r-bar over
-the pairs of sizes that share enough of the per-parameter axis, on either axis (panel_rs):
+With --downstream, the attention's part on top of the loss and the downstream tasks of plot_downstream_evals.py
+(in the rows of LAYOUT), one line per size that has records, from step 1, on one x axis per figure; each panel
+gives r-bar over the pairs of sizes that share enough of the per-parameter axis, on either axis (panel_rs), and the
+first row marks each size's loss knee (loss_knee):
 
-  pythia-sizes-downstream.svg            by training tokens
-  pythia-sizes-downstream-per_param.svg  by training tokens per parameter
+  pythia-sizes-attention-downstream.svg            by training tokens
+  pythia-sizes-attention-downstream-per_param.svg  by training tokens per parameter
+
+With --olmo, the attention's part of the OLMo models in OLMO by tokens, tokens per parameter and step:
+olmo-tokens_per_param.svg.
 
   uv run python scripts/plot_tokens_per_param.py logs/pass/pythia-14m-pass ... logs/pass/pythia-12b-pass \\
-      --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass]
+      --figs figs/svd/sizes [--downstream results/downstream --loss logs/pass] [--olmo logs/pass]
 The runs are named by their folder (logs/pass/pythia-1b-pass is 1b).
 """
 
@@ -42,7 +46,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from scripts import plot_svd_dynamics as dynamics  # noqa: E402
 from scripts.plot_svd_dynamics import FULL, MUTED, PYTHIA_TOKENS, _style, token_label  # noqa: E402
-from scripts.plot_downstream_evals import COLUMNS, PANELS, lowest_loss_step  # noqa: E402
+from scripts.plot_downstream_evals import PANELS  # noqa: E402
 from scripts.plot_downstream_evals import series as downstream_series  # noqa: E402
 from scripts.plot_pass_metrics import _log_y  # noqa: E402
 from scripts.plot_svd_sizes import Series, aligned_r, attention_part, mean_aligned_r  # noqa: E402
@@ -70,6 +74,15 @@ OLMO = {
     "OLMo 3 32B": ("olmo3-32b-dense-stage1", 8_388_608, 32_233_522_176),
 }
 OLMO_COLOR = dict(zip(OLMO, ("#4C78A8", "#B77544", "#59A14F")))
+# the panels of plot_downstream_evals.py, row by row: the loss and the five tasks that rise without oscillating, which
+# mark the loss knee; then the two perplexities and the four tasks that oscillate or stay near chance
+LAYOUT = [
+    [("loss", "loss"), ("lambada_openai", "acc"), ("piqa", "acc"), ("arc_easy", "acc"), ("sciq", "acc"), ("blimp", "acc")],
+    [("lambada_openai", "perplexity"), ("wikitext", "word_perplexity"), ("winogrande", "acc"), ("wsc", "acc"),
+     ("arc_challenge", "acc"), ("logiqa", "acc")],
+]
+TITLES = {(task, metric): title for task, metric, title in PANELS}
+KNEE_GRID = 400      # points of the uniform log-step grid on which loss_knee looks for the knee
 FROM = "1b"      # the second figure starts at this size
 CHINCHILLA = 20     # compute-optimal training tokens per parameter (all parameters), Hoffmann et al. 2203.15556
 MIN_SHARED = 5      # points of each of two curves inside the x range they share, for their r to count
@@ -164,70 +177,89 @@ def same_steps(panels: dict[tuple[str, str], Series]) -> dict[tuple[str, str], S
             for key, (steps, values) in panels.items()}
 
 
+def loss_knee(steps: list[int], losses: list[float]) -> int:
+    """The checkpoint where the fast drop of the loss ends (the knee of Kneedle, Satopaa et al. 2011): on a uniform
+    grid of log step, from the steepest point to the last one, the point farthest below the chord between the two,
+    taken to the nearest checkpoint. On the grid the dense late checkpoints cannot pose as the steepest drop."""
+    x, y = np.log10(np.asarray(steps, dtype=float)), np.asarray(losses, dtype=float)
+    grid = np.linspace(x[0], x[-1], KNEE_GRID)
+    on_grid = np.interp(grid, x, y)
+    start = int(np.argmax(-np.gradient(on_grid, grid)))
+    across = (grid[start:] - grid[start]) / (grid[-1] - grid[start])
+    down = (on_grid[start:] - on_grid[-1]) / (on_grid[start] - on_grid[-1])
+    knee = grid[start + int(np.argmax((1 - across) - down))]
+    return steps[int(np.argmin(np.abs(x - knee)))]
+
+
+def knee_label(x: float) -> str:
+    """Tokens per parameter at the knee, to two or three figures."""
+    return f"{x:,.0f}" if x >= 10 else f"{x:.1f}"
+
+
 def figure_downstream(found: dict[str, dict[tuple[str, str], Series]], per_param: bool,
-                      attention: dict[str, Series] | None = None) -> Figure:
-    """The panels of plot_downstream_evals.py with one line per size (found: size -> its series()), by training
-    tokens or by training tokens per parameter; each panel gives the mean of panel_rs and, in brackets, its number
-    of pairs. With `attention` (size -> attention_part) a full-width panel of the attention's part comes first."""
-    rows = len(PANELS) // COLUMNS
-    if attention:
-        fig = plt.figure(figsize=(FULL * 1.45, FULL * 1.25), layout="constrained")
-        grid = fig.add_gridspec(rows + 1, COLUMNS, height_ratios=[1.3] + [1] * rows)
-        top = fig.add_subplot(grid[0, :])
-        axes = np.array([[fig.add_subplot(grid[1 + i, j], sharex=top) for j in range(COLUMNS)] for i in range(rows)])
-        for ax in axes[:-1].flat:
-            ax.tick_params(labelbottom=False)
-        series = on_axis(attention, per_param)
-        for size, (x, part) in zip(attention, series):
-            top.plot(x, 100 * np.array(part), color=COLOR[size], linewidth=0.9, label=size)
-        top.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
-        top.set_title("Attention's Part of the Update (%)")
-        top.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))} ({len(series) * (len(series) - 1) // 2})",
-                 transform=top.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
-        top.grid(axis="y")
-        xs: list[float] = [v for x, _ in series for v in x]
-    else:
-        fig, axes = plt.subplots(rows, COLUMNS, figsize=(FULL * 1.45, FULL * 0.9), sharex=True, layout="constrained")
-        top, xs = None, []
+                      attention: dict[str, Series]) -> Figure:
+    """A full-width panel of the attention's part (attention: size -> attention_part) over the panels of LAYOUT,
+    one line per size (found: size -> its series()), by training tokens or by training tokens per parameter. The
+    loss and the tasks of the first row mark each size's loss knee (loss_knee) with a dot; the loss panel lists
+    where it falls. Each panel gives r-bar and, in brackets, its number of pairs (panel_rs; all pairs on top)."""
+    rows, columns = len(LAYOUT), len(LAYOUT[0])
+    fig = plt.figure(figsize=(FULL * 1.6, FULL * 1.0), layout="constrained")
+    grid = fig.add_gridspec(rows + 1, columns, height_ratios=[1.2] + [1] * rows)
+    top = fig.add_subplot(grid[0, :])
+    axes = np.array([[fig.add_subplot(grid[1 + i, j], sharex=top) for j in range(columns)] for i in range(rows)])
+    for ax in axes[:-1].flat:
+        ax.tick_params(labelbottom=False)
+    series = on_axis(attention, per_param)
+    for size, (x, part) in zip(attention, series):
+        top.plot(x, 100 * np.array(part), color=COLOR[size], linewidth=0.9, label=size)
+    top.axhline(50, color=MUTED, linewidth=0.5, linestyle="--")      # an even split
+    top.set_title("Attention's Part of the Update (%)")
+    top.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(mean_aligned_r(series))} ({len(series) * (len(series) - 1) // 2})",
+             transform=top.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
+    top.grid(axis="y")
+    xs = [v for x, _ in series for v in x]
     title_x, label = AXIS[per_param]
-    for ax, (task, metric, title) in zip(axes.flat, PANELS):
-        series = on_axis({size: panels[task, metric] for size, panels in found.items()}, per_param)
-        for size, (x, y) in zip(found, series):
-            ax.plot(x, y, color=COLOR[size], linewidth=0.7, label=size)
-            xs += x
-        if metric.endswith("perplexity"):
-            _log_y(ax)      # the small sizes' perplexity is many times the large ones'
-            low, high = ax.get_ylim()
-            if high / low > 1e3:      # from step 1 the perplexities span six decades: label the decades alone
-                _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y")
-        else:
-            ax.yaxis.set_major_locator(MaxNLocator(4))
-        if task == "loss":      # each size's lowest loss: a dot, and its x in a list at the upper right
-            for k, size in enumerate(reversed(found)):
-                steps, values = found[size][task, metric]
-                i = steps.index(lowest_loss_step(found[size]))
-                x = series[list(found).index(size)][0][i]
-                ax.plot(x, values[i], "o", ms=2.2, color=COLOR[size], zorder=3)
-                ax.text(0.98, 0.80 - 0.075 * k, f"{size} {label(x) if not per_param else f'{x:,.0f}'}",
-                        transform=ax.transAxes, ha="right", va="top", fontsize=5.5, color=COLOR[size])
-            ax.text(0.98, 0.88, "lowest loss at", transform=ax.transAxes, ha="right", va="top", fontsize=5.5,
-                    color=MUTED)
-        ax.set_title(title)
-        rs = panel_rs(found, task, metric, per_param)
-        ax.text(1.0, 1.0, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)})" if rs else "no pair",
-                transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
-        ax.grid(axis="y")
+    knees = {size: loss_knee(*panels["loss", "loss"]) for size, panels in found.items()}
+    for row, ax_row in zip(LAYOUT, axes):
+        for (task, metric), ax in zip(row, ax_row):
+            series = on_axis({size: panels[task, metric] for size, panels in found.items()}, per_param)
+            for size, (x, y) in zip(found, series):
+                ax.plot(x, y, color=COLOR[size], linewidth=0.7, label=size)
+                xs += x
+                if row is LAYOUT[0]:      # the knee of this size's loss
+                    i = found[size][task, metric][0].index(knees[size])
+                    ax.plot(x[i], y[i], "o", ms=2.2, color=COLOR[size], zorder=3)
+            if metric.endswith("perplexity"):
+                _log_y(ax)      # the small sizes' perplexity is many times the large ones'
+                low, high = ax.get_ylim()
+                if high / low > 1e3:      # from step 1 the perplexities span six decades: label the decades alone
+                    _decade_ticks(ax, lambda y: rf"$10^{{{round(np.log10(y))}}}$", axis="y")
+            else:
+                ax.yaxis.set_major_locator(MaxNLocator(4))
+            ax.set_title(TITLES[task, metric], pad=9)      # r-bar goes under it: a sixth of the width is narrow
+            rs = panel_rs(found, task, metric, per_param)
+            ax.text(0.0, 1.01, rf"$\bar{{r}}$ = {signed(np.mean(rs))} ({len(rs)})" if rs else "no pair",
+                    transform=ax.transAxes, ha="left", va="bottom", fontsize=6, color=MUTED)
+            ax.grid(axis="y")
+    loss_ax = axes[0, 0]
+    # the knees, listed at the lower left, which the curves leave empty on either axis
+    for k, size in enumerate(found):
+        tokens = knees[size] * PYTHIA_TOKENS
+        at = knee_label(tokens / PARAMS[size][0]) if per_param else token_label(tokens)
+        loss_ax.text(0.03, 0.03 + 0.075 * k, f"{size} {at}", transform=loss_ax.transAxes, ha="left", va="bottom",
+                     fontsize=5.5, color=COLOR[size])
+    loss_ax.text(0.03, 0.03 + 0.075 * len(found), "knee at", transform=loss_ax.transAxes, ha="left", va="bottom",
+                 fontsize=5.5, color=MUTED)
     if per_param:      # where a compute-optimal run of each size would stop
-        for ax in [*([top] if top else []), *axes.flat]:
+        for ax in [top, *axes.flat]:
             ax.axvline(CHINCHILLA, color=MUTED, linewidth=0.6, linestyle=":")
-        (top or axes.flat[0]).text(CHINCHILLA * 1.15, 0.97, f"{CHINCHILLA} (Chinchilla)", transform=(top or axes.flat[0]).get_xaxis_transform(),
-                          ha="left", va="top", fontsize=6, color=MUTED)
-    axes.flat[0].set_xscale("log")      # shared by every panel
-    axes.flat[0].set_xlim(min(xs), max(xs))
-    _decade_ticks(axes.flat[0], label, most=5)      # a quarter of the width: the eight decades per parameter crowd
-    for ax in axes[-1]:
-        ax.set_xlabel(title_x)
-    handles, names = (top or axes.flat[0]).get_legend_handles_labels()
+        top.text(CHINCHILLA * 1.15, 0.97, f"{CHINCHILLA} (Chinchilla)", transform=top.get_xaxis_transform(),
+                 ha="left", va="top", fontsize=6, color=MUTED)
+    top.set_xscale("log")      # shared by every panel
+    top.set_xlim(min(xs), max(xs))
+    _decade_ticks(top, label, most=3)      # a sixth of the width: the eight decades per parameter crowd
+    fig.supxlabel(title_x, fontsize=plt.rcParams["axes.labelsize"])
+    handles, names = top.get_legend_handles_labels()
     fig.legend(handles, names, loc="outside upper center", ncols=len(names), handlelength=1.2, columnspacing=0.9)
     return fig
 
@@ -309,12 +341,10 @@ def main(argv: list[str] | None = None) -> None:
                 rs = panel_rs(found, task, metric, per_param)
                 print(f"downstream{suffix or '-tokens'} {task}/{metric}: mean r "
                       + (f"{np.mean(rs):.3f} over {len(rs)} pairs" if rs else "none"))
-            fig = figure_downstream(found, per_param)
-            fig.savefig(out / f"pythia-sizes-downstream{suffix}.svg", transparent=True)
-            plt.close(fig)
-            fig = figure_downstream(found, per_param, attention=curves)      # the attention's part on top
+            fig = figure_downstream(found, per_param, curves)
             fig.savefig(out / f"pythia-sizes-attention-downstream{suffix}.svg", transparent=True)
             plt.close(fig)
+        print("loss knee: " + ", ".join(f"{size} step {loss_knee(*panels['loss', 'loss'])}" for size, panels in found.items()))
 
 
 if __name__ == "__main__":

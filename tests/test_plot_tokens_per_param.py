@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 
 from scripts.plot_svd_dynamics import PYTHIA_TOKENS
@@ -171,9 +172,12 @@ def test_main_draws_the_downstream_tasks_of_the_sizes_with_records(tmp_path: Pat
     for size in ("410m", "1b", "1.4b"):
         _downstream(tmp_path, size)
     main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
-    assert {"pythia-sizes-downstream.svg", "pythia-sizes-downstream-per_param.svg"} <= {f.name for f in (tmp_path / "figs").iterdir()}
-    printed = dict(re.findall(r"downstream-(tokens|per_param) sciq/acc: mean r (-?[\d.]+) over 3 pairs", capsys.readouterr().out))
+    assert {f.name for f in (tmp_path / "figs").iterdir()} >= {"pythia-sizes-attention-downstream.svg",
+                                                              "pythia-sizes-attention-downstream-per_param.svg"}
+    out = capsys.readouterr().out
+    printed = dict(re.findall(r"downstream-(tokens|per_param) sciq/acc: mean r (-?[\d.]+) over 3 pairs", out))
     assert float(printed["tokens"]) == pytest.approx(1.0) and float(printed["per_param"]) < 0.95
+    assert re.search(r"loss knee: 410m step \d+, 1b step \d+, 1.4b step \d+", out)
 
 
 def test_main_refuses_downstream_records_of_fewer_than_two_sizes(tmp_path: Path) -> None:
@@ -181,33 +185,6 @@ def test_main_refuses_downstream_records_of_fewer_than_two_sizes(tmp_path: Path)
     _downstream(tmp_path, "410m")
     with pytest.raises(SystemExit):
         main([*runs, "--figs", str(tmp_path / "figs"), "--downstream", str(tmp_path / "results"), "--loss", str(tmp_path)])
-
-
-def test_only_the_per_parameter_axis_marks_chinchilla_in_every_panel(tmp_path: Path) -> None:
-    for size in ("410m", "1b"):
-        _run(tmp_path, size, 0.0)
-        _downstream(tmp_path, size)
-    found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1))
-             for size in ("410m", "1b")}
-    for per_param in (False, True):
-        fig = ptp.figure_downstream(found, per_param)
-        marked = [any(list(line.get_xdata()) == [ptp.CHINCHILLA] * 2 for line in ax.get_lines()) for ax in fig.axes]
-        assert marked == [per_param] * len(ptp.PANELS)
-        plt.close(fig)
-
-
-def test_the_loss_panel_marks_each_sizes_lowest_loss(tmp_path: Path) -> None:
-    for size in ("410m", "1b"):
-        _run(tmp_path, size, 0.0)
-        _downstream(tmp_path, size)
-    found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1))
-             for size in ("410m", "1b")}
-    fig = ptp.figure_downstream(found, True)
-    dots = [line for line in fig.axes[0].get_lines() if line.get_marker() == "o"]
-    lowest = [min(found[size]["loss", "loss"][1]) for size in reversed(found)]
-    assert [float(line.get_ydata()[0]) for line in dots] == lowest
-    assert all(not [l for l in ax.get_lines() if l.get_marker() == "o"] for ax in fig.axes[1:])
-    plt.close(fig)
 
 
 def test_olmo_axes_divide_tokens_by_parameters_and_keep_steps(tmp_path: Path) -> None:
@@ -228,13 +205,52 @@ def test_olmo_axes_divide_tokens_by_parameters_and_keep_steps(tmp_path: Path) ->
     plt.close(fig)
 
 
-def test_the_attention_panel_tops_the_downstream_panels_on_one_x_axis(tmp_path: Path) -> None:
+def _drawn(tmp_path: Path, per_param: bool):
+    """The downstream figure of two sizes, with what it was drawn from."""
     runs = {size: _run(tmp_path, size, 0.0) for size in ("410m", "1b")}
     for size in runs:
         _downstream(tmp_path, size)
     found = {size: ptp.same_steps(ptp.downstream_series(tmp_path / "results", tmp_path, size, first=1)) for size in runs}
     attention = {size: ptp.attention_part(ptp.dynamics.load(run)) for size, run in runs.items()}
-    fig = ptp.figure_downstream(found, True, attention=attention)
-    assert len(fig.axes) == len(ptp.PANELS) + 1 and any(fig.axes[0].get_title(loc).startswith("Attention") for loc in ("left", "center"))
+    return ptp.figure_downstream(found, per_param, attention), found
+
+
+def test_the_layout_holds_every_panel_once() -> None:
+    assert sorted(key for row in ptp.LAYOUT for key in row) == sorted((task, metric) for task, metric, _ in ptp.PANELS)
+
+
+def test_the_attention_panel_tops_the_downstream_panels_on_one_x_axis(tmp_path: Path) -> None:
+    fig, _ = _drawn(tmp_path, True)
+    assert len(fig.axes) == len(ptp.PANELS) + 1
+    assert any(fig.axes[0].get_title(loc).startswith("Attention") for loc in ("left", "center"))
     assert all(ax.get_xlim() == fig.axes[0].get_xlim() for ax in fig.axes)
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("per_param", [False, True])
+def test_only_the_per_parameter_axis_marks_chinchilla_in_every_panel(tmp_path: Path, per_param: bool) -> None:
+    fig, _ = _drawn(tmp_path, per_param)
+    marked = [any(list(line.get_xdata()) == [ptp.CHINCHILLA] * 2 for line in ax.get_lines()) for ax in fig.axes]
+    assert marked == [per_param] * (len(ptp.PANELS) + 1)
+    plt.close(fig)
+
+
+def test_loss_knee_is_where_the_fast_drop_ends() -> None:
+    steps = [2**k for k in range(10)] + list(range(1000, 144000, 1000))
+    # flat to step 10, a straight drop on the log axis to step 1000, then flat with a little noise
+    losses = [11.0 if s <= 10 else 11 - 4 * (np.log10(s) - 1) if s <= 1000 else 3 + 0.01 * np.sin(s) for s in steps]
+    assert ptp.loss_knee(steps, losses) == 1000
+
+
+def test_the_first_row_marks_each_sizes_loss_knee(tmp_path: Path) -> None:
+    fig, found = _drawn(tmp_path, True)
+    first, second = fig.axes[1:1 + len(ptp.LAYOUT[0])], fig.axes[1 + len(ptp.LAYOUT[0]):]
+    for (task, metric), ax in zip(ptp.LAYOUT[0], first):
+        dots = [float(line.get_ydata()[0]) for line in ax.get_lines() if line.get_marker() == "o"]
+        expected = []
+        for panels in found.values():
+            steps, values = panels[task, metric]
+            expected.append(values[steps.index(ptp.loss_knee(*panels["loss", "loss"]))])
+        assert dots == expected
+    assert not [line for ax in [fig.axes[0], *second] for line in ax.get_lines() if line.get_marker() == "o"]
     plt.close(fig)
