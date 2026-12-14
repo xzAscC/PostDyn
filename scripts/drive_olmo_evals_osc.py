@@ -199,7 +199,8 @@ def placements(model: str, group: str) -> list[tuple[str, int, int]]:
 
 def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, hours: float,
                   shared: bool = False) -> tuple[str, list[str]] | None:
-    """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs, or None while every
+    """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs on `cluster` (a placement:
+    "ascend", "cardinal" or "quad", Ascend's preemptible-quad), or None while every
     cap is full."""
     if cluster == "cardinal":
         return ("cardinal:debug", []) if used.get("cardinal:debug", 0) + gpus <= CARDINAL_CAP else None
@@ -269,7 +270,7 @@ def main() -> None:
                                        shared="ascend:preemptible-nextgen" in others)
                 if chosen is not None:
                     break
-                full.add(cluster)      # the units after this one on that cluster wait too, so the order holds
+                full.add(cluster)      # the units after this one on that placement wait too, so the order holds
             if chosen is None:
                 continue
             where, extra = chosen
