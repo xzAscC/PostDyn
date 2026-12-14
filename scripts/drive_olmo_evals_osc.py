@@ -52,7 +52,8 @@ GROUPS = {      # the tasks of each paper, without those that run code (OLMo 3's
 }
 # Base Easy of OLMo 3 holds five gen2mc:xlarge tasks (CoQA, DROP, Jeopardy, NaturalQs and SQuAD as multiple choice,
 # all their documents), in RC and in BPB form: over ten A100-hours per 7B checkpoint, and DROP alone (three hours)
-# outlasts a job; HellaSwag in full (40k requests) outlasts a one-hour job of a 32B model. These twelve tasks run on
+# outlasts a job; HellaSwag in full (80k requests, its unconditioned ones included) would likely outlast a one-hour
+# job of a 32B model (estimated from DROP, not measured). These twelve tasks run on
 # a fixed random sample of XLARGE_LIMIT documents (OLMES's random_subsample_seed, 1234: the same documents at every
 # checkpoint, the final models' included, and for RC and BPB). The paper's Base Main scores, which the final models
 # reproduce, come from other suites (stem_qa_mc, nonstem_qa_mc, gen, ...), which run in full. The lists are the two
