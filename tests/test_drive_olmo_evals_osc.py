@@ -1,0 +1,114 @@
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import drive_olmo_evals_osc as drive  # noqa: E402
+
+
+def _plan(count: int = 5) -> dict:
+    points = [{"step": 1000 * (i + 1), "repo": "allenai/X", "revision": f"stage1-step{1000 * (i + 1)}"}
+              for i in range(count)]
+    return {"models": {"olmo2-7b": {"suite": "olmo2", "final": {"repo": "allenai/X", "revision": "main"},
+                                    "points": points},
+                       "olmo3-7b": {"suite": "olmo3", "final": {"repo": "allenai/Y", "revision": "main"},
+                                    "points": points}}}
+
+
+def test_units_put_group_a_first_and_let_the_models_take_turns_coarse_to_fine() -> None:
+    work = drive.units(_plan(), ["A", "B"])
+    assert [u["group"] for u in work] == ["A"] * 12 + ["B"] * 12
+    assert [(u["model"], u["label"]) for u in work[:6]] == [
+        ("olmo2-7b", "final"), ("olmo3-7b", "final"), ("olmo2-7b", "s1000"), ("olmo3-7b", "s1000"),
+        ("olmo2-7b", "s5000"), ("olmo3-7b", "s5000")]
+    assert [u["label"] for u in work[:12] if u["model"] == "olmo2-7b"] == ["final", "s1000", "s5000", "s3000", "s2000", "s4000"]
+    assert work[0]["job"] == "olmoev-olmo2-7b-final-A"
+    assert work[0]["out"] == drive.OUT / "olmo2-7b" / "main" / "A"
+    assert len({u["job"] for u in work}) == 24
+    assert {u["out"] for u in work if u["model"] == "olmo3-7b"}.isdisjoint({u["out"] for u in work if u["model"] == "olmo2-7b"})
+
+
+def test_partition_keeps_the_quiet_window_cap() -> None:
+    pre, nextgen = "ascend:preemptible-nextgen", "ascend:nextgen"
+    night = datetime(2026, 12, 14, 1, 0)
+    assert drive.partition_for("ascend", 4, {pre: 40}, night, 2)[0] == pre
+    assert drive.partition_for("ascend", 4, {pre: 46}, night, 2) == (nextgen, [])
+    assert drive.partition_for("ascend", 1, {pre: 6}, night, 2, shared=True) == (nextgen, [])
+    quiet = datetime(2026, 12, 14, 13, 0)
+    assert drive.partition_for("ascend", 1, {pre: 5}, quiet, 2) == (pre, [])
+    assert drive.partition_for("ascend", 2, {pre: 5}, quiet, 2) == (nextgen, [])
+    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 23}, quiet, 2) is None
+    after = datetime(2026, 12, 15, 15, 30)
+    assert drive.partition_for("ascend", 4, {pre: 40}, after, 2) == (pre, [])
+
+
+def test_the_32b_models_go_to_cardinal_debug_within_its_cap() -> None:
+    now = datetime(2026, 12, 14, 13, 0)
+    assert drive.partition_for("cardinal", 1, {"ascend:preemptible-nextgen": 6}, now, 1) == ("cardinal:debug", [])
+    assert drive.partition_for("cardinal", 1, {"cardinal:debug": 4}, now, 1) is None
+
+
+def test_every_preemptible_job_before_the_quiet_window_gets_its_deadline() -> None:
+    for hours in (1, 3):
+        partition, extra = drive.partition_for("ascend", 1, {}, datetime(2026, 12, 14, 1, 0), hours)
+        assert partition == "ascend:preemptible-nextgen"
+        assert "--deadline=2026-12-14T12:00:00" in extra and "--time-min=0:30:00" in extra
+    assert drive.partition_for("ascend", 1, {}, datetime(2026, 12, 14, 11, 30), 3) == ("ascend:nextgen", [])
+    assert drive.partition_for("ascend", 1, {}, datetime(2026, 12, 15, 16, 0), 3) == ("ascend:preemptible-nextgen", [])
+
+
+def test_my_jobs_reads_both_clusters_and_only_olmoev_jobs_with_gpus() -> None:
+    listing = {"ascend": ["olmoev-olmo2-7b-s1000-A|preemptible-nextgen|RUNNING|gres/gpu:1",
+                          "olmoev-olmo2-13b-final-A|nextgen|PENDING|gres:gpu:a100:2",
+                          "robust-qwen|preemptible-nextgen|RUNNING|gres/gpu:2", ""],
+               "cardinal": ["olmoev-dlA|cpu|RUNNING|N/A", "olmoev-olmo2-32b-final-A|debug|RUNNING|gres/gpu:1"]}
+    jobs, others = drive.my_jobs(listing)
+    assert jobs == {
+        "olmoev-olmo2-7b-s1000-A": ("ascend:preemptible-nextgen", "RUNNING", 1),
+        "olmoev-olmo2-13b-final-A": ("ascend:nextgen", "PENDING", 2),
+        "olmoev-olmo2-32b-final-A": ("cardinal:debug", "RUNNING", 1)}
+    assert others == {"ascend:preemptible-nextgen"}
+    _, others = drive.my_jobs({"ascend": ["rd-x|nextgen,preemptible-nextgen|PENDING|gres/gpu:1"]})
+    assert others == {"ascend:nextgen", "ascend:preemptible-nextgen"}
+def _job(folder: Path, unit: dict, i: int, out: str, err: str) -> None:
+    import os
+    (folder / f"{unit['job']}-{i}.out").write_text(out)
+    (folder / f"{unit['job']}-{i}.err").write_text(err)
+    os.utime(folder / f"{unit['job']}-{i}.out", (i, i))
+
+
+def test_failures_count_failed_jobs_in_a_row_but_not_cancelled_ones(tmp_path: Path) -> None:
+    unit = {"job": "olmoev-olmo2-7b-s1000-A", "out": tmp_path / "out"}
+    for i, (out, err) in enumerate([("=== done", ""), ("x", "Traceback"),
+                                    ("x", "*** JOB 3 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE TO PREEMPTION ***"),
+                                    ("x", "*** JOB 4 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE to SIGNAL Terminated ***"),
+                                    ("x", "slurmstepd: error: *** JOB 5 ON a1 CANCELLED AT 2026-12-14T01:00:00 ***"),
+                                    ("x", "Traceback")]):
+        _job(tmp_path, unit, i, out, err)
+    (tmp_path / "olmoev-olmo2-7b-s10000-A-9.out").write_text("x")      # another unit
+    assert drive.failures(unit, tmp_path) == 2
+
+
+def test_a_time_limit_counts_as_failed_only_without_a_new_result(tmp_path: Path) -> None:
+    unit = {"job": "olmoev-olmo3-32b-final-A", "out": tmp_path / "out"}
+    (tmp_path / "out").mkdir()
+    for i in range(5):
+        (tmp_path / "out" / f"task-{i:03d}-x-metrics.json").write_text("{}")
+    limit = "*** JOB 1 ON c1 CANCELLED AT 2026-12-14T01:00:00 DUE TO TIME LIMIT ***"
+    _job(tmp_path, unit, 0, "=== a metrics=0 ===", limit)      # 0 -> 3: progress
+    _job(tmp_path, unit, 1, "=== a metrics=3 ===", limit)      # 3 -> 5: progress
+    assert drive.failures(unit, tmp_path) == 0
+    _job(tmp_path, unit, 2, "=== a metrics=5 ===", limit)      # 5 -> 5: none
+    _job(tmp_path, unit, 3, "=== a metrics=5 ===", limit)
+    assert drive.failures(unit, tmp_path) == 2
+
+
+def test_a_job_with_progress_ends_the_row_and_an_old_log_without_its_count_is_no_failure(tmp_path: Path) -> None:
+    unit = {"job": "olmoev-olmo3-32b-final-A", "out": tmp_path / "out"}
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "task-000-x-metrics.json").write_text("{}")
+    limit = "*** JOB 1 ON c1 CANCELLED AT 2026-12-14T01:00:00 DUE TO TIME LIMIT ***"
+    _job(tmp_path, unit, 0, "x", "Traceback")                      # before the progress: not in the row
+    _job(tmp_path, unit, 1, "=== a metrics=0 ===", limit)          # 0 -> 1
+    _job(tmp_path, unit, 2, "=== a ===", limit)                    # no count: says nothing
+    assert drive.failures(unit, tmp_path) == 0
