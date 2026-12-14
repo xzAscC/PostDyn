@@ -15,13 +15,16 @@ def _plan(count: int = 5) -> dict:
                                     "points": points}}}
 
 
-def test_units_put_group_a_of_every_model_first_then_final_then_coarse_to_fine() -> None:
+def test_units_put_group_a_first_and_let_the_models_take_turns_coarse_to_fine() -> None:
     work = drive.units(_plan(), ["A", "B"])
     assert [u["group"] for u in work] == ["A"] * 12 + ["B"] * 12
-    first = [u["label"] for u in work[:6]]
-    assert first == ["final", "s1000", "s5000", "s3000", "s2000", "s4000"]
+    assert [(u["model"], u["label"]) for u in work[:6]] == [
+        ("olmo2-7b", "final"), ("olmo3-7b", "final"), ("olmo2-7b", "s1000"), ("olmo3-7b", "s1000"),
+        ("olmo2-7b", "s5000"), ("olmo3-7b", "s5000")]
+    assert [u["label"] for u in work[:12] if u["model"] == "olmo2-7b"] == ["final", "s1000", "s5000", "s3000", "s2000", "s4000"]
     assert work[0]["job"] == "olmoev-olmo2-7b-final-A"
     assert work[0]["out"] == drive.OUT / "olmo2-7b" / "main" / "A"
+    assert len({u["job"] for u in work}) == 24
     assert {u["out"] for u in work if u["model"] == "olmo3-7b"}.isdisjoint({u["out"] for u in work if u["model"] == "olmo2-7b"})
 
 

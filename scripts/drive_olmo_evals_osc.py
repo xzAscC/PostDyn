@@ -2,8 +2,8 @@
 
 The work: for each model of configs/olmo_evals.json, its final model ("main", which the papers report) and its
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
-generation tasks. Every two minutes, in that order (group A of every model first; within a model the final model,
-then the points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
+generation tasks. Every two minutes, in that order (group A of every model first; the models take turns, the
+final models first, then each model's points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
 user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
@@ -59,20 +59,23 @@ def say(message: str) -> None:
 
 
 def units(plan: dict, groups: list[str]) -> list[dict]:
-    """Every (model, checkpoint, group), in the order of priority."""
+    """Every (model, checkpoint, group), in the order of priority: per group, the models take turns (their final
+    models first, then each model's first point coarse to fine, then each model's second, ...), so that every model
+    has its curve over the whole run early and gains points from there."""
     found = []
     for group in groups:
+        queues = []
         for name, model in plan["models"].items():
-            points = [{"label": "final", **model["final"]}]
             count = len(model["points"])
             order = [0, count - 1] + [i for stride in (16, 8, 4, 2, 1) for i in range(0, count, stride)]
-            for i in dict.fromkeys(order):      # coarse to fine, each once
-                point = model["points"][i]
-                points.append({"label": f"s{point['step']}", "repo": point["repo"], "revision": point["revision"]})
-            for point in points:
-                found.append({"model": name, "suite": model["suite"], "group": group, **point,
-                              "job": f"olmoev-{name}-{point['label']}-{group}",
-                              "out": OUT / name / point["revision"] / group})
+            points = [{"label": "final", **model["final"]}] + [
+                {"label": f"s{model['points'][i]['step']}", "repo": model["points"][i]["repo"],
+                 "revision": model["points"][i]["revision"]} for i in dict.fromkeys(order)]      # each once
+            queues.append([{"model": name, "suite": model["suite"], "group": group, **point,
+                            "job": f"olmoev-{name}-{point['label']}-{group}",
+                            "out": OUT / name / point["revision"] / group} for point in points])
+        for rank in range(max(map(len, queues))):
+            found += [queue[rank] for queue in queues if rank < len(queue)]
     return found
 
 
@@ -130,7 +133,8 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
-    parser.add_argument("--models", default=None, help="comma-separated; all of configs/olmo_evals.json if left out")
+    parser.add_argument("--models", default=None,
+                        help="comma-separated, in the order of their turns; all of configs/olmo_evals.json if left out")
     args = parser.parse_args()
     plan = json.loads((ROOT / "code" / "configs" / "olmo_evals.json").read_text())
     if args.models:

@@ -25,9 +25,13 @@ snapshot="$cache/snapshots/$(cat "$cache/refs/$revision")"
 source "$ROOT/venv-olmes/bin/activate"
 mkdir -p "$out"
 echo "=== $repo@$revision on $(hostname), GPUs ${CUDA_VISIBLE_DEVICES:-none}, $(date -Is) ==="
-# bfloat16 as in training: vLLM's "auto" would run the fp32 OLMo 2 checkpoints in float16
+# bfloat16 as in training: vLLM's "auto" would run the fp32 OLMo 2 checkpoints in float16. --vllm-for-mc: a
+# multiple-choice task whose answers are single tokens (A, B, ...) scores them from the top-20 log-probabilities of
+# one next token, one request per question instead of a full prompt per option (vLLM computes prompt log-probs
+# without its prefix cache); an option outside the top 20 is ranked below those inside, so accuracy is unchanged
+# unless no option is there ("no_answer" in the metrics).
 python "$ROOT/code/scripts/olmes_local.py" --model "${repo#*/}-$revision" --model-type vllm --gpus "$(nvidia-smi -L | wc -l)" \
     --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length, \"trust_remote_code\": false}" \
-    --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
+    --vllm-for-mc --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
 touch "$out/DONE"
 echo "=== done $(date -Is) ==="
