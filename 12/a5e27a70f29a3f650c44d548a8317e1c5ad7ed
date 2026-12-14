@@ -1,0 +1,35 @@
+configs/dl_olmo_evals_olmo2-13b.txt
+  s_87397611e00ddd::t_c81014f36194f7 1-31
+configs/dl_olmo_evals_olmo2-1b.txt
+  s_87397611e00ddd::t_6683c4bd4998ce 1-31
+configs/dl_olmo_evals_olmo2-32b.txt
+  s_87397611e00ddd::t_5a056e87cb6f32 1-31
+configs/dl_olmo_evals_olmo2-7b.txt
+  s_87397611e00ddd::t_e6115e3d105e4a 1-31
+configs/dl_olmo_evals_olmo3-32b.txt
+  s_87397611e00ddd::t_53b7f3b7fb06b0 1-31
+configs/dl_olmo_evals_olmo3-7b.txt
+  s_87397611e00ddd::t_bc9743e04d4cf2 1-31
+configs/olmo_evals.json
+  s_87397611e00ddd::t_26ca0ba02ccd95 1-1144
+scripts/select_olmo_eval_checkpoints.py
+  s_87397611e00ddd::t_e8dae3388a978a 1-105
+tests/test_select_olmo_eval_checkpoints.py
+  s_87397611e00ddd::t_66b9e73398034c 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12a5e27a70f29a3f650c44d548a8317e1c5ad7ed",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
