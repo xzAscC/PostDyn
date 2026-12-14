@@ -93,9 +93,10 @@ RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 40
              "olmo2-13b": ("ascend", 2, 4096, 2, 3), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
              "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
-# nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending; Ascend's per-user
-# limit is 96 GPUs, shared with the RobustDiM session (about 20 on preemptible)
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP = 6, 48, 48, 4
+# nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending. Ascend's per-user
+# limit, 96 GPUs, is shared with the RobustDiM session (about 20, on preemptible-nextgen and -quad): ASCEND_CAP
+# bounds all of this driver's Ascend jobs (weight passes named olmoev-* included), whatever the partition caps allow.
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP = 6, 48, 48, 4, 60
 STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
 
@@ -186,6 +187,8 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, 
     cap is full."""
     if cluster == "cardinal":
         return ("cardinal:debug", []) if used.get("cardinal:debug", 0) + gpus <= CARDINAL_CAP else None
+    if sum(n for name, n in used.items() if name.startswith("ascend:")) + gpus > ASCEND_CAP:
+        return None
     quiet = QUIET[0] <= now < QUIET[1]
     cap = QUIET_CAP if quiet or shared else NIGHT_CAP
     if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
