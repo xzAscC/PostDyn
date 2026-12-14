@@ -31,8 +31,9 @@ def test_units_put_group_a_first_and_let_the_models_take_turns_coarse_to_fine() 
 def test_partition_keeps_the_quiet_window_cap() -> None:
     pre, nextgen = "ascend:preemptible-nextgen", "ascend:nextgen"
     night = datetime(2026, 12, 14, 1, 0)
-    assert drive.partition_for("ascend", 4, {pre: 40}, night, 2) == (pre, [])
+    assert drive.partition_for("ascend", 4, {pre: 40}, night, 2)[0] == pre
     assert drive.partition_for("ascend", 4, {pre: 46}, night, 2) == (nextgen, [])
+    assert drive.partition_for("ascend", 1, {pre: 6}, night, 2, shared=True) == (nextgen, [])
     quiet = datetime(2026, 12, 14, 13, 0)
     assert drive.partition_for("ascend", 1, {pre: 5}, quiet, 2) == (pre, [])
     assert drive.partition_for("ascend", 2, {pre: 5}, quiet, 2) == (nextgen, [])
@@ -47,12 +48,13 @@ def test_the_32b_models_go_to_cardinal_debug_within_its_cap() -> None:
     assert drive.partition_for("cardinal", 1, {"cardinal:debug": 4}, now, 1) is None
 
 
-def test_a_job_that_would_run_into_the_quiet_window_gets_a_deadline() -> None:
-    morning = datetime(2026, 12, 14, 10, 30)
-    partition, extra = drive.partition_for("ascend", 1, {}, morning, 3)
-    assert partition == "ascend:preemptible-nextgen"
-    assert "--deadline=2026-12-14T12:00:00" in extra
+def test_every_preemptible_job_before_the_quiet_window_gets_its_deadline() -> None:
+    for hours in (1, 3):
+        partition, extra = drive.partition_for("ascend", 1, {}, datetime(2026, 12, 14, 1, 0), hours)
+        assert partition == "ascend:preemptible-nextgen"
+        assert "--deadline=2026-12-14T12:00:00" in extra and "--time-min=0:30:00" in extra
     assert drive.partition_for("ascend", 1, {}, datetime(2026, 12, 14, 11, 30), 3) == ("ascend:nextgen", [])
+    assert drive.partition_for("ascend", 1, {}, datetime(2026, 12, 15, 16, 0), 3) == ("ascend:preemptible-nextgen", [])
 
 
 def test_my_jobs_reads_both_clusters_and_only_olmoev_jobs_with_gpus() -> None:
@@ -60,19 +62,39 @@ def test_my_jobs_reads_both_clusters_and_only_olmoev_jobs_with_gpus() -> None:
                           "olmoev-olmo2-13b-final-A|nextgen|PENDING|gres:gpu:a100:2",
                           "robust-qwen|preemptible-nextgen|RUNNING|gres/gpu:2", ""],
                "cardinal": ["olmoev-dlA|cpu|RUNNING|N/A", "olmoev-olmo2-32b-final-A|debug|RUNNING|gres/gpu:1"]}
-    assert drive.my_jobs(listing) == {
+    jobs, others = drive.my_jobs(listing)
+    assert jobs == {
         "olmoev-olmo2-7b-s1000-A": ("ascend:preemptible-nextgen", "RUNNING", 1),
         "olmoev-olmo2-13b-final-A": ("ascend:nextgen", "PENDING", 2),
         "olmoev-olmo2-32b-final-A": ("cardinal:debug", "RUNNING", 1)}
+    assert others == {"ascend:preemptible-nextgen"}
+def _job(folder: Path, unit: dict, i: int, out: str, err: str) -> None:
+    import os
+    (folder / f"{unit['job']}-{i}.out").write_text(out)
+    (folder / f"{unit['job']}-{i}.err").write_text(err)
+    os.utime(folder / f"{unit['job']}-{i}.out", (i, i))
 
 
 def test_failures_count_failed_jobs_in_a_row_but_not_cancelled_ones(tmp_path: Path) -> None:
-    unit = {"job": "olmoev-olmo2-7b-s1000-A"}
-    import os
-    for i, (out, err) in enumerate([("=== done", ""), ("x", "Traceback"), ("x", "*** JOB 3 CANCELLED AT now DUE TO PREEMPTION ***"),
+    unit = {"job": "olmoev-olmo2-7b-s1000-A", "out": tmp_path / "out"}
+    for i, (out, err) in enumerate([("=== done", ""), ("x", "Traceback"),
+                                    ("x", "*** JOB 3 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE TO PREEMPTION ***"),
+                                    ("x", "*** JOB 4 ON a1 CANCELLED AT 2026-12-14T01:00:00 DUE to SIGNAL Terminated ***"),
                                     ("x", "Traceback")]):
-        (tmp_path / f"{unit['job']}-{i}.out").write_text(out)
-        (tmp_path / f"{unit['job']}-{i}.err").write_text(err)
-        os.utime(tmp_path / f"{unit['job']}-{i}.out", (i, i))
+        _job(tmp_path, unit, i, out, err)
     (tmp_path / "olmoev-olmo2-7b-s10000-A-9.out").write_text("x")      # another unit
+    assert drive.failures(unit, tmp_path) == 2
+
+
+def test_a_time_limit_counts_as_failed_only_without_a_new_result(tmp_path: Path) -> None:
+    unit = {"job": "olmoev-olmo3-32b-final-A", "out": tmp_path / "out"}
+    (tmp_path / "out").mkdir()
+    for i in range(5):
+        (tmp_path / "out" / f"task-{i:03d}-x-metrics.json").write_text("{}")
+    limit = "*** JOB 1 ON c1 CANCELLED AT 2026-12-14T01:00:00 DUE TO TIME LIMIT ***"
+    _job(tmp_path, unit, 0, "=== a metrics=0 ===", limit)      # 0 -> 3: progress
+    _job(tmp_path, unit, 1, "=== a metrics=3 ===", limit)      # 3 -> 5: progress
+    assert drive.failures(unit, tmp_path) == 0
+    _job(tmp_path, unit, 2, "=== a metrics=5 ===", limit)      # 5 -> 5: none
+    _job(tmp_path, unit, 3, "=== a metrics=5 ===", limit)
     assert drive.failures(unit, tmp_path) == 2

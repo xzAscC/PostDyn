@@ -7,8 +7,8 @@ final models first, then each model's points coarse to fine), a unit without a D
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
 user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
-    15:00, NIGHT_CAP otherwise; a job submitted before that window gets --deadline at its start, so it never runs
-    into it;
+    15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
+    that it never runs or waits into it;
   - nextgen: the rest waits there, at most NEXTGEN_CAP GPUs running or pending;
   - never debug-nextgen.
 The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
@@ -16,8 +16,10 @@ heads, which a node of three A100 does not allow; they run on one H100 (94GB) of
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
 each continuing where the last stopped. The RobustDiM session does not use Cardinal.
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
-A unit whose jobs failed FAILS times in a row is left alone (logged). A job cut off resumes where it stopped (see
-run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done. Its log: <root>/logs/drive-olmo-evals.log.
+A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
+new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
+resumes where it stopped (see run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done,
+or at STOP, the deadline of the results; one driver at a time. Its log: <root>/logs/drive-olmo-evals.log.
 
   nohup python3 scripts/drive_olmo_evals_osc.py --groups A >/dev/null 2>&1 &
 """
@@ -25,13 +27,17 @@ run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
+import os
+import re
 import subprocess
+import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from drive_pass_osc import ready
+from drive_pass_osc import ready, snapshot
 
 ROOT = Path("/fs/ess/PAS2324/zhu.3944/postdyn_svd")
 OUT = Path("/fs/scratch/PAS2324/zhu.3944/olmo-evals")
@@ -50,6 +56,7 @@ RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 40
              "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP = 6, 48, 24, 4
+STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
 
 
@@ -79,51 +86,67 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
     return found
 
 
-def my_jobs(listing: dict[str, list[str]] | None = None) -> dict[str, tuple[str, str, int]]:
-    """name -> ("<cluster>:<partition>", state, GPUs) of my olmoev- jobs with GPUs on Ascend and Cardinal
-    (squeue -h names no cluster, so one call per cluster)."""
+def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tuple[str, str, int]], set[str]]:
+    """name -> ("<cluster>:<partition>", state, GPUs) of my olmoev- jobs with GPUs on Ascend and Cardinal, and the
+    "<cluster>:<partition>" where the user's other jobs are (squeue -h names no cluster, so one call per cluster)."""
     if listing is None:
         listing = {cluster: subprocess.run(["squeue", "-M", cluster, "-h", "-u", "xzascc3944", "-o", "%j|%P|%T|%b"],
-                                           capture_output=True, text=True, check=True).stdout.splitlines()
+                                           capture_output=True, text=True, check=True, timeout=60).stdout.splitlines()
                    for cluster in ("ascend", "cardinal")}
-    jobs = {}
+    jobs, others = {}, set()
     for cluster, lines in listing.items():
         for line in lines:
             if line.count("|") != 3:
                 continue
             name, partition, state, tres = line.split("|")
-            if name.startswith("olmoev-") and "gpu" in tres:      # "gres/gpu:2", "gres:gpu:a100:2", ...
+            if not name.startswith("olmoev-"):
+                others.add(f"{cluster}:{partition}")
+            elif "gpu" in tres:      # "gres/gpu:2", "gres:gpu:a100:2", ...
                 jobs[name] = (f"{cluster}:{partition}", state, int(tres.rsplit(":", 1)[-1]))
-    return jobs
+    return jobs, others
 
 
 def failures(unit: dict, logs: Path = ROOT / "logs") -> int:
-    """Jobs of the unit in a row that failed: their logs, newest first, until one that finished; a job the
-    scheduler cancelled does not count."""
+    """Jobs of the unit in a row that failed: their logs, newest first, until one that finished. A job the
+    scheduler or I cancelled does not count, nor one cut off at its time limit after it added a task result (its
+    first line names the results it found, metrics=N; the next job's line, or the folder, those it left)."""
     count = 0
+    after = len(list(unit["out"].glob("task-*-metrics.json")))
     for log in sorted(logs.glob(f"{unit['job']}-*.out"), key=lambda f: f.stat().st_mtime, reverse=True):
-        if "=== done" in log.read_text(errors="replace"):
+        text = log.read_text(errors="replace")
+        if "=== done" in text:
             break
+        found = re.search(r"metrics=(\d+)", text)
+        before = int(found.group(1)) if found else None
         error = log.with_suffix(".err")
-        # slurmstepd's "*** JOB n ... CANCELLED AT ... DUE TO PREEMPTION / TIME LIMIT ***": not the unit's fault
-        if error.exists() and "CANCELLED AT" in error.read_text(errors="replace"):
-            continue
-        count += 1
+        # slurmstepd: "*** JOB n ON node CANCELLED AT time DUE TO TIME LIMIT / DUE TO PREEMPTION / DUE to SIGNAL ***"
+        cut = re.search(r"CANCELLED AT \S+ DUE (?:TO|to) ([A-Za-z ]+)", error.read_text(errors="replace")) \
+            if error.exists() else None
+        if cut is None or (cut.group(1).startswith("TIME LIMIT") and (before is None or after <= before)):
+            count += 1
+        if before is not None:
+            after = before
     return count
 
 
-def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime,
-                  hours: float) -> tuple[str, list[str]] | None:
+def ready_for_eval(unit: dict) -> bool:
+    """Weights complete (as for the weight pass) and the tokenizer there, which vLLM needs."""
+    folder = snapshot(unit["repo"], unit["revision"])
+    return ready(unit) and folder is not None and (folder / "tokenizer_config.json").exists()
+
+
+def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, hours: float,
+                  shared: bool = False) -> tuple[str, list[str]] | None:
     """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs, or None while every
     cap is full."""
     if cluster == "cardinal":
         return ("cardinal:debug", []) if used.get("cardinal:debug", 0) + gpus <= CARDINAL_CAP else None
     quiet = QUIET[0] <= now < QUIET[1]
-    cap = QUIET_CAP if quiet else NIGHT_CAP
+    cap = QUIET_CAP if quiet or shared else NIGHT_CAP
     if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
-        if quiet or now + timedelta(hours=hours) <= QUIET[0] or now >= QUIET[1]:
+        if quiet or now >= QUIET[1]:
             return "ascend:preemptible-nextgen", []
-        if QUIET[0] - now >= timedelta(minutes=45):      # runs until the quiet window, then is cut off
+        if QUIET[0] - now >= timedelta(minutes=45):      # cut off at the quiet window, or dropped if still waiting
             return "ascend:preemptible-nextgen", [f"--deadline={QUIET[0]:%Y-%m-%dT%H:%M:%S}", "--time-min=0:30:00"]
     if used.get("ascend:nextgen", 0) + gpus <= NEXTGEN_CAP:
         return "ascend:nextgen", []
@@ -131,6 +154,11 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime,
 
 
 def main() -> None:
+    lock = (ROOT / "logs" / "drive-olmo-evals.lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("another driver runs: stop it first, then start one with every group (--groups A,B)")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
     parser.add_argument("--models", default=None,
@@ -142,8 +170,17 @@ def main() -> None:
     work = units(plan, args.groups.split(","))
     given_up: set[str] = set()
     say(f"driver started: groups {args.groups}, {len(work)} units")
+    env = {key: value for key, value in os.environ.items() if not key.startswith("OLMOEV_")}      # no test settings
     while True:
-        jobs = my_jobs()
+        if datetime.now() >= STOP:
+            say("the deadline of the results has passed; the driver stops")
+            return
+        try:
+            jobs, others = my_jobs()
+        except (subprocess.SubprocessError, OSError, ValueError) as error:
+            say(f"squeue failed ({error}); trying again in two minutes")
+            time.sleep(120)
+            continue
         used: dict[str, int] = {}
         for partition, _, gpus in jobs.values():
             used[partition] = used.get(partition, 0) + gpus
@@ -153,14 +190,15 @@ def main() -> None:
                 continue
             left += 1
             cluster, gpus, length, *hours = RESOURCES[unit["model"]]
-            if cluster in full or unit["job"] in jobs or not ready(unit):
+            if cluster in full or unit["job"] in jobs or not ready_for_eval(unit):
                 continue
             if failures(unit) >= FAILS:
                 given_up.add(unit["job"])
                 say(f"{unit['job']}: {FAILS} failed jobs in a row; left alone")
                 continue
             hour = hours["AB".index(unit["group"])]
-            chosen = partition_for(cluster, gpus, used, datetime.now(), hour)
+            chosen = partition_for(cluster, gpus, used, datetime.now(), hour,
+                                   shared="ascend:preemptible-nextgen" in others)
             if chosen is None:
                 full.add(cluster)      # the units after this one on that cluster wait too, so the order holds
                 continue
@@ -171,7 +209,12 @@ def main() -> None:
                        f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", "--nice=100", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *GROUPS[unit["suite"]][unit["group"]]]
-            done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True)
+            try:
+                done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True, env=env, timeout=120)
+            except subprocess.SubprocessError as error:
+                say(f"{unit['job']}: sbatch failed: {error}")
+                full.add(cluster)
+                continue
             if done.returncode:
                 say(f"{unit['job']}: sbatch failed: {done.stderr.strip()[-300:]}")
                 full.add(cluster)

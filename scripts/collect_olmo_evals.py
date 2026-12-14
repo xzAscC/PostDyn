@@ -3,7 +3,9 @@
 Reads <out>/<model>/<revision>/<group>/task-*-metrics.json, the files run_olmo_evals_osc.sh leaves, and writes
 <results>/<model>.jsonl: one line per checkpoint and task with the model, revision, step and tokens (from
 configs/olmo_evals.json; the final model "main" has neither), group, task name and alias, number of instances,
-and every metric OLMES reports (primary_score, acc_raw, acc_per_char, bits_per_byte_corr, exact_match, ...).
+and every metric OLMES reports (primary_score, acc_raw, acc_per_char, bits_per_byte_corr, exact_match, ...),
+except the log-likelihood columns of the multiple-choice tasks with letter answers (":mc" in the task name or
+alias): those are scored from the top 20 next tokens (olmes_local.py), and an answer outside them reads -999.
 Each model's file is written from that model's folder alone, so collecting one model never touches another's.
 
   python3 scripts/collect_olmo_evals.py /fs/scratch/PAS2324/zhu.3944/olmo-evals results/olmo-evals [--models olmo2-7b]
@@ -16,6 +18,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+FROM_LOGITS = ("sum_logits_corr", "logits_per_token_corr", "logits_per_char_corr", "bits_per_byte_corr", "acc_uncond")
 
 
 def rows(folder: Path, model: dict) -> list[dict]:
@@ -27,10 +30,13 @@ def rows(folder: Path, model: dict) -> list[dict]:
         result = json.loads(path.read_text())
         point = where.get(revision, {})
         config = result.get("task_config", {})
+        alias = config.get("metadata", {}).get("alias", result["task_name"])
+        metrics = result["metrics"]
+        if ":mc" in result["task_name"] or ":mc" in alias:
+            metrics = {k: v for k, v in metrics.items() if k not in FROM_LOGITS}
         found.append({"revision": revision, "step": point.get("step"), "tokens": point.get("tokens"),
-                      "group": group, "task": result["task_name"],
-                      "alias": config.get("metadata", {}).get("alias", result["task_name"]),
-                      "instances": result.get("num_instances"), **result["metrics"]})
+                      "group": group, "task": result["task_name"], "alias": alias,
+                      "instances": result.get("num_instances"), **metrics})
     return sorted(found, key=lambda r: (r["step"] is None, r["step"] or 0, r["group"], r["task"]))
 
 

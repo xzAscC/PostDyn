@@ -8,7 +8,7 @@ def _metrics(folder: Path, index: int, task: str, score: float) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"task-{index:03d}-{task}-metrics.json").write_text(json.dumps(
         {"task_name": task, "num_instances": 10, "task_config": {"metadata": {"alias": task + "::olmes"}},
-         "metrics": {"primary_score": score, "acc_raw": score}}))
+         "metrics": {"primary_score": score, "acc_raw": score, "bits_per_byte_corr": 1.5}}))
 
 
 def test_each_model_gets_its_own_file_sorted_by_step_with_the_final_model_last(tmp_path: Path) -> None:
@@ -31,3 +31,14 @@ def test_each_model_gets_its_own_file_sorted_by_step_with_the_final_model_last(t
         (1000, "A", "arc_easy:mc"), (1000, "B", "gsm8k"), (2000, "A", "arc_easy:mc"), (None, "A", "arc_easy:mc")]
     assert found[0]["tokens"] == 4e9 and found[0]["primary_score"] == 0.25 and found[0]["alias"] == "arc_easy:mc::olmes"
     assert (tmp_path / "results" / "olmo3-7b.jsonl").read_text() == "kept\n"
+
+
+def test_letter_multiple_choice_rows_leave_out_the_log_likelihood_columns(tmp_path: Path) -> None:
+    plan = {"models": {"olmo2-7b": {"points": []}}}
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    _metrics(tmp_path / "out" / "olmo2-7b" / "main" / "A", 0, "arc_easy:mc", 0.9)
+    _metrics(tmp_path / "out" / "olmo2-7b" / "main" / "A", 1, "arc_easy", 0.8)
+    collect.main([str(tmp_path / "out"), str(tmp_path / "results"), "--plan", str(tmp_path / "plan.json")])
+    found = {r["task"]: r for r in map(json.loads, (tmp_path / "results" / "olmo2-7b.jsonl").read_text().splitlines())}
+    assert "bits_per_byte_corr" not in found["arc_easy:mc"] and found["arc_easy:mc"]["acc_raw"] == 0.9
+    assert found["arc_easy"]["bits_per_byte_corr"] == 1.5

@@ -6,19 +6,31 @@ launch's subprocess.run parses that command and calls run_eval directly instead.
 
 OLMES pins lm_eval 0.4.3, whose vLLM model calls LLM.generate(prompt_token_ids=...), an argument vLLM 0.11 (which
 OLMES also pins) no longer takes: every log-likelihood and generation request fails. LLM.generate is wrapped to
-turn that argument into TokensPrompt inputs, the form vLLM 0.11 takes, and nothing else changes. Same arguments
-as olmes:
+turn that argument into TokensPrompt inputs, the form vLLM 0.11 takes, and nothing else changes.
+
+Multiple-choice tasks whose answers are letters (" A", " B", ...) use OLMES's single-token scoring (what
+--vllm-for-mc turns on for every task): one request per question, scored from the top-20 log-probabilities of the
+next token, instead of the full prompt per option (vLLM computes prompt log-probabilities without its prefix
+cache; MMLU-Pro has ten options with 5-shot prompts). Accuracy stays exact unless no option is in the top 20
+("no_answer" in the metrics; then OLMES picks the first option). The log-likelihood columns of such a task
+(sum_logits_corr, bits_per_byte_corr, ...) are not, since an option outside the top 20 gets -999; collect_olmo_evals.py
+leaves them out. Every other task, the cloze (RC) and BPB tasks among them, is scored exactly, even when its
+answers are single tokens (" yes", " no"). Same arguments as olmes:
 
   python scripts/olmes_local.py --model ... --task ... --output-dir ...
 """
 
 from __future__ import annotations
 
+import re
 import shlex
 import types
 
 from oe_eval import launch, run_eval
+from oe_eval.models.eleuther_vllm_causallms import VLLM_Verbose
 from vllm import LLM, TokensPrompt
+
+LETTER = re.compile(r"\s?[A-Z]")
 
 PREFIX = ["python", "-m", "oe_eval.run_eval"]
 
@@ -38,7 +50,15 @@ def generate_from_ids(generate):
     return wrapped
 
 
+def single_token_for_letters(loglikelihood):
+    def wrapped(self, requests, *args, **kwargs):
+        self.vllm_for_mc = bool(requests) and all(LETTER.fullmatch(r.continuation) for r in requests)
+        return loglikelihood(self, requests, *args, **kwargs)
+    return wrapped
+
+
 if __name__ == "__main__":      # vLLM's workers start by spawn and import this file again
     launch.subprocess = types.SimpleNamespace(run=run_here)      # only launch's own reference changes
     LLM.generate = generate_from_ids(LLM.generate)      # requests are made in this process, not in vLLM's workers
+    VLLM_Verbose.loglikelihood_verbose = single_token_for_letters(VLLM_Verbose.loglikelihood_verbose)
     launch.main()
