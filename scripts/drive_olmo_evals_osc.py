@@ -50,6 +50,42 @@ GROUPS = {      # the tasks of each paper, without those that run code (OLMo 3's
                     "mmlu_pro:mc::olmo3:heldout"],
               "B": ["olmo3:base:gen", "olmo3:base:math", "bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]},
 }
+# Base Easy of OLMo 3 holds five gen2mc:xlarge tasks (CoQA, DROP, Jeopardy, NaturalQs and SQuAD as multiple choice,
+# all their documents), in RC and in BPB form: over ten A100-hours per 7B checkpoint, DROP alone three. At the
+# points they run on a fixed random sample of XLARGE_LIMIT documents (OLMES's random_subsample_seed, 1234, the same
+# for every checkpoint); the final models, which the paper reports, run them in full. The lists are the two suites
+# in the order OLMES expands them (Python sets) under PYTHONHASHSEED=0 (run_olmo_evals_osc.sh), so that task
+# numbers stay those of the suite names.
+XLARGE_LIMIT = 1000
+QA_RC = ["mmlu:rc::olmes", "sciriff_yesno:rc::olmes", "sciq:rc::olmo3", "jeopardy:rc::gen2mc:xlarge", "medmcqa:rc::none",
+         "arc:rc::olmes:full", "drop:rc::gen2mc:xlarge", "lab_bench_dbqa", "coqa:rc::gen2mc:xlarge",
+         "winogrande:rc::olmes:full", "piqa:rc::olmes:full", "basic_skills:rc::olmes", "lambada", "csqa:rc::olmes:full",
+         "hellaswag:rc::olmes:full", "qasper_yesno:rc::olmes", "lab_bench_protocolqa", "naturalqs:rc::gen2mc:xlarge",
+         "socialiqa:rc::olmes:full", "medqa_en:rc::none", "squad:rc::gen2mc:xlarge"]
+QA_BPB = ["drop:rc:bpb::gen2mc:xlarge", "arc:rc:bpb::olmes:full", "lab_bench_protocolqa:bpb", "sciriff_yesno:rc:bpb::olmes",
+          "sciq:rc:bpb::olmo3", "lab_bench_dbqa:bpb", "basic_skills:rc:bpb::olmes", "socialiqa:rc:bpb::olmes:full",
+          "qasper_yesno:rc:bpb::olmes", "winogrande:rc:bpb::olmes:full", "coqa:rc:bpb::gen2mc:xlarge",
+          "csqa:rc:bpb::olmes:full", "squad:rc:bpb::gen2mc:xlarge", "hellaswag:rc:bpb::olmes:full", "mmlu:rc:bpb::olmes",
+          "jeopardy:rc:bpb::gen2mc:xlarge", "medqa_en:rc:bpb::none", "piqa:rc:bpb::olmes:full", "lambada:bpb",
+          "naturalqs:rc:bpb::gen2mc:xlarge", "medmcqa:rc:bpb::none"]
+
+
+def sampled(names: list[str]) -> list[str]:
+    """The xlarge tasks as OLMES task specs with a limit (the alias kept, so that they match the final models')."""
+    return [json.dumps({"task_name": n, "limit": XLARGE_LIMIT, "metadata": {"alias": n}}) if n.endswith(":xlarge")
+            else n for n in names]
+
+
+POINT_GROUPS = {"olmo3": {"A": sampled(QA_RC) + sampled(QA_BPB) + GROUPS["olmo3"]["A"][2:]}}
+
+
+def tasks(unit: dict) -> list[str]:
+    """The task arguments of a unit: those of POINT_GROUPS at a point, if any, else of GROUPS."""
+    if unit["label"] != "final":
+        return POINT_GROUPS.get(unit["suite"], {}).get(unit["group"], GROUPS[unit["suite"]][unit["group"]])
+    return GROUPS[unit["suite"]][unit["group"]]
+
+
 # model -> cluster, GPUs (bf16 weights with room for the KV cache), context length, hours per group A and B
 RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 4096, 2, 3),
              "olmo2-13b": ("ascend", 2, 4096, 2, 3), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
@@ -214,7 +250,7 @@ def main() -> None:
                        f"--gpus-per-node={gpus}",
                        f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", "--nice=100", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
-                       str(length), *GROUPS[unit["suite"]][unit["group"]]]
+                       str(length), *tasks(unit)]
             try:
                 done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True, env=env, timeout=120)
             except subprocess.SubprocessError as error:
