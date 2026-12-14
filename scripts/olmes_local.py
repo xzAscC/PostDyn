@@ -2,7 +2,12 @@
 
 launch.py hands run_eval one shell command that holds the config of every task; for suites as large as the OLMo
 papers' (hundreds of tasks) it passes the kernel's 128 KB limit on one argument ("Argument list too long"). Here
-launch's subprocess.run parses that command and calls run_eval directly instead. Same arguments as olmes:
+launch's subprocess.run parses that command and calls run_eval directly instead.
+
+OLMES pins lm_eval 0.4.3, whose vLLM model calls LLM.generate(prompt_token_ids=...), an argument vLLM 0.11 (which
+OLMES also pins) no longer takes: every log-likelihood and generation request fails. LLM.generate is wrapped to
+turn that argument into TokensPrompt inputs, the form vLLM 0.11 takes, and nothing else changes. Same arguments
+as olmes:
 
   python scripts/olmes_local.py --model ... --task ... --output-dir ...
 """
@@ -13,6 +18,7 @@ import shlex
 import types
 
 from oe_eval import launch, run_eval
+from vllm import LLM, TokensPrompt
 
 PREFIX = ["python", "-m", "oe_eval.run_eval"]
 
@@ -24,6 +30,15 @@ def run_here(command: str, shell: bool = True) -> types.SimpleNamespace:
     return types.SimpleNamespace(returncode=0)
 
 
+def generate_from_ids(generate):
+    def wrapped(self, *args, prompt_token_ids=None, **kwargs):
+        if prompt_token_ids is not None:
+            args = ([TokensPrompt(prompt_token_ids=list(ids)) for ids in prompt_token_ids], *args)
+        return generate(self, *args, **kwargs)
+    return wrapped
+
+
 if __name__ == "__main__":      # vLLM's workers start by spawn and import this file again
     launch.subprocess = types.SimpleNamespace(run=run_here)      # only launch's own reference changes
+    LLM.generate = generate_from_ids(LLM.generate)      # requests are made in this process, not in vLLM's workers
     launch.main()

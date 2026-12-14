@@ -1,16 +1,20 @@
-"""Keep the OLMo downstream evaluations going on Ascend without an open session (Python 3 of the login node, no torch).
+"""Keep the OLMo downstream evaluations going on OSC without an open session (Python 3 of the login node, no torch).
 
 The work: for each model of configs/olmo_evals.json, its final model ("main", which the papers report) and its
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
 generation tasks. Every two minutes, in that order (group A of every model first; within a model the final model,
 then the points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
-user's limits:
+user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
     15:00, NIGHT_CAP otherwise; a job submitted before that window gets --deadline at its start, so it never runs
     into it;
   - nextgen: the rest waits there, at most NEXTGEN_CAP GPUs running or pending;
   - never debug-nextgen.
+The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
+heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
+jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
+each continuing where the last stopped. The RobustDiM session does not use Cardinal.
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
 A unit whose jobs failed FAILS times in a row is left alone (logged). A job cut off resumes where it stopped (see
 run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done. Its log: <root>/logs/drive-olmo-evals.log.
@@ -40,11 +44,12 @@ GROUPS = {      # the tasks of each paper, without those that run code (OLMo 3's
                     "mmlu_pro:mc::olmo3:heldout"],
               "B": ["olmo3:base:gen", "olmo3:base:math", "bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]},
 }
-# model -> GPUs (A100 40GB, bf16 weights with room for the KV cache), context length, hours per group A and B
-RESOURCES = {"olmo2-1b": (1, 4096, 1, 2), "olmo2-7b": (1, 4096, 2, 3), "olmo2-13b": (2, 4096, 2, 3),
-             "olmo2-32b": (4, 4096, 3, 4), "olmo3-7b": (1, 8192, 3, 6), "olmo3-32b": (4, 8192, 4, 8)}
+# model -> cluster, GPUs (bf16 weights with room for the KV cache), context length, hours per group A and B
+RESOURCES = {"olmo2-1b": ("ascend", 1, 4096, 1, 2), "olmo2-7b": ("ascend", 1, 4096, 2, 3),
+             "olmo2-13b": ("ascend", 2, 4096, 2, 3), "olmo2-32b": ("cardinal", 1, 4096, 1, 1),
+             "olmo3-7b": ("ascend", 1, 8192, 3, 6), "olmo3-32b": ("cardinal", 1, 8192, 1, 1)}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP = 6, 48, 24
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP = 6, 48, 24, 4
 FAILS = 3
 
 
@@ -71,15 +76,21 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
     return found
 
 
-def my_jobs() -> dict[str, tuple[str, str, int]]:
-    """name -> (partition, state, GPUs) of my olmoev- jobs on Ascend."""
-    lines = subprocess.run(["squeue", "-h", "-u", "xzascc3944", "-o", "%j|%P|%T|%b"], capture_output=True,
-                           text=True, check=True).stdout.splitlines()
+def my_jobs(listing: dict[str, list[str]] | None = None) -> dict[str, tuple[str, str, int]]:
+    """name -> ("<cluster>:<partition>", state, GPUs) of my olmoev- jobs with GPUs on Ascend and Cardinal
+    (squeue -h names no cluster, so one call per cluster)."""
+    if listing is None:
+        listing = {cluster: subprocess.run(["squeue", "-M", cluster, "-h", "-u", "xzascc3944", "-o", "%j|%P|%T|%b"],
+                                           capture_output=True, text=True, check=True).stdout.splitlines()
+                   for cluster in ("ascend", "cardinal")}
     jobs = {}
-    for line in lines:
-        name, partition, state, tres = line.split("|")
-        if name.startswith("olmoev-") and "gpu" in tres:
-            jobs[name] = (partition, state, int(tres.rsplit(":", 1)[-1]))
+    for cluster, lines in listing.items():
+        for line in lines:
+            if line.count("|") != 3:
+                continue
+            name, partition, state, tres = line.split("|")
+            if name.startswith("olmoev-") and "gpu" in tres:      # "gres/gpu:2", "gres:gpu:a100:2", ...
+                jobs[name] = (f"{cluster}:{partition}", state, int(tres.rsplit(":", 1)[-1]))
     return jobs
 
 
@@ -98,17 +109,21 @@ def failures(unit: dict, logs: Path = ROOT / "logs") -> int:
     return count
 
 
-def partition_for(gpus: int, used: dict[str, int], now: datetime, hours: float) -> tuple[str, list[str]] | None:
-    """The partition and extra sbatch options of a new job of `gpus` GPUs, or None while every cap is full."""
+def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime,
+                  hours: float) -> tuple[str, list[str]] | None:
+    """The "<cluster>:<partition>" and extra sbatch options of a new job of `gpus` GPUs, or None while every
+    cap is full."""
+    if cluster == "cardinal":
+        return ("cardinal:debug", []) if used.get("cardinal:debug", 0) + gpus <= CARDINAL_CAP else None
     quiet = QUIET[0] <= now < QUIET[1]
     cap = QUIET_CAP if quiet else NIGHT_CAP
-    if used.get("preemptible-nextgen", 0) + gpus <= cap:
+    if used.get("ascend:preemptible-nextgen", 0) + gpus <= cap:
         if quiet or now + timedelta(hours=hours) <= QUIET[0] or now >= QUIET[1]:
-            return "preemptible-nextgen", []
+            return "ascend:preemptible-nextgen", []
         if QUIET[0] - now >= timedelta(minutes=45):      # runs until the quiet window, then is cut off
-            return "preemptible-nextgen", [f"--deadline={QUIET[0]:%Y-%m-%dT%H:%M:%S}", "--time-min=0:30:00"]
-    if used.get("nextgen", 0) + gpus <= NEXTGEN_CAP:
-        return "nextgen", []
+            return "ascend:preemptible-nextgen", [f"--deadline={QUIET[0]:%Y-%m-%dT%H:%M:%S}", "--time-min=0:30:00"]
+    if used.get("ascend:nextgen", 0) + gpus <= NEXTGEN_CAP:
+        return "ascend:nextgen", []
     return None
 
 
@@ -128,34 +143,38 @@ def main() -> None:
         used: dict[str, int] = {}
         for partition, _, gpus in jobs.values():
             used[partition] = used.get(partition, 0) + gpus
-        left = 0
+        left, full = 0, set()      # full: clusters where every cap is full or sbatch refused, until the next round
         for unit in work:
             if (unit["out"] / "DONE").exists() or unit["job"] in given_up:
                 continue
             left += 1
-            if unit["job"] in jobs or not ready(unit):
+            cluster, gpus, length, *hours = RESOURCES[unit["model"]]
+            if cluster in full or unit["job"] in jobs or not ready(unit):
                 continue
             if failures(unit) >= FAILS:
                 given_up.add(unit["job"])
                 say(f"{unit['job']}: {FAILS} failed jobs in a row; left alone")
                 continue
-            gpus, length, *hours = RESOURCES[unit["model"]]
             hour = hours["AB".index(unit["group"])]
-            chosen = partition_for(gpus, used, datetime.now(), hour)
+            chosen = partition_for(cluster, gpus, used, datetime.now(), hour)
             if chosen is None:
-                break      # every cap is full: the units after this one wait too, so the order holds
-            partition, extra = chosen
-            command = ["sbatch", "--parsable", f"--partition={partition}", f"--gpus-per-node={gpus}",
+                full.add(cluster)      # the units after this one on that cluster wait too, so the order holds
+                continue
+            where, extra = chosen
+            partition = where.split(":")[1]
+            command = ["sbatch", "--parsable", f"--clusters={cluster}", f"--partition={partition}",
+                       f"--gpus-per-node={gpus}",
                        f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", "--nice=100", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *GROUPS[unit["suite"]][unit["group"]]]
             done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True)
             if done.returncode:
                 say(f"{unit['job']}: sbatch failed: {done.stderr.strip()[-300:]}")
-                break
-            used[partition] = used.get(partition, 0) + gpus
-            jobs[unit["job"]] = (partition, "PENDING", gpus)
-            say(f"{unit['job']}: job {done.stdout.strip()} on {partition} ({gpus} GPU)")
+                full.add(cluster)
+                continue
+            used[where] = used.get(where, 0) + gpus
+            jobs[unit["job"]] = (where, "PENDING", gpus)
+            say(f"{unit['job']}: job {done.stdout.strip()} on {where} ({gpus} GPU)")
         if left == 0:
             say("all units done")
             return
