@@ -37,7 +37,7 @@ def test_partition_keeps_the_quiet_window_cap() -> None:
     quiet = datetime(2026, 12, 14, 13, 0)
     assert drive.partition_for("ascend", 1, {pre: 5}, quiet, 2) == (pre, [])
     assert drive.partition_for("ascend", 2, {pre: 5}, quiet, 2) == (nextgen, [])
-    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 23}, quiet, 2) is None
+    assert drive.partition_for("ascend", 2, {pre: 5, nextgen: 47}, quiet, 2) is None
     after = datetime(2026, 12, 15, 15, 30)
     assert drive.partition_for("ascend", 4, {pre: 40}, after, 2) == (pre, [])
 
