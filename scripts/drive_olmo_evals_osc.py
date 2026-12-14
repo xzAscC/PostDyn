@@ -3,7 +3,8 @@
 The work: for each model of configs/olmo_evals.json, its final model ("main", which the papers report) and its
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
 generation tasks. Every two minutes, in that order (the final models first, group A then B; then the points of group
-A of every model, then B, the models taking turns, each model's points coarse to fine), a unit without a DONE file and without a job gets one once its checkpoint is in
+A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
+in LAST after all of these), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
 user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
