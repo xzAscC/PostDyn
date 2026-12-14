@@ -10,4 +10,7 @@ cd /fs/ess/PAS2324/zhu.3944/postdyn_svd
 uv venv --allow-existing -p 3.12 venv-olmes
 source venv-olmes/bin/activate
 uv pip install "ai2-olmes[gpu] @ git+https://github.com/allenai/olmes.git@5a51f502d463b8cdc4a2dcad7d7096c41ff1197e" "pyarrow<20"
+# uv's cache may hold a pytrec_eval wheel built with icc: build it again, from source
+uv pip install --reinstall-package pytrec_eval --no-binary pytrec_eval --no-cache \
+    "pytrec_eval==$(python -c 'from importlib.metadata import version; print(version("pytrec_eval"))')"
 python -c "import oe_eval, vllm, transformers, torch, pyarrow; print(vllm.__version__, transformers.__version__, torch.__version__, pyarrow.__version__)"
