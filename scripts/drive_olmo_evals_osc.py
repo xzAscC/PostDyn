@@ -18,7 +18,7 @@ jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partiti
 each continuing where the last stopped. The RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
 jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit (a final model
 always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
-QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which runs there too; never quad or debug-quad, whose
+QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which may run there too; never quad or debug-quad, whose
 jobs would cancel its).
 Every job runs with --nice=100, so the RobustDiM session's jobs go first, and is named olmoev-<model>-<point>-<group>.
 A final model's jobs never go to preemptible-nextgen, where no job started on 12-14 from 12:00 (the RobustDiM
@@ -110,8 +110,9 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # the order of their age, so a unit in the queue early runs early. Ascend's per-user limit, 96 GPUs, is shared with
 # the RobustDiM session: ASCEND_CAP bounds all of this driver's Ascend jobs (weight passes named olmoev-* included),
 # whatever the partition caps allow; 60 while that session ran about 20 there, 76 since 12-14 13:40, when it moved
-# all but 2 to Pitzer (back to 60 if it returns).
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 76, 8
+# all but 2 to Pitzer, 88 (and QUAD_CAP 16, from 8) since 15:00, when none of its jobs ran there (back to 60 and 8 if
+# it returns).
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 88, 16
 STOP = datetime(2026, 12, 15, 18, 0)
 FAILS = 3
 
