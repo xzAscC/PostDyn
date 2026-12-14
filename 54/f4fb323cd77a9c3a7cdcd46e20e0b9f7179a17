@@ -1,0 +1,21 @@
+scripts/drive_olmo_evals_osc.py
+  s_87397611e00ddd::t_b74507d3296861 108-111,133,148-150
+tests/test_drive_olmo_evals_osc.py
+  s_87397611e00ddd::t_c327c8a38a7360 32-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "54f4fb323cd77a9c3a7cdcd46e20e0b9f7179a17",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
