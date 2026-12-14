@@ -110,7 +110,7 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # the order of their age, so a unit in the queue early runs early. Ascend's per-user limit, 96 GPUs, is shared with
 # the RobustDiM session: ASCEND_CAP bounds all of this driver's Ascend jobs (weight passes named olmoev-* included),
 # whatever the partition caps allow; 60 while that session ran about 20 there, 76 since 12-14 13:40, when it moved
-# all but 2 to Pitzer, 88 (and QUAD_CAP 16, from 8) since 15:00, when it had none left there (back to 60 and 8 if
+# all but 2 to Pitzer, 88 (and QUAD_CAP 16, from 8) since 15:00, when none of its jobs ran there (back to 60 and 8 if
 # it returns).
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 88, 16
 STOP = datetime(2026, 12, 15, 18, 0)
