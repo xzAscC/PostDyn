@@ -3,11 +3,12 @@
 Reads <out>/<model>/<revision>/<group>/task-*-metrics.json, the files run_olmo_evals_osc.sh leaves, and writes
 <results>/<model>.jsonl: one line per checkpoint and task with the model, revision, step and tokens (from
 configs/olmo_evals.json; the final model "main" has neither), group, task name and alias, number of instances,
-OLMES's batch size of the task ("1" or "auto": the generation tasks of group B run with "auto" since 12-15, the
-tasks done before with 1; see drive_olmo_evals_osc.job_env), and every metric OLMES reports (primary_score,
-acc_raw, acc_per_char, bits_per_byte_corr, exact_match, ...),
-except the log-likelihood columns of the multiple-choice tasks with letter answers (":mc" in the task name or
-alias): those are scored from the top 20 next tokens (olmes_local.py), and an answer outside them reads -999.
+OLMES's batch size of the run that made the task's result ("1" or "auto": the tasks of group B run with "auto"
+since 12-15 04:44, those done before with 1; see drive_olmo_evals_osc.job_env; None if the metrics file has no
+compute_config), and every metric OLMES reports (primary_score, acc_raw, acc_per_char, bits_per_byte_corr,
+exact_match, ...), except the log-likelihood columns of the multiple-choice tasks with letter answers (":mc" in
+the task name or alias): those are scored from the top 20 next tokens (olmes_local.py), and an answer outside
+them reads -999.
 Each model's file is written from that model's folder alone, so collecting one model never touches another's.
 
   python3 scripts/collect_olmo_evals.py /fs/scratch/PAS2324/zhu.3944/olmo-evals results/olmo-evals [--models olmo2-7b]
