@@ -152,6 +152,8 @@ POINT_NICE = 100_000
 def nice(label: str, where: str) -> int:
     """The --nice of a unit's job at "<cluster>:<partition>"."""
     return POINT_NICE if label != "final" and where.startswith("ascend:") else 100
+
+
 FAILS = 3
 
 
