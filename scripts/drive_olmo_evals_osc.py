@@ -53,13 +53,18 @@ from drive_pass_osc import ready, snapshot
 ROOT = Path("/fs/ess/PAS2324/zhu.3944/postdyn_svd")
 OUT = Path("/fs/scratch/PAS2324/zhu.3944/olmo-evals")
 LOG = ROOT / "logs" / "drive-olmo-evals.log"
-GROUPS = {      # the tasks of each paper, without those that run code (OLMo 3's code, code_fim and LBPP)
+# The tasks of each paper, without those that run code (OLMo 3's code, code_fim and LBPP) and without OLMo 3's
+# Deepmind Math (deepmind_math::olmo3:heldout): its prompts are chat messages (use_chat_format), and the base model's
+# tokenizer has no chat template, so OLMES stops at it ("Tokenizer does not have chat_template!", 12-15); which
+# template, if any, the paper used for its base models (the card reports it) is for the user to settle. It came last
+# in group B, so the results of the tasks before it stand.
+GROUPS = {
     "olmo2": {"A": ["core_9mcqa::olmes", "mmlu::olmes", "agi_eval_english:1shot::olmes", "mmlu_pro:mc::none"],
               "B": ["olmo_2_generative::olmes", "gsm8k::olmes", "bbh:cot-v1::olmes", "triviaqa::olmes"]},
     "olmo3": {"A": ["olmo3:base_easy:qa_rc", "olmo3:base_easy:qa_bpb", "olmo3:base_easy:math_bpb",
                     "olmo3:base_easy:code_bpb", "olmo3:base:stem_qa_mc", "olmo3:base:nonstem_qa_mc",
                     "mmlu_pro:mc::olmo3:heldout"],
-              "B": ["olmo3:base:gen", "olmo3:base:math", "bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]},
+              "B": ["olmo3:base:gen", "olmo3:base:math", "bbh:cot::olmo3:heldout"]},
 }
 # Base Easy of OLMo 3 holds five gen2mc:xlarge tasks (CoQA, DROP, Jeopardy, NaturalQs and SQuAD as multiple choice,
 # all their documents), in RC and in BPB form: over ten A100-hours per 7B checkpoint, and DROP alone (three hours)

@@ -41,8 +41,8 @@ def test_units_put_the_points_of_a_last_model_after_all_other_units(monkeypatch)
 def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
     import json
     specs = drive.tasks({"suite": "olmo3", "group": "B"})
-    assert specs[0] == "olmo3:base:gen" and specs[-2:] == ["bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]
-    math = [json.loads(s) for s in specs[1:-2]]
+    assert specs[0] == "olmo3:base:gen" and specs[-1] == "bbh:cot::olmo3:heldout"
+    math = [json.loads(s) for s in specs[1:-1]]
     assert [m["task_name"] for m in math[:4]] == ["gsm8k::olmo3:n8:v2", "gsm_symbolic::olmo3:n8:v2",
                                                  "gsm_symbolic:p1::olmo3:n8:v2", "gsm_symbolic:p2::olmo3:n8:v2"]
     kinds = ["algebra", "counting_and_probability", "geometry", "intermediate_algebra", "number_theory", "prealgebra",
