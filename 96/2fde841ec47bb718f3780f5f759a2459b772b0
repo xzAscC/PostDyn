@@ -1,0 +1,21 @@
+scripts/collect_olmo_evals.py
+  s_87397611e00ddd::t_fd0bc92ac4c7e9 6-8,37,42-43
+tests/test_collect_olmo_evals.py
+  s_87397611e00ddd::t_c54697534f8464 11,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "962fde841ec47bb718f3780f5f759a2459b772b0",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
