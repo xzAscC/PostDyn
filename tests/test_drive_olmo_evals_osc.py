@@ -83,6 +83,7 @@ def test_the_13b_model_runs_on_one_gpu_with_its_memory_settings() -> None:
     assert drive.job_env({"PATH": "/bin"}, "olmo2-13b") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86:4096"}
     assert drive.job_env({"PATH": "/bin"}, "olmo2-7b") == {"PATH": "/bin"}
     assert drive.job_env({"PATH": "/bin"}, "olmo2-7b", "B") == {"PATH": "/bin", "OLMOEV_BATCH": "auto"}
+    assert drive.CPUS["B"] * 4027 / 1024 > 60 and drive.CPUS["A"] == 8      # GB of host memory a GPU on nextgen
     assert drive.job_env({"PATH": "/bin"}, "olmo2-13b", "B") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86:4096",
                                                                  "OLMOEV_BATCH": "auto"}
 

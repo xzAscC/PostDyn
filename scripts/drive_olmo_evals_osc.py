@@ -151,6 +151,8 @@ STOP = datetime(2026, 12, 15, 18, 0)
 # point (12-15 01:50: OLMo 2 7B's group B two hours, behind 13 points). 100,000 is three days of age; final models keep
 # 100.
 POINT_NICE = 100_000
+# cores a GPU of a job of group A and B, and with them its memory (see job_env)
+CPUS = {"A": 8, "B": 16}
 
 
 def nice(label: str) -> int:
@@ -247,9 +249,12 @@ def ready_for_eval(unit: dict) -> bool:
 def job_env(env: dict[str, str], model: str, group: str = "A") -> dict[str, str]:
     """The environment of a job of the model and group: the driver's, with OLMOEV_MEMORY where MEMORY names the model,
     and for group B OLMOEV_BATCH=auto. OLMES's default batch size, 1, hands vLLM one prompt at a time; with "auto"
-    it hands it all prompts of a task, which vLLM batches as its memory allows (since 12-15: OLMo 3 7B's GSM-Symbolic
-    ran at 1.9 prompts a second on an H100). Group A keeps 1: there every prompt's log-probabilities over the
-    vocabulary take memory outside vLLM's share (see olmes_local.py)."""
+    it hands it all requests of a task, which vLLM batches as its memory allows (since 12-15: OLMo 3 7B's
+    GSM-Symbolic ran at 1 to 2 prompts a second on an H100). Group A keeps 1. Group B of OLMo 3 has log-likelihood
+    tasks too (olmo3:base:gen: HellaSwag and Winogrande RC xlarge, LAMBADA, basic skills): with "auto", vLLM keeps
+    the prompt log-probabilities of all of a task's requests in host memory until it returns them (HellaSwag: 80,000
+    requests, about 12-15 GB), so a job of group B has CPUS["B"] cores a GPU, and with them memory (Ascend nextgen
+    gives 4,027 MB a core)."""
     found = {**env, "OLMOEV_MEMORY": MEMORY[model]} if model in MEMORY else dict(env)
     if group == "B":
         found["OLMOEV_BATCH"] = "auto"
@@ -356,8 +361,8 @@ def main() -> None:
             where, extra = chosen
             partition = where.split(":")[1]
             command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
-                       f"--gpus-per-node={gpus}", f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00",
-                       f"--nice={nice(unit['label'])}", f"--job-name={unit['job']}",
+                       f"--gpus-per-node={gpus}", f"--cpus-per-task={CPUS[unit['group']] * gpus}",
+                       f"--time={hour}:00:00", f"--nice={nice(unit['label'])}", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
