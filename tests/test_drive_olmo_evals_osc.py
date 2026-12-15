@@ -82,6 +82,9 @@ def test_the_13b_model_runs_on_one_gpu_with_its_memory_settings() -> None:
     assert drive.placements("olmo2-13b", "A") == [("ascend", 1, 4)]
     assert drive.job_env({"PATH": "/bin"}, "olmo2-13b") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86:4096"}
     assert drive.job_env({"PATH": "/bin"}, "olmo2-7b") == {"PATH": "/bin"}
+    assert drive.job_env({"PATH": "/bin"}, "olmo2-7b", "B") == {"PATH": "/bin", "OLMOEV_BATCH": "auto"}
+    assert drive.job_env({"PATH": "/bin"}, "olmo2-13b", "B") == {"PATH": "/bin", "OLMOEV_MEMORY": "0.86:4096",
+                                                                 "OLMOEV_BATCH": "auto"}
 
 
 def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:

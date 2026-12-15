@@ -12,6 +12,7 @@
 # marks the end. A job cut off (time limit, preemption) resumes when submitted again: OLMES skips the tasks whose
 # predictions and metrics are there. The checkpoint must be in the cache; the task data is read offline unless
 # OLMOEV_ONLINE=1 (the first run, which fills the datasets cache). OLMOEV_LIMIT=n: n instances per task (a test).
+# OLMOEV_BATCH: OLMES's --batch-size (the driver sets "auto" for the generation tasks, group B).
 set -euo pipefail
 ROOT=/fs/ess/PAS2324/zhu.3944/postdyn_svd
 export HF_HOME=/fs/scratch/PAS2324/zhu.3944/hf
@@ -43,6 +44,7 @@ echo "=== $repo@$revision on $(hostname), GPUs ${CUDA_VISIBLE_DEVICES:-none}, me
 # with letter answers are scored from one next token (see olmes_local.py).
 python "$ROOT/code/scripts/olmes_local.py" --model "${repo#*/}-$revision" --model-type vllm --gpus "$(nvidia-smi -L | wc -l)" \
     --model-args "{\"model_path\": \"$snapshot\", \"dtype\": \"bfloat16\", \"max_length\": $max_length, \"trust_remote_code\": false}" \
-    --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"}
+    --task "$@" --output-dir "$out" ${OLMOEV_LIMIT:+--limit "$OLMOEV_LIMIT"} \
+    ${OLMOEV_BATCH:+--batch-size "$OLMOEV_BATCH"}
 if [ "${OLMOEV_DOWNLOAD_ONLY:-0}" != 1 ]; then touch "$out/DONE"; fi      # a warm-up leaves no results
 echo "=== done $(date -Is) ==="

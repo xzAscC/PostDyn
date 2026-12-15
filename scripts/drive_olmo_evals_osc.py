@@ -244,9 +244,16 @@ def ready_for_eval(unit: dict) -> bool:
     return ready(unit) and folder is not None and (folder / "tokenizer_config.json").exists()
 
 
-def job_env(env: dict[str, str], model: str) -> dict[str, str]:
-    """The environment of a job of the model: the driver's, with OLMOEV_MEMORY where MEMORY names the model."""
-    return {**env, "OLMOEV_MEMORY": MEMORY[model]} if model in MEMORY else env
+def job_env(env: dict[str, str], model: str, group: str = "A") -> dict[str, str]:
+    """The environment of a job of the model and group: the driver's, with OLMOEV_MEMORY where MEMORY names the model,
+    and for group B OLMOEV_BATCH=auto. OLMES's default batch size, 1, hands vLLM one prompt at a time; with "auto"
+    it hands it all prompts of a task, which vLLM batches as its memory allows (since 12-15: OLMo 3 7B's GSM-Symbolic
+    ran at 1.9 prompts a second on an H100). Group A keeps 1: there every prompt's log-probabilities over the
+    vocabulary take memory outside vLLM's share (see olmes_local.py)."""
+    found = {**env, "OLMOEV_MEMORY": MEMORY[model]} if model in MEMORY else dict(env)
+    if group == "B":
+        found["OLMOEV_BATCH"] = "auto"
+    return found
 
 
 def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, int]]:
@@ -355,7 +362,7 @@ def main() -> None:
                        str(length), *tasks(unit)]
             try:
                 done = subprocess.run(command, cwd=ROOT / "code", capture_output=True, text=True,
-                                      env=job_env(env, unit["model"]), timeout=120)
+                                      env=job_env(env, unit["model"], unit["group"]), timeout=120)
             except subprocess.SubprocessError as error:
                 say(f"{unit['job']}: sbatch failed: {error}")
                 full.add(cluster)
