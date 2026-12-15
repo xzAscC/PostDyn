@@ -331,9 +331,8 @@ def main() -> None:
             where, extra = chosen
             partition = where.split(":")[1]
             command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
-                       f"--gpus-per-node={gpus}",
-                       f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00", f"--nice={NICE[unit['label'] == 'final']}",
-                       f"--job-name={unit['job']}",
+                       f"--gpus-per-node={gpus}", f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00",
+                       f"--nice={NICE[unit['label'] == 'final']}", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
