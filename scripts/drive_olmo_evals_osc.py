@@ -30,9 +30,10 @@ session's waited there from 05:28).
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
 new task result counts as failed too, so that a task longer than a job is not tried forever. A job cut off
 resumes where it stopped (see run_olmo_evals_osc.sh). It stops when every unit of the groups asked for is done,
-or at STOP, the deadline of the results; one driver at a time. Its log: <root>/logs/drive-olmo-evals.log.
+or at --stop (STOP, the deadline of the results, if left out); one driver at a time. Its log:
+<root>/logs/drive-olmo-evals.log.
 
-  nohup python3 scripts/drive_olmo_evals_osc.py --groups A >/dev/null 2>&1 &
+  nohup python3 scripts/drive_olmo_evals_osc.py --groups A,B --stop 2026-12-18T18:00 >/dev/null 2>&1 &
 """
 
 from __future__ import annotations
@@ -156,7 +157,7 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # room for the three final models on Ascend with two points while those end (since 12-15 06:10 the points of group B
 # of the 1B, 7B, 13B and OLMo 2 32B models take turns there in the order of units(), two running and three waiting).
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 5, 90, 16
-STOP = datetime(2026, 12, 15, 18, 0)
+STOP = datetime(2026, 12, 15, 18, 0)        # the user asked on 12-15 to keep running past it: --stop
 # --nice of a point's job. A job's priority on Ascend is 1.5e8 plus about 1,390 an hour of age (and the fair share, 0
 # for the account since 12-14, about 5e7 for many others), on Cardinal's debug 2.5e8 plus the same age: my jobs start in
 # the order of their age, and a final model's job, submitted again after its time limit, waited behind every older
@@ -322,6 +323,24 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, 
     return None
 
 
+def eastern(text: str) -> datetime:
+    """A time without a zone, Eastern as the login node: one with a zone could not be compared with datetime.now()."""
+    when = datetime.fromisoformat(text)
+    if when.tzinfo is not None:
+        raise argparse.ArgumentTypeError(f"{text}: give the time without a zone (Eastern)")
+    return when
+
+
+def arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
+    parser.add_argument("--models", default=None,
+                        help="comma-separated, in the order of their turns; all of configs/olmo_evals.json if left out")
+    parser.add_argument("--stop", type=eastern, default=STOP,
+                        help="when the driver stops submitting, Eastern, e.g. 2026-12-18T18:00 (default STOP)")
+    return parser.parse_args(argv)
+
+
 def main() -> None:
     lock = (ROOT / "logs" / "drive-olmo-evals.lock").open("w")
     try:
@@ -329,21 +348,17 @@ def main() -> None:
     except BlockingIOError:
         say("another driver runs; this one stops")
         sys.exit("another driver runs: stop it first, then start one with every group (--groups A,B)")
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
-    parser.add_argument("--models", default=None,
-                        help="comma-separated, in the order of their turns; all of configs/olmo_evals.json if left out")
-    args = parser.parse_args()
+    args = arguments()
     plan = json.loads((ROOT / "code" / "configs" / "olmo_evals.json").read_text())
     if args.models:
         plan["models"] = {name: plan["models"][name] for name in args.models.split(",")}
     work = units(plan, args.groups.split(","))
     given_up: set[str] = set()
-    say(f"driver started: groups {args.groups}, {len(work)} units")
+    say(f"driver started: groups {args.groups}, {len(work)} units, stops at {args.stop:%m-%d %H:%M}")
     env = {key: value for key, value in os.environ.items() if not key.startswith("OLMOEV_")}      # no test settings
     while True:
-        if datetime.now() >= STOP:
-            say("the deadline of the results has passed; the driver stops")
+        if datetime.now() >= args.stop:
+            say(f"--stop ({args.stop:%m-%d %H:%M}) has passed; the driver stops")
             return
         try:
             jobs, others = my_jobs()
