@@ -3,7 +3,9 @@
 Reads <out>/<model>/<revision>/<group>/task-*-metrics.json, the files run_olmo_evals_osc.sh leaves, and writes
 <results>/<model>.jsonl: one line per checkpoint and task with the model, revision, step and tokens (from
 configs/olmo_evals.json; the final model "main" has neither), group, task name and alias, number of instances,
-and every metric OLMES reports (primary_score, acc_raw, acc_per_char, bits_per_byte_corr, exact_match, ...),
+OLMES's batch size of the task ("1" or "auto": the generation tasks of group B run with "auto" since 12-15, the
+tasks done before with 1; see drive_olmo_evals_osc.job_env), and every metric OLMES reports (primary_score,
+acc_raw, acc_per_char, bits_per_byte_corr, exact_match, ...),
 except the log-likelihood columns of the multiple-choice tasks with letter answers (":mc" in the task name or
 alias): those are scored from the top 20 next tokens (olmes_local.py), and an answer outside them reads -999.
 Each model's file is written from that model's folder alone, so collecting one model never touches another's.
@@ -32,11 +34,13 @@ def rows(folder: Path, model: dict) -> list[dict]:
         config = result.get("task_config", {})
         alias = config.get("metadata", {}).get("alias", result["task_name"])
         metrics = result["metrics"]
+        batch = result.get("compute_config", {}).get("batch_size")
         if ":mc" in result["task_name"] or ":mc" in alias:
             metrics = {k: v for k, v in metrics.items() if k not in FROM_LOGITS}
         found.append({"revision": revision, "step": point.get("step"), "tokens": point.get("tokens"),
                       "group": group, "task": result["task_name"], "alias": alias,
-                      "instances": result.get("num_instances"), **metrics})
+                      "instances": result.get("num_instances"), "batch_size": None if batch is None else str(batch),
+                      **metrics})
     return sorted(found, key=lambda r: (r["step"] is None, r["step"] or 0, r["group"], r["task"]))
 
 

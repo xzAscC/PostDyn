@@ -8,6 +8,7 @@ def _metrics(folder: Path, index: int, task: str, score: float) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"task-{index:03d}-{task}-metrics.json").write_text(json.dumps(
         {"task_name": task, "num_instances": 10, "task_config": {"metadata": {"alias": task + "::olmes"}},
+         "compute_config": {"batch_size": "auto" if task == "gsm8k" else 1},
          "metrics": {"primary_score": score, "acc_raw": score, "bits_per_byte_corr": 1.5}}))
 
 
@@ -30,6 +31,7 @@ def test_each_model_gets_its_own_file_sorted_by_step_with_the_final_model_last(t
     assert [(r["step"], r["group"], r["task"]) for r in found] == [
         (1000, "A", "arc_easy:mc"), (1000, "B", "gsm8k"), (2000, "A", "arc_easy:mc"), (None, "A", "arc_easy:mc")]
     assert found[0]["tokens"] == 4e9 and found[0]["primary_score"] == 0.25 and found[0]["alias"] == "arc_easy:mc::olmes"
+    assert [r["batch_size"] for r in found] == ["1", "auto", "1", "1"]
     assert (tmp_path / "results" / "olmo3-7b.jsonl").read_text() == "kept\n"
 
 
