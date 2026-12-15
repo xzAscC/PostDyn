@@ -57,7 +57,7 @@ LOG = ROOT / "logs" / "drive-olmo-evals.log"
 # Deepmind Math (deepmind_math::olmo3:heldout): its prompts are chat messages (use_chat_format), and the base model's
 # tokenizer has no chat template, so OLMES stops at it ("Tokenizer does not have chat_template!", 12-15). Neither the
 # paper nor OLMES says which template AI2 used for the base models; on the final OLMo 3 7B OLMES's "basic_answer"
-# scored 0 (the five examples answer with a bare number, the model too, and the score wants "Therefore, the final
+# scored 0 (the five examples answer with a bare answer, the model too, and the score wants "Therefore, the final
 # answer is ...") and "olmo" ran on into new turns, against 23.7 on the card. The user chose on 12-15 to leave it out
 # for OLMo 3 and say so with the results. It came last in group B, so the results of the tasks before it stand.
 GROUPS = {
