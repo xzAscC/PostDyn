@@ -33,7 +33,7 @@ resumes where it stopped (see run_olmo_evals_osc.sh). It stops when every unit o
 or at --stop (STOP, the deadline of the results, if left out); one driver at a time. Its log:
 <root>/logs/drive-olmo-evals.log.
 
-  nohup python3 scripts/drive_olmo_evals_osc.py --groups A >/dev/null 2>&1 &
+  nohup python3 scripts/drive_olmo_evals_osc.py --groups A,B --stop 2026-12-18T18:00 >/dev/null 2>&1 &
 """
 
 from __future__ import annotations
@@ -323,12 +323,20 @@ def partition_for(cluster: str, gpus: int, used: dict[str, int], now: datetime, 
     return None
 
 
+def eastern(text: str) -> datetime:
+    """A time without a zone, Eastern as the login node: one with a zone could not be compared with datetime.now()."""
+    when = datetime.fromisoformat(text)
+    if when.tzinfo is not None:
+        raise argparse.ArgumentTypeError(f"{text}: give the time without a zone (Eastern)")
+    return when
+
+
 def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--groups", default="A", help="comma-separated: A, B or A,B")
     parser.add_argument("--models", default=None,
                         help="comma-separated, in the order of their turns; all of configs/olmo_evals.json if left out")
-    parser.add_argument("--stop", type=datetime.fromisoformat, default=STOP,
+    parser.add_argument("--stop", type=eastern, default=STOP,
                         help="when the driver stops submitting, Eastern, e.g. 2026-12-18T18:00 (default STOP)")
     return parser.parse_args(argv)
 
@@ -350,7 +358,7 @@ def main() -> None:
     env = {key: value for key, value in os.environ.items() if not key.startswith("OLMOEV_")}      # no test settings
     while True:
         if datetime.now() >= args.stop:
-            say("the deadline of the results has passed; the driver stops")
+            say(f"--stop ({args.stop:%m-%d %H:%M}) has passed; the driver stops")
             return
         try:
             jobs, others = my_jobs()
