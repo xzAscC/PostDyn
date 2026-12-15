@@ -6,7 +6,8 @@ generation tasks. Every two minutes, in that order (the final models first, grou
 A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
 in LAST after all of these), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
-user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per node):
+user's limits. The points of the 7B and 13B models run on Ascend (A100 40GB, two or three per node), their final
+models on Cardinal's debug (below):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
     15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
     that it never runs or waits into it;
@@ -16,7 +17,8 @@ user's limits. The 7B and 13B models run on Ascend (A100 40GB, two or three per 
 The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
 heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
-each continuing where the last stopped. The RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
+each continuing where the last stopped, after the final models of the 7B and 13B models there (since 12-15). The
+RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
 jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit (a final model
 always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which may run there too; never quad or debug-quad, whose
@@ -251,13 +253,14 @@ def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, 
     """(cluster, GPUs, hours) where a unit of the model and group may run, in order: RESOURCES, then QUAD. A final
     model of QUAD runs on quad alone: its jobs of four hours there go further than Cardinal's of one, between
     which it waits about as long (12-14: OLMo 3 32B's final model had 91 of 276 tasks after ten hours). A final
-    model on Ascend goes first to Cardinal's debug, an H100 for an hour: there my next job starts when one of my two
-    ends (its limit), while on nextgen, full with accounts of a higher fair share, a job submitted at 01:58 on 12-15
-    was to start at 11:30 or 20:00, after the deadline of the results."""
+    model on Ascend runs on Cardinal's debug alone, an H100 for an hour: there my next job starts when one of my two
+    ends (its limit), while on nextgen, full with accounts of a higher fair share, Slurm expected the three such jobs
+    pending on 12-15 at 03:20 to start at 11:30, 20:00 and 20:00, and a new one on 12-17; a final model's job sent
+    there would stay there."""
     cluster, gpus, _, *hours = RESOURCES[model]
-    found = [(cluster, gpus, hours["AB".index(group)])]
     if label == "final" and cluster == "ascend":
-        found = [("cardinal", gpus, 1)] + found
+        return [("cardinal", gpus, 1)]
+    found = [(cluster, gpus, hours["AB".index(group)])]
     if model in QUAD:
         quad_gpus, *quad_hours = QUAD[model]
         quad = ("quad", quad_gpus, quad_hours["AB".index(group)])
