@@ -21,8 +21,8 @@ jobs of a user at a time, too few for 31 points of two 32B models: when it is fu
 always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which may run there too; never quad or debug-quad, whose
 jobs would cancel its).
-Every job runs with --nice=nice(...) (100, or POINT_NICE for a point on Ascend; at least 100, so the RobustDiM
-session's jobs go first) and is named olmoev-<model>-<point>-<group>.
+Every job runs with --nice=nice(...) (100, or POINT_NICE for a point; at least 100, so the RobustDiM session's jobs go
+first) and is named olmoev-<model>-<point>-<group>.
 A final model's jobs never go to preemptible-nextgen, where no job started on 12-14 from 12:00 (the RobustDiM
 session's waited there from 05:28).
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
@@ -139,19 +139,21 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # and QUAD_CAP 8 from 16:10, when it came back to preemptible-quad with three 2-GPU jobs and nothing else on Ascend,
 # and QUAD_CAP 16 again since 16:40, once those were running (16:34; back to 8 before it submits more there;
 # ASCEND_CAP stays 90, so that its 6 GPUs are free for its jobs if they are preempted).
-QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 90, 16
+# Cardinal's debug runs two jobs of a user at a time (QOS cardinal-debug); CARDINAL_CAP, 5 since 12-15 (4 before), is
+# room for the three final models on Ascend with two points while those end.
+QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 5, 90, 16
 STOP = datetime(2026, 12, 15, 18, 0)
-# --nice of a point's job on Ascend. A job's priority on Ascend is 1.5e8 plus about 1,390 an hour of age (and the fair
-# share, 0 for the account since 12-14, about 5e7 for many others): my jobs start in the order of their age, and a
-# final model's job, submitted again after its time limit, waited behind every older point (12-15 01:50: OLMo 2 7B's
-# group B two hours, behind 13 points). 100,000 is three days of age. Final models and Cardinal (points alone) keep
+# --nice of a point's job. A job's priority on Ascend is 1.5e8 plus about 1,390 an hour of age (and the fair share, 0
+# for the account since 12-14, about 5e7 for many others), on Cardinal's debug 2.5e8 plus the same age: my jobs start in
+# the order of their age, and a final model's job, submitted again after its time limit, waited behind every older
+# point (12-15 01:50: OLMo 2 7B's group B two hours, behind 13 points). 100,000 is three days of age; final models keep
 # 100.
 POINT_NICE = 100_000
 
 
-def nice(label: str, where: str) -> int:
-    """The --nice of a unit's job at "<cluster>:<partition>"."""
-    return POINT_NICE if label != "final" and where.startswith("ascend:") else 100
+def nice(label: str) -> int:
+    """The --nice of a unit's job."""
+    return 100 if label == "final" else POINT_NICE
 
 
 FAILS = 3
@@ -248,9 +250,14 @@ def job_env(env: dict[str, str], model: str) -> dict[str, str]:
 def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, int]]:
     """(cluster, GPUs, hours) where a unit of the model and group may run, in order: RESOURCES, then QUAD. A final
     model of QUAD runs on quad alone: its jobs of four hours there go further than Cardinal's of one, between
-    which it waits about as long (12-14: OLMo 3 32B's final model had 91 of 276 tasks after ten hours)."""
+    which it waits about as long (12-14: OLMo 3 32B's final model had 91 of 276 tasks after ten hours). A final
+    model on Ascend goes first to Cardinal's debug, an H100 for an hour: there my next job starts when one of my two
+    ends (its limit), while on nextgen, full with accounts of a higher fair share, a job submitted at 01:58 on 12-15
+    was to start at 11:30 or 20:00, after the deadline of the results."""
     cluster, gpus, _, *hours = RESOURCES[model]
     found = [(cluster, gpus, hours["AB".index(group)])]
+    if label == "final" and cluster == "ascend":
+        found = [("cardinal", gpus, 1)] + found
     if model in QUAD:
         quad_gpus, *quad_hours = QUAD[model]
         quad = ("quad", quad_gpus, quad_hours["AB".index(group)])
@@ -340,7 +347,7 @@ def main() -> None:
             partition = where.split(":")[1]
             command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
                        f"--gpus-per-node={gpus}", f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00",
-                       f"--nice={nice(unit['label'], where)}", f"--job-name={unit['job']}",
+                       f"--nice={nice(unit['label'])}", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
