@@ -135,7 +135,10 @@ MEMORY = {"olmo2-13b": "0.86:4096"}
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
 # Models whose points wait for every other unit. The two 32B models share Cardinal and preemptible-quad, too few
 # GPUs for both by the deadline (12-14: an OLMo 3 32B unit takes 15-20 job hours, one of OLMo 2 32B about 3); the
-# user chose on 12-14 to finish OLMo 2 32B first.
+# user chose on 12-14 to finish OLMo 2 32B first (done 12-15 09:20). Their points of group B come before those of
+# group A (since 12-15 09:30): with OLMES's batch size "auto" (job_env) a unit of group B fits one job of four hours
+# on preemptible-quad, while one of group A (log-likelihood, batch size 1) takes 15-20 job hours, more than is left
+# before the deadline of the results.
 LAST = {"olmo3-32b"}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
 # nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending; jobs there start in
@@ -178,7 +181,8 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
     """Every (model, checkpoint, group), in the order of priority: the final models of every group (which the papers
     report, so that both groups of them are there early), then per group the points, the models taking turns (each
     model's first point coarse to fine, then each model's second, ...), so that every model has its curve over the
-    whole run early and gains points from there; the points of a model in LAST come after all other units."""
+    whole run early and gains points from there; the points of a model in LAST come after all other units, group B
+    before group A."""
     found = []
     for group in groups:
         queues = []
@@ -195,7 +199,9 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
             found += [queue[rank] for queue in queues if rank < len(queue)]
     finals = [u for u in found if u["label"] == "final"]
     points = [u for u in found if u["label"] != "final"]
-    return finals + [u for u in points if u["model"] not in LAST] + [u for u in points if u["model"] in LAST]
+    last = [u for u in points if u["model"] in LAST]
+    return (finals + [u for u in points if u["model"] not in LAST] + [u for u in last if u["group"] == "B"]
+            + [u for u in last if u["group"] != "B"])
 
 
 def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tuple[str, str, int]], set[str]]:

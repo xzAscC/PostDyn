@@ -29,12 +29,12 @@ def test_units_put_the_final_models_first_then_group_a_and_let_the_models_take_t
     assert {u["out"] for u in work if u["model"] == "olmo3-7b"}.isdisjoint({u["out"] for u in work if u["model"] == "olmo2-7b"})
 
 
-def test_units_put_the_points_of_a_last_model_after_all_other_units(monkeypatch) -> None:
+def test_units_put_the_points_of_a_last_model_after_all_other_units_group_b_first(monkeypatch) -> None:
     monkeypatch.setattr(drive, "LAST", {"olmo3-7b"})
     work = drive.units(_plan(), ["A", "B"])
     assert [(u["model"], u["label"]) for u in work[:4]] == [("olmo2-7b", "final"), ("olmo3-7b", "final")] * 2
     assert [(u["model"], u["group"]) for u in work[4:]] == (
-        [("olmo2-7b", "A")] * 5 + [("olmo2-7b", "B")] * 5 + [("olmo3-7b", "A")] * 5 + [("olmo3-7b", "B")] * 5)
+        [("olmo2-7b", "A")] * 5 + [("olmo2-7b", "B")] * 5 + [("olmo3-7b", "B")] * 5 + [("olmo3-7b", "A")] * 5)
     assert [u["label"] for u in work[14:19]] == ["s1000", "s5000", "s3000", "s2000", "s4000"]
 
 
