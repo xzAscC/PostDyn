@@ -56,10 +56,7 @@ def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
 
 
 def test_a_final_models_job_goes_before_the_points_of_mine() -> None:
-    assert drive.nice("final", "ascend:nextgen") == drive.nice("final", "ascend:preemptible-quad") == 100
-    assert drive.nice("s1000", "ascend:nextgen") - 100 > 30 * 1390      # more than a day of age
-    assert drive.nice("s1000", "ascend:preemptible-quad") == drive.nice("s1000", "ascend:nextgen")
-    assert drive.nice("s1000", "cardinal:debug") == 100
+    assert drive.nice("final") == 100 and drive.nice("s1000") - 100 > 30 * 1390      # more than a day of age
 
 
 def test_partition_keeps_the_quiet_window_cap() -> None:
@@ -91,17 +88,24 @@ def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:
     now, quad = datetime(2026, 12, 14, 13, 0), "ascend:preemptible-quad"
     assert drive.placements("olmo2-32b", "B") == [("cardinal", 1, 1), ("quad", 2, 4)]
     assert drive.placements("olmo3-32b", "A", "final") == [("quad", 2, 4)]
-    assert drive.placements("olmo3-7b", "A", "final") == [("ascend", 1, 3)]
     assert drive.placements("olmo2-7b", "A") == [("ascend", 1, 2)]
     assert drive.partition_for("quad", 2, {quad: 14}, now, 4) == (quad, [])
     assert drive.partition_for("quad", 2, {quad: 15}, now, 4) is None
     assert drive.partition_for("quad", 2, {"ascend:nextgen": 89}, now, 4) is None      # ASCEND_CAP
 
 
+def test_the_final_models_on_ascend_run_on_cardinal_debug_alone() -> None:
+    assert drive.placements("olmo3-7b", "B", "final") == [("cardinal", 1, 1)]
+    assert drive.placements("olmo2-13b", "B", "final") == [("cardinal", 1, 1)]
+    assert drive.placements("olmo2-7b", "A", "final") == [("cardinal", 1, 1)]
+    assert drive.placements("olmo3-7b", "B", "s1000") == [("ascend", 1, 6)]
+
+
 def test_the_32b_models_go_to_cardinal_debug_within_its_cap() -> None:
     now = datetime(2026, 12, 14, 13, 0)
     assert drive.partition_for("cardinal", 1, {"ascend:preemptible-nextgen": 6}, now, 1) == ("cardinal:debug", [])
-    assert drive.partition_for("cardinal", 1, {"cardinal:debug": 4}, now, 1) is None
+    assert drive.partition_for("cardinal", 1, {"cardinal:debug": 4}, now, 1) == ("cardinal:debug", [])
+    assert drive.partition_for("cardinal", 1, {"cardinal:debug": 5}, now, 1) is None
 
 
 def test_every_preemptible_job_before_the_quiet_window_gets_its_deadline() -> None:
