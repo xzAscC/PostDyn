@@ -45,7 +45,11 @@ def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
     math = [json.loads(s) for s in specs[1:-2]]
     assert [m["task_name"] for m in math[:4]] == ["gsm8k::olmo3:n8:v2", "gsm_symbolic::olmo3:n8:v2",
                                                  "gsm_symbolic:p1::olmo3:n8:v2", "gsm_symbolic:p2::olmo3:n8:v2"]
-    assert len(math) == 11 and math[4]["task_name"] == "minerva_math_algebra::olmes:n4:v2"
+    kinds = ["algebra", "counting_and_probability", "geometry", "intermediate_algebra", "number_theory", "prealgebra",
+             "precalculus"]
+    assert [m["task_name"] for m in math[4:]] == [f"minerva_math_{k}::olmes:n4:v2" for k in kinds]
+    assert drive.GROUPS["olmo3"]["B"][1] == "olmo3:base:math" and len(specs) == len(drive.GROUPS["olmo3"]["B"]) + 10
+    assert all(m["metric_kwargs"] == {"pass_at_ks": [1], "maj_at_ks": [1]} for m in math)
     assert {m["generation_kwargs"]["repeats"] for m in math} == {1}
     assert math[0]["metadata"]["alias"] == "gsm8k::olmo3:n1:v2" and math[4]["metadata"]["alias"].endswith(":n1:v2")
     assert drive.tasks({"suite": "olmo2", "group": "B"}) == drive.GROUPS["olmo2"]["B"]
