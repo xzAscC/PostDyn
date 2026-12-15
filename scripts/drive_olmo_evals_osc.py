@@ -6,11 +6,11 @@ generation tasks. Every two minutes, in that order (the final models first, grou
 A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
 in LAST after all of these, group B first), a unit without a DONE file and without a job gets one once its
 checkpoint is in the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which
-shares the user's limits. The points of group A of the 1B, 7B and 13B models run on Ascend (A100 40GB, two or three per node),
-their final models and their points of group B on Cardinal's debug (below; see placements):
+shares the user's limits. The points of group A of the 1B, 7B and 13B models run on Ascend (A100 40GB, two or three
+per node), their final models and their points of group B on Cardinal's debug (below; see placements):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
-    15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
-    that it never runs or waits into it;
+    15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job
+    submitted there before that window gets --deadline at its start, so that it never runs or waits into it;
   - nextgen: the rest waits there, at most NEXTGEN_CAP GPUs running or pending;
   - never debug-nextgen;
   - at most ASCEND_CAP GPUs in all, the weight passes (olmoev-pass-*) included.
@@ -55,9 +55,11 @@ OUT = Path("/fs/scratch/PAS2324/zhu.3944/olmo-evals")
 LOG = ROOT / "logs" / "drive-olmo-evals.log"
 # The tasks of each paper, without those that run code (OLMo 3's code, code_fim and LBPP) and without OLMo 3's
 # Deepmind Math (deepmind_math::olmo3:heldout): its prompts are chat messages (use_chat_format), and the base model's
-# tokenizer has no chat template, so OLMES stops at it ("Tokenizer does not have chat_template!", 12-15); which
-# template, if any, the paper used for its base models (the card reports it) is for the user to settle. It came last
-# in group B, so the results of the tasks before it stand.
+# tokenizer has no chat template, so OLMES stops at it ("Tokenizer does not have chat_template!", 12-15). Neither the
+# paper nor OLMES says which template AI2 used for the base models; on the final OLMo 3 7B OLMES's "basic_answer"
+# scored 0 (the five examples answer with a bare number, the model too, and the score wants "Therefore, the final
+# answer is ...") and "olmo" ran on into new turns, against 23.7 on the card. The user chose on 12-15 to leave it out
+# for OLMo 3 and say so with the results. It came last in group B, so the results of the tasks before it stand.
 GROUPS = {
     "olmo2": {"A": ["core_9mcqa::olmes", "mmlu::olmes", "agi_eval_english:1shot::olmes", "mmlu_pro:mc::none"],
               "B": ["olmo_2_generative::olmes", "gsm8k::olmes", "bbh:cot-v1::olmes", "triviaqa::olmes"]},
