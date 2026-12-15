@@ -56,8 +56,8 @@ LOG = ROOT / "logs" / "drive-olmo-evals.log"
 # The tasks of each paper, without those that run code (OLMo 3's code, code_fim and LBPP) and without OLMo 3's
 # Deepmind Math (deepmind_math::olmo3:heldout): its prompts are chat messages (use_chat_format), and the base model's
 # tokenizer has no chat template, so OLMES stops at it ("Tokenizer does not have chat_template!", 12-15); which
-# template the paper used for its base models is for the user to settle. It came last in group B, so the results of
-# the tasks before it stand.
+# template, if any, the paper used for its base models (the card reports it) is for the user to settle. It came last
+# in group B, so the results of the tasks before it stand.
 GROUPS = {
     "olmo2": {"A": ["core_9mcqa::olmes", "mmlu::olmes", "agi_eval_english:1shot::olmes", "mmlu_pro:mc::none"],
               "B": ["olmo_2_generative::olmes", "gsm8k::olmes", "bbh:cot-v1::olmes", "triviaqa::olmes"]},
