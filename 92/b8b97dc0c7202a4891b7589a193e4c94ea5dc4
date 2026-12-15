@@ -1,0 +1,19 @@
+scripts/collect_olmo_evals.py
+  s_85c2a69847ac42::t_59af39fadd35e4 6-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "92b8b97dc0c7202a4891b7589a193e4c94ea5dc4",
+  "prompts": {},
+  "sessions": {
+    "s_85c2a69847ac42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_85c2a69847ac42",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
