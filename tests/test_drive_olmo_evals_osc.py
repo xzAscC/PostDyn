@@ -55,6 +55,10 @@ def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
     assert drive.tasks({"suite": "olmo2", "group": "B"}) == drive.GROUPS["olmo2"]["B"]
 
 
+def test_a_final_models_job_goes_before_the_points_of_mine() -> None:
+    assert drive.NICE[True] == 100 and drive.NICE[False] - drive.NICE[True] > 30 * 1390      # a day of age and more
+
+
 def test_partition_keeps_the_quiet_window_cap() -> None:
     pre, nextgen = "ascend:preemptible-nextgen", "ascend:nextgen"
     night = datetime(2026, 12, 14, 1, 0)
