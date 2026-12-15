@@ -6,8 +6,8 @@ generation tasks. Every two minutes, in that order (the final models first, grou
 A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
 in LAST after all of these), a unit without a DONE file and without a job gets one once its checkpoint is in
 the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
-user's limits. The points of the 7B and 13B models run on Ascend (A100 40GB, two or three per node), their final
-models on Cardinal's debug (below):
+user's limits. The points of group A of the 1B, 7B and 13B models run on Ascend (A100 40GB, two or three per node),
+their final models and their points of group B on Cardinal's debug (below; see placements):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
     15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
     that it never runs or waits into it;
@@ -17,8 +17,8 @@ models on Cardinal's debug (below):
 The 32B models do not fit one A100 with room for the KV cache, and their tensor parallelism must divide 8 KV
 heads, which a node of three A100 does not allow; they run on one H100 (94GB) of Cardinal's debug partition, in
 jobs of one hour (its limit, CARDINAL_CAP jobs at a time; Cardinal's gpu partition waits until late December),
-each continuing where the last stopped, after the final models of the 7B and 13B models there (since 12-15). The
-RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
+each continuing where the last stopped, taking turns there with the final models and the points of group B of the
+smaller models (since 12-15). The RobustDiM session does not use Cardinal. Cardinal's debug QOS runs two
 jobs of a user at a time, too few for 31 points of two 32B models: when it is full, a 32B unit (a final model
 always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which may run there too; never quad or debug-quad, whose
@@ -147,7 +147,8 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # and QUAD_CAP 16 again since 16:40, once those were running (16:34; back to 8 before it submits more there;
 # ASCEND_CAP stays 90, so that its 6 GPUs are free for its jobs if they are preempted).
 # Cardinal's debug runs two jobs of a user at a time (QOS cardinal-debug); CARDINAL_CAP, 5 since 12-15 (4 before), is
-# room for the three final models on Ascend with two points while those end.
+# room for the three final models on Ascend with two points while those end (since 12-15 06:10 the points of group B
+# of the 1B, 7B, 13B and OLMo 2 32B models take turns there in the order of units(), two running and three waiting).
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 5, 90, 16
 STOP = datetime(2026, 12, 15, 18, 0)
 # --nice of a point's job. A job's priority on Ascend is 1.5e8 plus about 1,390 an hour of age (and the fair share, 0
@@ -273,9 +274,13 @@ def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, 
     model on Ascend runs on Cardinal's debug alone, an H100 for an hour: there my next job starts when one of my two
     ends (its limit), while on nextgen, full with accounts of a higher fair share, Slurm expected the three such jobs
     pending on 12-15 at 03:20 to start at 11:30, 20:00 and 20:00, and a new one on 12-17; a final model's job sent
-    there would stay there."""
+    there would stay there. The points of group B of the models on Ascend run on Cardinal's debug alone too, since
+    12-15 06:10: none of my jobs had run on nextgen since 01:00, and with OLMES's batch size "auto" (job_env) a unit
+    of OLMo 2's group B takes minutes on an H100 (OLMo 2 13B's final model: 16 tasks, BBH and TriviaQA, in ten
+    minutes), one of OLMo 3 7B's about two jobs. A task longer than a job there has no other placement: three jobs
+    without a new result and the unit is left alone."""
     cluster, gpus, _, *hours = RESOURCES[model]
-    if label == "final" and cluster == "ascend":
+    if cluster == "ascend" and (label == "final" or group == "B"):
         return [("cardinal", gpus, 1)]
     found = [(cluster, gpus, hours["AB".index(group)])]
     if model in QUAD:
