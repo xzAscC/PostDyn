@@ -29,13 +29,14 @@ def test_units_put_the_final_models_first_then_group_a_and_let_the_models_take_t
     assert {u["out"] for u in work if u["model"] == "olmo3-7b"}.isdisjoint({u["out"] for u in work if u["model"] == "olmo2-7b"})
 
 
-def test_units_put_the_points_of_a_last_model_after_all_other_units(monkeypatch) -> None:
+def test_units_put_the_points_of_a_last_model_after_all_other_units_group_b_first(monkeypatch) -> None:
     monkeypatch.setattr(drive, "LAST", {"olmo3-7b"})
     work = drive.units(_plan(), ["A", "B"])
     assert [(u["model"], u["label"]) for u in work[:4]] == [("olmo2-7b", "final"), ("olmo3-7b", "final")] * 2
     assert [(u["model"], u["group"]) for u in work[4:]] == (
-        [("olmo2-7b", "A")] * 5 + [("olmo2-7b", "B")] * 5 + [("olmo3-7b", "A")] * 5 + [("olmo3-7b", "B")] * 5)
+        [("olmo2-7b", "A")] * 5 + [("olmo2-7b", "B")] * 5 + [("olmo3-7b", "B")] * 5 + [("olmo3-7b", "A")] * 5)
     assert [u["label"] for u in work[14:19]] == ["s1000", "s5000", "s3000", "s2000", "s4000"]
+    assert [u["label"] for u in work[19:24]] == ["s1000", "s5000", "s3000", "s2000", "s4000"]
 
 
 def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
@@ -92,6 +93,8 @@ def test_the_32b_models_overflow_to_preemptible_quad_within_its_cap() -> None:
     now, quad = datetime(2026, 12, 14, 13, 0), "ascend:preemptible-quad"
     assert drive.placements("olmo2-32b", "B") == [("cardinal", 1, 1), ("quad", 2, 4)]
     assert drive.placements("olmo3-32b", "A", "final") == [("quad", 2, 4)]
+    assert drive.placements("olmo3-32b", "B", "s1000") == [("quad", 2, 4)]
+    assert drive.placements("olmo3-32b", "A", "s1000") == [("cardinal", 1, 1), ("quad", 2, 4)]
     assert drive.placements("olmo2-7b", "A") == [("ascend", 1, 2)]
     assert drive.partition_for("quad", 2, {quad: 14}, now, 4) == (quad, [])
     assert drive.partition_for("quad", 2, {quad: 15}, now, 4) is None

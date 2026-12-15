@@ -4,9 +4,9 @@ The work: for each model of configs/olmo_evals.json, its final model ("main", wh
 points, on each task group of GROUPS: A, the log-likelihood tasks (accuracy, bits per byte), before B, the
 generation tasks. Every two minutes, in that order (the final models first, group A then B; then the points of group
 A of every model, then B, the models taking turns, each model's points coarse to fine; the points of the models
-in LAST after all of these), a unit without a DONE file and without a job gets one once its checkpoint is in
-the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which shares the
-user's limits. The points of group A of the 1B, 7B and 13B models run on Ascend (A100 40GB, two or three per node),
+in LAST after all of these, group B first), a unit without a DONE file and without a job gets one once its
+checkpoint is in the cache, while the GPUs of my jobs stay within the caps agreed with the RobustDiM session, which
+shares the user's limits. The points of group A of the 1B, 7B and 13B models run on Ascend (A100 40GB, two or three per node),
 their final models and their points of group B on Cardinal's debug (below; see placements):
   - preemptible-nextgen (jobs there can be cancelled): at most QUIET_CAP GPUs from Mon 12-14 12:00 to Tue 12-15
     15:00 and whenever another job of the user (the RobustDiM session's) is there, NIGHT_CAP otherwise; every job submitted there before that window gets --deadline at its start, so
@@ -135,7 +135,11 @@ MEMORY = {"olmo2-13b": "0.86:4096"}
 QUAD = {"olmo2-32b": (2, 4, 4), "olmo3-32b": (2, 4, 4)}
 # Models whose points wait for every other unit. The two 32B models share Cardinal and preemptible-quad, too few
 # GPUs for both by the deadline (12-14: an OLMo 3 32B unit takes 15-20 job hours, one of OLMo 2 32B about 3); the
-# user chose on 12-14 to finish OLMo 2 32B first.
+# user chose on 12-14 to finish OLMo 2 32B first (done 12-15 09:20). Their points of group B come before those of
+# group A (since 12-15 09:30), on preemptible-quad alone: with OLMES's batch size "auto" (job_env) a unit of group B
+# is estimated to fit one job of four hours there (2-4 hours; its math and BBH measured at about one hour on the
+# final model), while one of group A (log-likelihood, batch size 1) takes 15-20 job hours, more than is left before
+# the deadline of the results; on Cardinal's one-hour jobs HellaSwag alone (80,000 requests) may not fit.
 LAST = {"olmo3-32b"}
 QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Eastern, as the login node
 # nextgen: 24 filled with running jobs within two hours of the start (12-14), with few pending; jobs there start in
@@ -178,7 +182,8 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
     """Every (model, checkpoint, group), in the order of priority: the final models of every group (which the papers
     report, so that both groups of them are there early), then per group the points, the models taking turns (each
     model's first point coarse to fine, then each model's second, ...), so that every model has its curve over the
-    whole run early and gains points from there; the points of a model in LAST come after all other units."""
+    whole run early and gains points from there; the points of a model in LAST come after all other units, group B
+    before group A."""
     found = []
     for group in groups:
         queues = []
@@ -195,7 +200,9 @@ def units(plan: dict, groups: list[str]) -> list[dict]:
             found += [queue[rank] for queue in queues if rank < len(queue)]
     finals = [u for u in found if u["label"] == "final"]
     points = [u for u in found if u["label"] != "final"]
-    return finals + [u for u in points if u["model"] not in LAST] + [u for u in points if u["model"] in LAST]
+    last = [u for u in points if u["model"] in LAST]
+    return (finals + [u for u in points if u["model"] not in LAST] + [u for u in last if u["group"] == "B"]
+            + [u for u in last if u["group"] != "B"])
 
 
 def my_jobs(listing: dict[str, list[str]] | None = None) -> tuple[dict[str, tuple[str, str, int]], set[str]]:
@@ -286,7 +293,7 @@ def placements(model: str, group: str, label: str = "") -> list[tuple[str, int, 
     if model in QUAD:
         quad_gpus, *quad_hours = QUAD[model]
         quad = ("quad", quad_gpus, quad_hours["AB".index(group)])
-        found = [quad] if label == "final" else found + [quad]
+        found = [quad] if label == "final" or (model in LAST and group == "B") else found + [quad]
     return found
 
 
