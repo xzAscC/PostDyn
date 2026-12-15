@@ -88,7 +88,26 @@ def sampled(names: list[str]) -> list[str]:
             if n.endswith(":xlarge") or n in SAMPLED else n for n in names]
 
 
-SAMPLED_GROUPS = {"olmo3": {"A": sampled(QA_RC) + sampled(QA_BPB) + GROUPS["olmo3"]["A"][2:]}}
+# OLMo 3's math suite samples 8 answers per GSM8K and GSM-Symbolic problem and 4 per MATH problem; its pass@1 is
+# their mean accuracy. That is about 25 GPU-hours per 7B checkpoint and 70 per 32B (12-14: GSM8K's 10,552
+# generations took 3.5 hours on one A100 for the 7B final model, 2.06 s each on two for the 32B), and one
+# GSM-Symbolic task of 40,000 generations outlasts any job. One answer per problem estimates the same pass@1, with
+# more variance; the alias says n1. MATH: olmo3:base:math in the order OLMES expands it, so that task numbers stay.
+MATH = (["gsm8k::olmo3:n8:v2"] + [f"gsm_symbolic{part}::olmo3:n8:v2" for part in ("", ":p1", ":p2")]
+        + [f"minerva_math_{kind}::olmes:n4:v2" for kind in ("algebra", "counting_and_probability", "geometry",
+                                                           "intermediate_algebra", "number_theory", "prealgebra",
+                                                           "precalculus")])
+
+
+def once(names: list[str]) -> list[str]:
+    """Sampling tasks as OLMES task specs with one answer per problem."""
+    return [json.dumps({"task_name": n, "generation_kwargs": {"repeats": 1},
+                        "metric_kwargs": {"pass_at_ks": [1], "maj_at_ks": [1]},
+                        "metadata": {"alias": n.replace(":n8:", ":n1:").replace(":n4:", ":n1:")}}) for n in names]
+
+
+SAMPLED_GROUPS = {"olmo3": {"A": sampled(QA_RC) + sampled(QA_BPB) + GROUPS["olmo3"]["A"][2:],
+                            "B": GROUPS["olmo3"]["B"][:1] + once(MATH) + GROUPS["olmo3"]["B"][2:]}}
 
 
 def tasks(unit: dict) -> list[str]:

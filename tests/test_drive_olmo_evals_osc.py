@@ -38,6 +38,23 @@ def test_units_put_the_points_of_a_last_model_after_all_other_units(monkeypatch)
     assert [u["label"] for u in work[14:19]] == ["s1000", "s5000", "s3000", "s2000", "s4000"]
 
 
+def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
+    import json
+    specs = drive.tasks({"suite": "olmo3", "group": "B"})
+    assert specs[0] == "olmo3:base:gen" and specs[-2:] == ["bbh:cot::olmo3:heldout", "deepmind_math::olmo3:heldout"]
+    math = [json.loads(s) for s in specs[1:-2]]
+    assert [m["task_name"] for m in math[:4]] == ["gsm8k::olmo3:n8:v2", "gsm_symbolic::olmo3:n8:v2",
+                                                 "gsm_symbolic:p1::olmo3:n8:v2", "gsm_symbolic:p2::olmo3:n8:v2"]
+    kinds = ["algebra", "counting_and_probability", "geometry", "intermediate_algebra", "number_theory", "prealgebra",
+             "precalculus"]
+    assert [m["task_name"] for m in math[4:]] == [f"minerva_math_{k}::olmes:n4:v2" for k in kinds]
+    assert drive.GROUPS["olmo3"]["B"][1] == "olmo3:base:math" and len(specs) == len(drive.GROUPS["olmo3"]["B"]) + 10
+    assert all(m["metric_kwargs"] == {"pass_at_ks": [1], "maj_at_ks": [1]} for m in math)
+    assert {m["generation_kwargs"]["repeats"] for m in math} == {1}
+    assert math[0]["metadata"]["alias"] == "gsm8k::olmo3:n1:v2" and math[4]["metadata"]["alias"].endswith(":n1:v2")
+    assert drive.tasks({"suite": "olmo2", "group": "B"}) == drive.GROUPS["olmo2"]["B"]
+
+
 def test_partition_keeps_the_quiet_window_cap() -> None:
     pre, nextgen = "ascend:preemptible-nextgen", "ascend:nextgen"
     night = datetime(2026, 12, 14, 1, 0)
@@ -158,4 +175,3 @@ def test_olmo3_base_easy_samples_the_long_tasks_and_keeps_the_suites_order() -> 
         assert found[3] == json.dumps({"task_name": "jeopardy:rc::gen2mc:xlarge", "limit": 1000,
                                        "metadata": {"alias": "jeopardy:rc::gen2mc:xlarge"}})
     assert drive.tasks({"label": "s1000", "suite": "olmo2", "group": "A"}) == drive.GROUPS["olmo2"]["A"]
-    assert drive.tasks({"label": "final", "suite": "olmo3", "group": "B"}) == drive.GROUPS["olmo3"]["B"]
