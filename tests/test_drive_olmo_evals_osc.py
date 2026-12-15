@@ -196,3 +196,8 @@ def test_olmo3_base_easy_samples_the_long_tasks_and_keeps_the_suites_order() -> 
         assert found[3] == json.dumps({"task_name": "jeopardy:rc::gen2mc:xlarge", "limit": 1000,
                                        "metadata": {"alias": "jeopardy:rc::gen2mc:xlarge"}})
     assert drive.tasks({"label": "s1000", "suite": "olmo2", "group": "A"}) == drive.GROUPS["olmo2"]["A"]
+
+
+def test_arguments_stop_defaults_to_stop_and_reads_an_eastern_time() -> None:
+    assert drive.arguments([]).stop == drive.STOP
+    assert drive.arguments(["--stop", "2026-12-18T18:00"]).stop == drive.datetime(2026, 12, 18, 18, 0)
