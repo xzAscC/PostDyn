@@ -56,7 +56,10 @@ def test_olmo3_math_runs_one_answer_per_problem_in_the_suite_order() -> None:
 
 
 def test_a_final_models_job_goes_before_the_points_of_mine() -> None:
-    assert drive.NICE[True] == 100 and drive.NICE[False] - drive.NICE[True] > 30 * 1390      # a day of age and more
+    assert drive.nice("final", "ascend:nextgen") == drive.nice("final", "ascend:preemptible-quad") == 100
+    assert drive.nice("s1000", "ascend:nextgen") - 100 > 30 * 1390      # more than a day of age
+    assert drive.nice("s1000", "ascend:preemptible-quad") == drive.nice("s1000", "ascend:nextgen")
+    assert drive.nice("s1000", "cardinal:debug") == 100
 
 
 def test_partition_keeps_the_quiet_window_cap() -> None:

@@ -21,8 +21,8 @@ jobs of a user at a time, too few for 31 points of two 32B models: when it is fu
 always) runs on Ascend's preemptible-quad (A100 80GB, four per node, NVLink) on two GPUs (tensor parallel), at most
 QUAD_CAP GPUs (agreed with the RobustDiM session on 12-14, which may run there too; never quad or debug-quad, whose
 jobs would cancel its).
-Every job runs with --nice=NICE[final or point] (at least 100, so the RobustDiM session's jobs go first) and is named
-olmoev-<model>-<point>-<group>.
+Every job runs with --nice=nice(...) (100, or POINT_NICE for a point on Ascend; at least 100, so the RobustDiM
+session's jobs go first) and is named olmoev-<model>-<point>-<group>.
 A final model's jobs never go to preemptible-nextgen, where no job started on 12-14 from 12:00 (the RobustDiM
 session's waited there from 05:28).
 A unit whose jobs failed FAILS times in a row is left alone (logged); a job cut off at its time limit without a
@@ -141,11 +141,17 @@ QUIET = (datetime(2026, 12, 14, 12, 0), datetime(2026, 12, 15, 15, 0))      # Ea
 # ASCEND_CAP stays 90, so that its 6 GPUs are free for its jobs if they are preempted).
 QUIET_CAP, NIGHT_CAP, NEXTGEN_CAP, CARDINAL_CAP, ASCEND_CAP, QUAD_CAP = 6, 48, 64, 4, 90, 16
 STOP = datetime(2026, 12, 15, 18, 0)
-# --nice of a point's job and of a final model's. A job's priority here is 1.5e8 plus about 1,390 an hour of age (and
-# the fair share, 0 for the account since 12-14, about 5e7 for many others): my jobs start in the order of their age,
-# and a final model's job, submitted again after its time limit, waited behind every older point (12-15 01:50: OLMo 2
-# 7B's group B two hours, behind 13 points). 100,000 is three days of age.
-NICE = {False: 100_000, True: 100}
+# --nice of a point's job on Ascend. A job's priority on Ascend is 1.5e8 plus about 1,390 an hour of age (and the fair
+# share, 0 for the account since 12-14, about 5e7 for many others): my jobs start in the order of their age, and a
+# final model's job, submitted again after its time limit, waited behind every older point (12-15 01:50: OLMo 2 7B's
+# group B two hours, behind 13 points). 100,000 is three days of age. Final models and Cardinal (points alone) keep
+# 100.
+POINT_NICE = 100_000
+
+
+def nice(label: str, where: str) -> int:
+    """The --nice of a unit's job at "<cluster>:<partition>"."""
+    return POINT_NICE if label != "final" and where.startswith("ascend:") else 100
 FAILS = 3
 
 
@@ -332,7 +338,7 @@ def main() -> None:
             partition = where.split(":")[1]
             command = ["sbatch", "--parsable", f"--clusters={where.split(':')[0]}", f"--partition={partition}",
                        f"--gpus-per-node={gpus}", f"--cpus-per-task={8 * gpus}", f"--time={hour}:00:00",
-                       f"--nice={NICE[unit['label'] == 'final']}", f"--job-name={unit['job']}",
+                       f"--nice={nice(unit['label'], where)}", f"--job-name={unit['job']}",
                        *extra, "scripts/run_olmo_evals_osc.sh", unit["repo"], unit["revision"], str(unit["out"]),
                        str(length), *tasks(unit)]
             try:
