@@ -1,0 +1,30 @@
+scripts/plot_olmo_downstream.py
+  s_87397611e00ddd::t_add9813fc9e79d 1-313
+  s_87397611e00ddd::t_15c52362156da4 314-317
+tests/test_plot_olmo_downstream.py
+  s_87397611e00ddd::t_950be0d12582ff 1-128
+scripts/plot_pass_metrics.py
+  s_87397611e00ddd::t_707e8c29b63d39 72-73
+scripts/plot_svd_dynamics.py
+  s_87397611e00ddd::t_7eae1cf8a54226 100-101
+scripts/plot_tokens_per_param.py
+  s_87397611e00ddd::t_cc02b5ef1d1ec2 84-85,88-90,94-96,436-437,440-443
+tests/test_plot_tokens_per_param.py
+  s_87397611e00ddd::t_9848b9803b1241 389-396,434-436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a897c40dd340676e38e23288c9ccb7e859efcf1",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
