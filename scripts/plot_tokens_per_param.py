@@ -81,13 +81,19 @@ PARAMS = {
     "12b": (11_846_072_320, 11_327_027_200),
 }
 # OLMo's first pretraining stage: run folder of run_checkpoint_pass.py, training tokens per step (the chains files),
-# all parameters (safetensors metadata on the Hub)
+# all parameters (safetensors metadata on the Hub). OLMo 2 7B, 13B and 32B have a run only at the 30 checkpoints of
+# their downstream evaluations (configs/olmo_evals.json), so one segment spans 1000 steps early and up to 210000 late.
 OLMO = {
     "OLMo 2 1B": ("olmo2-1b-dense-stage1", 2_097_152, 1_484_916_736),
+    "OLMo 2 7B": ("olmo2-7b-evals-stage1", 4_194_304, 7_298_617_344),
+    "OLMo 2 13B": ("olmo2-13b-evals-stage1", 8_388_608, 13_716_198_400),
+    "OLMo 2 32B": ("olmo2-32b-evals-stage1", 8_388_608, 32_234_279_936),
     "OLMo 3 7B": ("olmo3-7b-dense-stage1", 4_194_304, 7_298_011_136),
     "OLMo 3 32B": ("olmo3-32b-dense-stage1", 8_388_608, 32_233_522_176),
 }
-OLMO_COLOR = dict(zip(OLMO, ("#4C78A8", "#B77544", "#59A14F")))
+# one colour per size, the same in both families (7B and 32B), from the ramp the Pythia sizes use
+SIZE_COLOR = dict(zip(("1B", "7B", "13B", "32B"), plt.get_cmap("plasma")(np.linspace(0, 0.82, 4))))
+OLMO_COLOR = {name: SIZE_COLOR[name.rsplit(" ", 1)[1]] for name in OLMO}
 # the panels of plot_downstream_evals.py, row by row: the loss and the five tasks that rise without oscillating; then
 # the two perplexities and the four tasks that oscillate or stay near chance. MARKED panels show the loss knee.
 LAYOUT = [
@@ -427,11 +433,14 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
 
 
 def olmo_curves(logs: Path) -> dict[str, Series]:
-    """The attention's part of each OLMo model in OLMO, read from <logs>/<run>/shares.jsonl, by step."""
+    """The attention's part of each OLMo model in OLMO, read from <logs>/<run>/shares.jsonl, by step; as
+    circuit_shares, without an excluded step (excluded.json, or a record marked "excluded") or the segment from one."""
     found = {}
     for name, (run, _, _) in OLMO.items():
-        lines = (logs / run / "shares.jsonl").read_text().splitlines()
-        found[name] = attention_part(sorted((json.loads(line) for line in lines), key=lambda r: r["step"]))
+        records = [json.loads(line) for line in (logs / run / "shares.jsonl").read_text().splitlines()]
+        excluded = dynamics.excluded_steps(logs / run) | {r["step"] for r in records if r.get("excluded")}
+        kept = [r for r in records if r["step"] not in excluded and r.get("prev") not in excluded]
+        found[name] = attention_part(sorted(kept, key=lambda r: r["step"]))
     return found
 
 

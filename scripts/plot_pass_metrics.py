@@ -69,7 +69,8 @@ def _log_y(ax: object) -> None:
     if np.any(np.isfinite(values) & (values > 0)):
         ax.set_yscale("log")
         ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
-        ax.yaxis.set_minor_formatter(FuncFormatter(lambda y, _: f"{y:g}" if str(f"{y:g}")[0] in "1235" else ""))
+        # the minor ticks 2, 3 and 5 times a power of ten, by the first significant digit (0.2 too, not only 20)
+        ax.yaxis.set_minor_formatter(FuncFormatter(lambda y, _: f"{y:g}" if f"{y:.0e}"[0] in "1235" else ""))
 
 
 def kind_of(name: str) -> str | None:
