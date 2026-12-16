@@ -1,0 +1,23 @@
+scripts/plot_olmo_downstream.py
+  s_87397611e00ddd::t_ef559c38cb06c6 12-14,160,193-195,199-201
+scripts/plot_tokens_per_param.py
+  s_87397611e00ddd::t_d6160e3189ccc9 437,441
+tests/test_plot_olmo_downstream.py
+  s_87397611e00ddd::t_edc9e010de0d50 56-57,62-63,88,131-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a793c630aa74d261b0d0ea33e15910f8a958dac0",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
