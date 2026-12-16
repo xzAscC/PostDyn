@@ -97,7 +97,8 @@ def _style() -> None:
 
 
 def excluded_steps(run: str | Path) -> set[int]:
-    """Steps listed in <run>/excluded.json: checkpoints that do not belong to the training run."""
+    """Steps listed in <run>/excluded.json: checkpoints that do not belong to the training run, or whose loss is far
+    off that of the checkpoints around them (OLMo 2 13B)."""
     file = Path(run) / "excluded.json"
     return set(json.loads(file.read_text())) if file.is_file() else set()
 

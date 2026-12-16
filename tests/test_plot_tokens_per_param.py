@@ -386,7 +386,14 @@ def test_main_draws_the_circuits_of_every_size(tmp_path: Path) -> None:
 
 
 def test_families_keep_olmo_2_and_olmo_3_apart() -> None:
-    assert ptp.families() == {"OLMo 2": ["OLMo 2 1B"], "OLMo 3": ["OLMo 3 7B", "OLMo 3 32B"]}
+    assert ptp.families() == {"OLMo 2": ["OLMo 2 1B", "OLMo 2 7B", "OLMo 2 13B", "OLMo 2 32B"],
+                              "OLMo 3": ["OLMo 3 7B", "OLMo 3 32B"]}
+
+
+def test_a_size_has_one_colour_in_both_families() -> None:
+    assert list(ptp.OLMO_COLOR["OLMo 2 7B"]) == list(ptp.OLMO_COLOR["OLMo 3 7B"])
+    assert list(ptp.OLMO_COLOR["OLMo 2 32B"]) == list(ptp.OLMO_COLOR["OLMo 3 32B"])
+    assert len({tuple(ptp.OLMO_COLOR[name]) for name in ptp.families()["OLMo 2"]}) == 4
 
 
 def _olmo_runs(root: Path) -> None:
@@ -424,9 +431,9 @@ def test_main_draws_each_olmo_family_apart(tmp_path: Path) -> None:
     runs = [str(_run(tmp_path, size, shift)) for size, shift in (("410m", 0.0), ("1b", 0.05))]
     main([*runs, "--figs", str(tmp_path / "figs"), "--olmo", str(tmp_path / "olmo")])
     names = {f.name for f in (tmp_path / "figs").iterdir()}
-    # one model of OLMo 2: nothing to align
-    assert names >= {"olmo2-circuits.svg", "olmo3-circuits.svg", "olmo3-tokens_per_param.svg"}
-    assert not names & {"olmo2-tokens_per_param.svg", "olmo-tokens_per_param.svg"}
+    assert names >= {"olmo2-circuits.svg", "olmo3-circuits.svg", "olmo2-tokens_per_param.svg",
+                     "olmo3-tokens_per_param.svg"}
+    assert "olmo-tokens_per_param.svg" not in names
 
 
 def test_loss_knee_of_a_loss_that_never_drops_is_the_last_step() -> None:
