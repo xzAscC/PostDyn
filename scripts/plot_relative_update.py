@@ -11,8 +11,8 @@ step and the segment from it are left out, as circuit_shares):
                                  middle, each kind's ||D_t|| / ||W_{t-1}|| over the geometric mean of the kinds;
                                  right, each kind's size, the root mean square of its weights at the later step
 
-An OLMo segment spans from 1000 steps to over 100000 (the points of its line are marked); a segment twice as long
-moves the attention's relative update over the MLP's by about 1% and the attention's part by under a point.
+An OLMo segment spans from 300 steps to over 500000 (the points of its line are marked); a segment twice as long
+typically moves the attention's relative update over the MLP's by about 1% and the attention's part by under a point.
 
   uv run python scripts/plot_relative_update.py [--logs logs/pass] [--figs figs/svd/sizes]
 """
@@ -117,11 +117,15 @@ def runs(logs: Path) -> dict[str, dict[str, tuple[Path, int, Any, int | None]]]:
 
 def _log_ratio_y(ax: plt.Axes) -> None:
     """A log y axis for values around 1; one spanning under 4x has fixed ticks (NARROW), as a log axis has no minor
-    tick between 1 and 2."""
+    tick between 1 and 2; one ending between 1.1 and 1.2 also has 1.1 (not in NARROW: between 1 and 1.2 it would crowd
+    the axes that reach higher)."""
     _log_y(ax)
     low, high = ax.get_ylim()
     if high / low < 4:
-        ax.yaxis.set_major_locator(FixedLocator([t for t in NARROW if low <= t <= high]))
+        ticks = [t for t in NARROW if low <= t <= high]
+        if max(ticks) <= 1 <= 1.1 <= high:
+            ticks.append(1.1)
+        ax.yaxis.set_major_locator(FixedLocator(ticks))
         ax.yaxis.set_minor_locator(NullLocator())
         ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
 
@@ -134,7 +138,7 @@ def figure_ratio(curves: dict[str, dict[str, tuple[np.ndarray, np.ndarray, Any]]
     for ax, (family, models) in zip(axes[0], curves.items()):
         for name, (tokens, ratio, color) in models.items():
             ax.plot(tokens, ratio, color=color, linewidth=0.8, label=name.rsplit(" ", 1)[1],
-                    marker=None if family == "Pythia" else "o", ms=1.2)
+                    marker=None if family == "Pythia" else "o", ms=2, mew=0)
         ax.set_xscale("log")
         ax.axhline(1, color=MUTED, linewidth=0.5, linestyle="--")
         ax.grid(axis="y")
@@ -152,7 +156,7 @@ def figure_family(models: dict[str, tuple[np.ndarray, dict[str, Any]]], marked: 
     """One row per model (models: name -> (tokens, measures)), by training tokens: the attention's part measured and
     from the weights' size; each kind's relative update over the mean of the kinds; each kind's size. With marked,
     each point is marked (segments of differing length)."""
-    mark = {"marker": "o", "ms": 1.0} if marked else {}
+    mark = {"marker": "o", "ms": 1.8, "mew": 0} if marked else {}
     fig, axes = plt.subplots(len(models), 3, figsize=(FULL * 1.25, 0.55 + 1.45 * len(models)), layout="constrained",
                              squeeze=False)
     for row, (name, (tokens, found)) in zip(axes, models.items()):

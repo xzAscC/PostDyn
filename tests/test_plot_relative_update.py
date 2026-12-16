@@ -80,6 +80,10 @@ def test_the_parts_are_update_shares_per_layer_of_d_and_of_w_prev(unchanged: set
     sums = {k: [sum(float(t.square().sum()) for n, t in ts.items() if KIND[n.split(".")[-2]] == k) for ts in
                 (prev, cur, {n: cur[n] - prev[n] for n in prev})] for k in pru.KINDS}
     rel = {k: math.sqrt(d / w1) for k, (w1, _, d) in sums.items()}
+    pooled = {attn: math.sqrt(sum(d for k, (_, _, d) in sums.items() if (k in pru.ATTENTION) == attn)
+                              / sum(w1 for k, (w1, _, _) in sums.items() if (k in pru.ATTENTION) == attn))
+              for attn in (True, False)}
+    assert found["ratio"][0] == pytest.approx(pooled[True] / pooled[False])      # over ||W_{t-1}||, not ||W_t||
     mean = math.exp(np.mean(np.log(list(rel.values()))))
     assert {k: v[0] for k, v in found["relative"].items()} == pytest.approx({k: v / mean for k, v in rel.items()})
     assert found["size"]["Down"][0] == pytest.approx(math.sqrt(sums["Down"][1] / (3 * 32)))      # W_t, not W_{t-1}
@@ -191,4 +195,13 @@ def test_the_family_figure_has_three_panels_per_model_and_labels_a_narrow_log_ax
     ticks = [t.get_text() for t in fig.axes[1].get_yticklabels()]
     assert {"0.8", "1", "1.2", "1.4"} <= set(ticks)
     assert fig.axes[0].get_lines()[0].get_marker() == "o"
+    plt.close(fig)
+
+
+def test_a_narrow_axis_ending_under_1_2_also_labels_1_1() -> None:
+    fig, ax = plt.subplots()
+    ax.plot([1, 2], [0.85, 1.15])
+    pru._log_ratio_y(ax)
+    fig.canvas.draw()
+    assert {"0.9", "1", "1.1"} <= {t.get_text() for t in ax.get_yticklabels()}
     plt.close(fig)
