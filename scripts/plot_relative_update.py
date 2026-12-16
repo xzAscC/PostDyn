@@ -11,6 +11,9 @@ step and the segment from it are left out, as circuit_shares):
                                  middle, each kind's ||D_t|| / ||W_{t-1}|| over the geometric mean of the kinds;
                                  right, each kind's size, the root mean square of its weights at the later step
 
+An OLMo segment spans from 1000 steps to over 100000 (the points of its line are marked); a segment twice as long
+moves the attention's relative update over the MLP's by about 1% and the attention's part by under a point.
+
   uv run python scripts/plot_relative_update.py [--logs logs/pass] [--figs figs/svd/sizes]
 """
 
@@ -30,7 +33,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -45,59 +48,57 @@ ATTENTION = ("Q", "K", "V", "O")
 KINDS = ("Q", "K", "V", "O", "Gate", "Up", "Down")      # Pythia has no Gate
 DASHED = {"K", "O", "Gate"}      # the second kind of a circuit (QK, OV, MLP read) dashed, in the colour family
 PREDICTED = "#8A8A8A"
+NARROW = (0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 2, 2.5, 3)      # y ticks of a log axis spanning under 4x
 LAYER = re.compile(r"layers\.(\d+)\.")
-# hidden size (config.json) of the Pythia runs whose records give no shapes: Q, K, V and O are d x d, Up and Down 4d x d
+# hidden size (config.json) of the Pythia runs whose records give no shapes: Q, K, V and O are d x d, Up 4d x d and
+# Down d x 4d
 WIDTH = {"14m": 128, "31m": 256, "70m": 512}
 
 
 def measures(records: list[dict[str, Any]], width: int | None = None) -> tuple[list[int], dict[str, Any]]:
     """Per segment (at its later step): "ratio", the attention's ||D|| / ||W_{t-1}|| over the MLP's, each the sum
     over its matrices of all layers; "part" and "part_w", the attention's part (%) of the update per weight, summed
-    over the layers' attention groups as attention_part, from ||D||^2 and from ||W_{t-1}||^2; "turn", kind ->
-    ||D|| / ||W_{t-1}|| of the kind over the geometric mean of the kinds; "size", kind -> root mean square of its
-    weights at the later step. A record without D (step 0) is left out. A matrix whose shape no record gives has
-    Pythia's, from the hidden size `width`."""
+    over the layers' attention groups as attention_part, from ||D||^2 and from ||W_{t-1}||^2; "relative", kind ->
+    ||D|| / ||W_{t-1}|| of the kind over the geometric mean of the kinds that moved (nan for a kind that did not, or
+    that the record lacks); "size", kind -> root mean square of its weights at the later step. A record without any
+    D (step 0) or in which nothing moved is left out, as attention_part does; in the others every matrix counts. A
+    matrix whose shape no record gives has Pythia's, from the hidden size `width`."""
     weights = {name: math.prod(entry["shape"]) for record in records
                for name, entry in record["matrices"].items() if "shape" in entry}
     if width:
         weights = {name: width * width * (4 if kind_of(name) in ("Up", "Down") else 1)
                    for record in records for name in record["matrices"]} | weights
     steps: list[int] = []
-    found: dict[str, Any] = {"ratio": [], "part": [], "part_w": [], "turn": defaultdict(list), "size": defaultdict(list)}
+    rows: dict[str, list[float | dict[str, float]]] = {"ratio": [], "part": [], "part_w": [], "relative": [], "size": []}
     for record in records:
+        entries = [(name, kind, entry) for name, entry in record["matrices"].items() if (kind := kind_of(name))]
+        if not any(entry.get("d") for _, _, entry in entries):
+            continue
         d, w1, w, n = defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
         group_d, group_w1, group_n = defaultdict(float), defaultdict(float), defaultdict(float)
-        for name, entry in record["matrices"].items():
-            kind = kind_of(name)
-            if kind is None or not entry.get("d") or not entry.get("w1"):
-                continue
-            d[kind] += entry["d"]
-            w1[kind] += entry["w1"]
-            w[kind] += entry["w"]
-            n[kind] += weights[name]
+        for name, kind, entry in entries:
+            if name not in weights:
+                raise KeyError(f"{name}: no record gives its shape; Pythia runs need their WIDTH")
             group = (LAYER.search(name).group(1), "attn" if kind in ATTENTION else "mlp")
-            group_d[group] += entry["d"]
-            group_w1[group] += entry["w1"]
-            group_n[group] += weights[name]
-        if not d:
-            continue
+            for sums, key, value in ((d, kind, entry.get("d", 0.0)), (w1, kind, entry["w1"]), (w, kind, entry["w"]),
+                                     (n, kind, weights[name]), (group_d, group, entry.get("d", 0.0)),
+                                     (group_w1, group, entry["w1"]), (group_n, group, weights[name])):
+                sums[key] += value
         steps.append(record["step"])
-        pooled = {part: math.sqrt(sum(d[k] for k in d if (k in ATTENTION) == attn)
-                                  / sum(w1[k] for k in d if (k in ATTENTION) == attn))
-                  for part, attn in (("attn", True), ("mlp", False))}
-        found["ratio"].append(pooled["attn"] / pooled["mlp"])
+        pooled = {attn: math.sqrt(sum(d[k] for k in d if (k in ATTENTION) == attn)
+                                  / sum(w1[k] for k in d if (k in ATTENTION) == attn)) for attn in (True, False)}
+        rows["ratio"].append(pooled[True] / pooled[False] if pooled[False] else math.nan)
         for key, by_group in (("part", group_d), ("part_w", group_w1)):
             q = {group: by_group[group] / group_n[group] for group in by_group}
-            found[key].append(100 * sum(v for (_, part), v in q.items() if part == "attn") / sum(q.values()))
+            rows[key].append(100 * sum(v for (_, part), v in q.items() if part == "attn") / sum(q.values()))
         rel = {kind: math.sqrt(d[kind] / w1[kind]) for kind in d}
-        mean = math.exp(np.mean(np.log(list(rel.values()))))
-        for kind in d:
-            found["turn"][kind].append(rel[kind] / mean)
-            found["size"][kind].append(math.sqrt(w[kind] / n[kind]))
-    for key in ("ratio", "part", "part_w"):
-        found[key] = np.array(found[key])
-    for key in ("turn", "size"):
-        found[key] = {kind: np.array(found[key][kind]) for kind in KINDS if kind in found[key]}
+        mean = math.exp(np.mean([math.log(v) for v in rel.values() if v > 0]))
+        rows["relative"].append({kind: v / mean if v > 0 else math.nan for kind, v in rel.items()})
+        rows["size"].append({kind: math.sqrt(w[kind] / n[kind]) for kind in d})
+    found: dict[str, Any] = {key: np.array(rows[key], dtype=float) for key in ("ratio", "part", "part_w")}
+    for key in ("relative", "size"):      # one value per step for every kind of the run
+        found[key] = {kind: np.array([row.get(kind, math.nan) for row in rows[key]]) for kind in KINDS
+                      if any(kind in row for row in rows[key])}
     return steps, found
 
 
@@ -114,14 +115,26 @@ def runs(logs: Path) -> dict[str, dict[str, tuple[Path, int, Any, int | None]]]:
     return {family: models for family, models in found.items() if models}
 
 
+def _log_ratio_y(ax: plt.Axes) -> None:
+    """A log y axis for values around 1; one spanning under 4x has fixed ticks (NARROW), as a log axis has no minor
+    tick between 1 and 2."""
+    _log_y(ax)
+    low, high = ax.get_ylim()
+    if high / low < 4:
+        ax.yaxis.set_major_locator(FixedLocator([t for t in NARROW if low <= t <= high]))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+
+
 def figure_ratio(curves: dict[str, dict[str, tuple[np.ndarray, np.ndarray, Any]]]) -> Figure:
     """One panel per family (curves: family -> model -> (tokens, ratio, colour)), one line per model, log axes,
-    1 (as far as the MLP) dashed."""
+    1 (as far as the MLP) dashed; the OLMo points marked (their segments differ in length)."""
     fig, axes = plt.subplots(1, len(curves), figsize=(FULL * 1.45, 2.5), layout="constrained", sharey=True,
                              squeeze=False)
     for ax, (family, models) in zip(axes[0], curves.items()):
         for name, (tokens, ratio, color) in models.items():
-            ax.plot(tokens, ratio, color=color, linewidth=0.8, label=name.rsplit(" ", 1)[1])
+            ax.plot(tokens, ratio, color=color, linewidth=0.8, label=name.rsplit(" ", 1)[1],
+                    marker=None if family == "Pythia" else "o", ms=1.2)
         ax.set_xscale("log")
         ax.axhline(1, color=MUTED, linewidth=0.5, linestyle="--")
         ax.grid(axis="y")
@@ -129,35 +142,34 @@ def figure_ratio(curves: dict[str, dict[str, tuple[np.ndarray, np.ndarray, Any]]
         # above the panel, the family as its title: inside, the Pythia sizes would cover their own lines
         ax.legend(title=family, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=min(len(models), 5),
                   handlelength=1.2, columnspacing=0.8, frameon=False, title_fontproperties={"weight": "bold"})
-    _log_y(axes[0, 0])
+    _log_ratio_y(axes[0, 0])
     axes[0, 0].set_ylabel("Attention ÷ MLP\n" + r"$\|\Delta W\|\,/\,\|W\|$")
     fig.supxlabel("Training Tokens", fontsize=plt.rcParams["axes.labelsize"])
     return fig
 
 
-def figure_family(models: dict[str, tuple[np.ndarray, dict[str, Any]]]) -> Figure:
+def figure_family(models: dict[str, tuple[np.ndarray, dict[str, Any]]], marked: bool = False) -> Figure:
     """One row per model (models: name -> (tokens, measures)), by training tokens: the attention's part measured and
-    from the weights' size; each kind's relative update over the mean of the kinds; each kind's size."""
+    from the weights' size; each kind's relative update over the mean of the kinds; each kind's size. With marked,
+    each point is marked (segments of differing length)."""
+    mark = {"marker": "o", "ms": 1.0} if marked else {}
     fig, axes = plt.subplots(len(models), 3, figsize=(FULL * 1.25, 0.55 + 1.45 * len(models)), layout="constrained",
                              squeeze=False)
     for row, (name, (tokens, found)) in zip(axes, models.items()):
         left, middle, right = row
         # black and grey: the colours of the kinds stay theirs
-        left.plot(tokens, found["part"], color="black", linewidth=0.9, label="Measured")
+        left.plot(tokens, found["part"], color="black", linewidth=0.9, label="Measured", **mark)
         left.plot(tokens, found["part_w"], color=PREDICTED, linewidth=0.9, linestyle="--",
-                  label=r"From $\|W\|^2$ Alone")
+                  label=r"From $\|W\|^2$ Alone", **mark)
         left.axhline(50, color=MUTED, linewidth=0.5, linestyle=":")
-        for kind, values in found["turn"].items():
+        for kind, values in found["relative"].items():
             middle.plot(tokens, values, color=KIND_COLORS[kind], linewidth=0.8,
-                        linestyle="--" if kind in DASHED else "-", label=kind)
+                        linestyle="--" if kind in DASHED else "-", label=kind, **mark)
         middle.axhline(1, color=MUTED, linewidth=0.5, linestyle=":")
-        _log_y(middle)
-        low, high = middle.get_ylim()
-        if high / low < 4:      # no 2, 3 or 5 in so narrow a range: label every minor tick (0.8, 0.9)
-            middle.yaxis.set_minor_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+        _log_ratio_y(middle)
         for kind, values in found["size"].items():
             right.plot(tokens, values, color=KIND_COLORS[kind], linewidth=0.8,
-                       linestyle="--" if kind in DASHED else "-")
+                       linestyle="--" if kind in DASHED else "-", **mark)
         for ax in row:
             ax.set_xscale("log")
             ax.grid(axis="y")
@@ -186,11 +198,15 @@ def main(argv: list[str] | None = None) -> None:
         drawn = {}
         for name, (run, per_step, color, width) in models.items():
             steps, found = measures(kept_records(run), width)
-            drawn[name] = (np.array(steps) * per_step, found)
-            ratios.setdefault(family, {})[name] = (drawn[name][0], found["ratio"], color)
-        fig = figure_family(drawn)
-        fig.savefig(args.figs / f"{family.lower().replace(' ', '')}-relative-update.svg", transparent=True)
-        plt.close(fig)
+            if steps:      # a run with step 0 only has no segment
+                drawn[name] = (np.array(steps) * per_step, found)
+                ratios.setdefault(family, {})[name] = (drawn[name][0], found["ratio"], color)
+        if drawn:
+            fig = figure_family(drawn, marked=family != "Pythia")
+            fig.savefig(args.figs / f"{family.lower().replace(' ', '')}-relative-update.svg", transparent=True)
+            plt.close(fig)
+    if not ratios:
+        parser.error(f"no run under {args.logs} has a segment")
     fig = figure_ratio(ratios)
     fig.savefig(args.figs / "relative-update.svg", transparent=True)
     plt.close(fig)

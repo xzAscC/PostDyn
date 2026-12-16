@@ -337,8 +337,9 @@ def circuit_weights(records: list[dict[str, Any]]) -> dict[str, float]:
 
 
 def kept_records(run: Path) -> list[dict[str, Any]]:
-    """The records of <run>/weights.jsonl in step order, as dynamics.load: without an excluded step (excluded.json,
-    or a record marked "excluded") or the segment from one."""
+    """The records of <run>/weights.jsonl in step order, without an excluded step (excluded.json, or a record marked
+    "excluded") nor the record after it, whose segment starts there (dynamics.load keeps that record and drops only
+    what compares it with the excluded step)."""
     found = read_jsonl(run / "weights.jsonl")
     excluded = dynamics.excluded_steps(run) | {r["step"] for r in found if r.get("excluded")}
     return sorted((r for r in found if r["step"] not in excluded and r.get("prev") not in excluded),
