@@ -434,11 +434,11 @@ def figure_circuits(curves: dict[str, tuple[list[int], dict[str, np.ndarray]]], 
 
 def olmo_curves(logs: Path) -> dict[str, Series]:
     """The attention's part of each OLMo model in OLMO, read from <logs>/<run>/shares.jsonl, by step; as
-    dynamics.load, without an excluded step (excluded.json) or the segment from one."""
+    circuit_shares, without an excluded step (excluded.json, or a record marked "excluded") or the segment from one."""
     found = {}
     for name, (run, _, _) in OLMO.items():
-        excluded = dynamics.excluded_steps(logs / run)
         records = [json.loads(line) for line in (logs / run / "shares.jsonl").read_text().splitlines()]
+        excluded = dynamics.excluded_steps(logs / run) | {r["step"] for r in records if r.get("excluded")}
         kept = [r for r in records if r["step"] not in excluded and r.get("prev") not in excluded]
         found[name] = attention_part(sorted(kept, key=lambda r: r["step"]))
     return found

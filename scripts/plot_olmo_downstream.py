@@ -9,8 +9,9 @@ per family (OLMo 2, OLMo 3) and x axis:
 The attention's part comes from <runs>/<run>/shares.jsonl and the loss from <runs>/<run>/loss.jsonl, for the runs of
 OLMO (run_checkpoint_pass.py); the tasks from <results>/<model>.jsonl (collect_olmo_evals.py), the 30 checkpoints of
 the first pretraining stage (the final model is left out: it comes after the later stages). A checkpoint listed in the run's excluded.json is
-left out of every panel, and the segment from it out of the attention's part (OLMo 2 13B steps 4000, 6000 and 11000:
-a loss of 8.4-9.5 where the checkpoints around them have 2.5-2.8, and the tasks drop with it). Each family is scored
+left out of every panel, and the segment from it out of the attention's part: OLMo 2 13B steps 4000, 6000 and 11000
+(a loss of 8.4-9.5 where the checkpoints around them have 2.5-2.8) and 25000 (2.60 against 2.40 and 2.37), as for
+Pythia a loss more than 0.04 above the mean of its two neighbours; the tasks drop with it. Each family is scored
 by its own paper's groups of tasks (PANELS), as OLMES defines them (oe_eval/configs/task_suites.py): for OLMo 2,
 core_9mcqa, MMLU, olmo_2_generative and olmo_2_heldout; for OLMo 3, OlmoBaseEval's Base Easy (bits per byte), Base
 Main and Held-out, without the tasks that execute code and without Deepmind Math (not run). A panel's value at a
@@ -156,6 +157,7 @@ OLMO3 = (
                         Member(("gsm_symbolic::olmo3:n1:v2", "gsm_symbolic:p1::olmo3:n1:v2",
                                 "gsm_symbolic:p2::olmo3:n1:v2")),
                         group("minerva_math_{}::olmes:n1:v2", MATH))),
+    # not an OlmoBaseEval group (its subjects sit in MC STEM and MC Non-STEM): MMLU as OLMo 2's panel has it
     Panel("MMLU MC" + UP, (group("mmlu_{}:mc::olmes", MMLU),)),
     Panel("BBH" + UP, (group("bbh_{}:cot::olmo3:heldout", BBH, micro=True),)),
     Panel("MMLU Pro" + UP, (group("mmlu_pro_{}:mc::none", MMLU_PRO, micro=True),)),
@@ -188,11 +190,15 @@ def score(rows: dict[str, dict], panel: Panel) -> float | None:
 
 def panel_series(results: Path, name: str, panels: tuple[Panel, ...], excluded: set[int]) -> dict[str, Series]:
     """title -> (steps, values) of one model from <results>/<model>.jsonl, the stage-1 checkpoints but the
-    excluded ones in step order, a value in percent (bits per byte as they are)."""
+    excluded ones in step order, a value in percent (bits per byte as they are). A task run in both groups (OLMo 3's
+    basic_skills and lambada) keeps the row of group B, whatever the order of the file; the two differ by under a
+    point."""
     by_step: dict[int, dict[str, dict]] = {}
     for row in read_jsonl(results / f"{slug(name)}.jsonl"):
         if row["step"] is not None and row["step"] not in excluded:      # the final model: after the later stages
-            by_step.setdefault(row["step"], {})[row["alias"]] = row
+            kept = by_step.setdefault(row["step"], {})
+            if row["alias"] not in kept or row.get("group", "") >= kept[row["alias"]].get("group", ""):
+                kept[row["alias"]] = row      # of a task run in both groups, the row of group B
     found = {}
     for panel in panels:
         points = [(step, score(by_step[step], panel)) for step in sorted(by_step)]

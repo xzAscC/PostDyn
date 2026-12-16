@@ -53,12 +53,14 @@ def test_run_loss_drops_step_0_and_the_excluded_steps(tmp_path: Path) -> None:
 def test_olmo_curves_leave_out_an_excluded_step_and_the_segment_from_it(tmp_path: Path) -> None:
     for name, (run, _, _) in ptp.OLMO.items():
         _write(tmp_path / run / "shares.jsonl", [
-            {"step": s, "prev": s - 1000, "shares": {"q": {"L0.attn": 1.0}, "share": {"L0.attn": 0.4, "L0.mlp": 0.6}}}
+            {"step": s, "prev": s - 1000, "shares": {"q": {"L0.attn": 1.0}, "share": {"L0.attn": 0.4, "L0.mlp": 0.6}},
+             **({"excluded": "bad shards"} if name == "OLMo 2 7B" and s == 3000 else {})}
             for s in (1000, 2000, 3000, 4000)])
     (tmp_path / ptp.OLMO["OLMo 2 13B"][0] / "excluded.json").write_text("[2000]")
     curves = ptp.olmo_curves(tmp_path)
     assert curves["OLMo 2 13B"][0] == [1000, 4000]
-    assert curves["OLMo 2 7B"][0] == [1000, 2000, 3000, 4000]
+    assert curves["OLMo 2 7B"][0] == [1000, 2000]      # a record marked excluded, as circuit_shares
+    assert curves["OLMo 2 32B"][0] == [1000, 2000, 3000, 4000]
 
 
 def test_on_axis_gives_tokens_tokens_per_parameter_and_steps() -> None:
@@ -83,7 +85,7 @@ def _family(tmp_path: Path, family: str) -> tuple[dict, dict, dict]:
 @pytest.mark.parametrize("axis", ["tokens", "per_param", "step"])
 def test_the_figure_has_the_attention_on_top_and_a_panel_per_group(tmp_path: Path, family: str, axis: str) -> None:
     fig = pod.figure(family, *_family(tmp_path, family), axis)
-    titles = [ax.get_title(loc="left") for ax in fig.axes]
+    titles = [next((t for loc in ("left", "center") if (t := ax.get_title(loc))), "") for ax in fig.axes]
     assert titles[0].startswith("Attention")
     assert titles[1:] == [pod.LOSS] + [panel.title for panel in pod.PANELS[family]]
     assert all(ax.get_xlim() == fig.axes[0].get_xlim() for ax in fig.axes)
@@ -126,3 +128,10 @@ def test_log_y_labels_minor_ticks_below_one() -> None:
     labels = [ax.yaxis.get_minor_formatter()(y, 0) for y in (0.2, 0.3, 0.4, 0.5)]
     assert labels == ["0.2", "0.3", "", "0.5"]
     plt.close(fig)
+
+
+def test_a_task_run_in_both_groups_keeps_the_row_of_group_b(tmp_path: Path) -> None:
+    rows = [{"step": 1000, "alias": "x", "group": group, "primary_score": score, "instances": 1}
+            for group, score in (("B", 0.6), ("A", 0.2))]      # B first: the order of the file does not decide
+    _write(tmp_path / "olmo3-7b.jsonl", rows)
+    assert pod.panel_series(tmp_path, "OLMo 3 7B", (pod.Panel("Acc", pod.one("x")),), set())["Acc"] == ([1000], [60.0])
