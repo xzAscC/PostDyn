@@ -10,8 +10,9 @@ The attention's part comes from <runs>/<run>/shares.jsonl and the loss from <run
 OLMO (run_checkpoint_pass.py); the tasks from <results>/<model>.jsonl (collect_olmo_evals.py), the 30 checkpoints of
 the first pretraining stage (the final model is left out: it comes after the later stages). A checkpoint listed in the run's excluded.json is
 left out of every panel, and the segment from it out of the attention's part: OLMo 2 13B steps 4000, 6000 and 11000
-(a loss of 8.4-9.5 where the checkpoints around them have 2.5-2.8) and 25000 (2.60 against 2.40 and 2.37), as for
-Pythia a loss more than 0.04 above the mean of its two neighbours; the tasks drop with it. Each family is scored
+(a loss of 8.4-9.5 where the checkpoints around them have 2.5-2.8) and 25000 (2.60 against 2.40 and 2.37): a loss
+more than 0.04 above the mean of its two neighbours, and the tasks drop with it. OLMo 2 32B step 535000 is 0.06 above
+too but is kept: 2.049, 1.975, 1.782 falls all the way, at uneven spacing into the anneal. Each family is scored
 by its own paper's groups of tasks (PANELS), as OLMES defines them (oe_eval/configs/task_suites.py): for OLMo 2,
 core_9mcqa, MMLU, olmo_2_generative and olmo_2_heldout; for OLMo 3, OlmoBaseEval's Base Easy (bits per byte), Base
 Main and Held-out, without the tasks that execute code and without Deepmind Math (not run). A panel's value at a
