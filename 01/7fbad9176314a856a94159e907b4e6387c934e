@@ -1,0 +1,21 @@
+scripts/plot_relative_update.py
+  s_87397611e00ddd::t_ca2bd7cceeb87a 14-15,120-121,125-128,141,159
+tests/test_plot_relative_update.py
+  s_87397611e00ddd::t_28887c88711efe 83-86,199-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "017fbad9176314a856a94159e907b4e6387c934e",
+  "prompts": {},
+  "sessions": {
+    "s_87397611e00ddd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af35e58d-05d9-4849-bc94-917c88bd7221",
+        "model": "unknown"
+      },
+      "human_author": "xzascc <xudongzhu3944@gmail.com>"
+    }
+  }
+}
