@@ -336,6 +336,15 @@ def circuit_weights(records: list[dict[str, Any]]) -> dict[str, float]:
     return counts
 
 
+def kept_records(run: Path) -> list[dict[str, Any]]:
+    """The records of <run>/weights.jsonl in step order, as dynamics.load: without an excluded step (excluded.json,
+    or a record marked "excluded") or the segment from one."""
+    found = read_jsonl(run / "weights.jsonl")
+    excluded = dynamics.excluded_steps(run) | {r["step"] for r in found if r.get("excluded")}
+    return sorted((r for r in found if r["step"] not in excluded and r.get("prev") not in excluded),
+                  key=lambda r: r["step"])
+
+
 def circuit_shares(run: Path, scale_free: bool = False) -> tuple[list[int], dict[str, np.ndarray]]:
     """Each circuit's part (%) of the update D_t = W_t - W_{t-1}, as the attention's part: per weight,
     q_c = sum of ||D_t||^2 over its matrices / its weights (circuit_weights), divided by sum_c q_c; an even split
@@ -343,11 +352,7 @@ def circuit_shares(run: Path, scale_free: bool = False) -> tuple[list[int], dict
     ||D_t||^2 - <D_t, W_{t-1}>^2 / ||W_{t-1}||^2: the rest only rescales them (OLMo). From weights.jsonl; a record
     without D_t (step 0), an excluded step (excluded.json, or marked "excluded") and the segment after it are left
     out."""
-    found = read_jsonl(run / "weights.jsonl")
-    # as dynamics.load: no excluded step, nor the segment from one
-    excluded = dynamics.excluded_steps(run) | {r["step"] for r in found if r.get("excluded")}
-    records = sorted((r for r in found if r["step"] not in excluded and r.get("prev") not in excluded),
-                     key=lambda r: r["step"])
+    records = kept_records(run)
     weights = circuit_weights(records)
     steps, parts = [], {circuit: [] for circuit in PYTHIA_WEIGHTS}
     for record in records:
