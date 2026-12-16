@@ -123,7 +123,7 @@ def _log_ratio_y(ax: plt.Axes) -> None:
     low, high = ax.get_ylim()
     if high / low < 4:
         ticks = [t for t in NARROW if low <= t <= high]
-        if max(ticks) <= 1 <= 1.1 <= high:
+        if max(ticks, default=0) <= 1 <= 1.1 <= high:
             ticks.append(1.1)
         ax.yaxis.set_major_locator(FixedLocator(ticks))
         ax.yaxis.set_minor_locator(NullLocator())
